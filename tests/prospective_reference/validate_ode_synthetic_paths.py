@@ -4,6 +4,7 @@ from hashlib import sha256
 import json
 import math
 from pathlib import Path
+import shutil
 import sys
 import time
 
@@ -29,21 +30,31 @@ def clean(value):
     return value
 
 
-def main(output, device, chains):
+def main(output, device, chains, inputs=None):
     if device == "cuda" and not torch.cuda.is_available():
         raise RuntimeError("CUDA was requested but is unavailable; no substitution")
     output.mkdir()
     torch.set_num_threads(1)
-    center = np.log([.5,.025,.75,.025,24,12,.2,.2])
-    states, _ = states_and_sensitivities(center)
-    rng = np.random.default_rng(763410)
-    observations = states+rng.normal(scale=.2,size=states.shape)
-    # Development-only stress proposal chosen to exercise rejection under both kernels.
-    noise = rng.normal(size=(chains,3,8)); noise[:,1,1] = -1000.
-    tape = {"noise":noise, "log_uniform":np.full((chains,3),np.log(.5)),
-            "directions":np.where(rng.integers(0,2,size=(chains,3,8)),1.,-1.)}
-    with (output/"actual-inputs.npz").open("xb") as f:
-        np.savez_compressed(f, center=center, observations=observations, **tape)
+    stored = output/"actual-inputs.npz"
+    if inputs is not None:
+        with inputs.open('rb') as source, stored.open('xb') as dest:
+            shutil.copyfileobj(source, dest)
+        with np.load(stored, allow_pickle=False) as saved:
+            center, observations = saved['center'], saved['observations']
+            tape = {name:saved[name] for name in ('noise', 'log_uniform', 'directions')}
+        if tape['noise'].shape != (chains, 3, 8):
+            raise ValueError('Stored inputs must match the requested synthetic check shape')
+    else:
+        center = np.log([.5,.025,.75,.025,24,12,.2,.2])
+        states, _ = states_and_sensitivities(center)
+        rng = np.random.default_rng(763410)
+        observations = states+rng.normal(scale=.2,size=states.shape)
+        # Development-only stress proposal chosen to exercise rejection under both kernels.
+        noise = rng.normal(size=(chains,3,8)); noise[:,1,1] = -1000.
+        tape = {"noise":noise, "log_uniform":np.full((chains,3),np.log(.5)),
+                "directions":np.where(rng.integers(0,2,size=(chains,3,8)),1.,-1.)}
+        with stored.open("xb") as f:
+            np.savez_compressed(f, center=center, observations=observations, **tape)
     model = build(observations, center, device, substeps=80)
     results, references = [], {}
     for kernel, executor, scale in (("rwm","sequential",.001), ("rwm","online_picard",.001),
@@ -96,5 +107,6 @@ if __name__ == "__main__":
     parser.add_argument("output",type=Path)
     parser.add_argument("--device",choices=("cpu","cuda"),default="cpu")
     parser.add_argument("--chains",type=int,choices=(1,4),default=1)
+    parser.add_argument('--inputs', type=Path, help='Replay previously saved synthetic input bytes')
     args = parser.parse_args()
-    main(args.output,args.device,args.chains)
+    main(args.output,args.device,args.chains,args.inputs)

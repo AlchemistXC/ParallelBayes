@@ -58,17 +58,21 @@ def sync(device):
 
 
 def audit_path(model,c,q0,tape,path,accept):
-    errors,branches,constrained = [],[],[]
+    errors,branches,constrained,self_transitions = [],[],[],[]
     try:
         for i in range(c["chains"]):
             ref,acc = numpy_reference(model,c["kernel"],q0[i],tape["noise"][i],tape["log_uniform"][i],c["step_size"])
             errors.append(float(np.max(np.abs(ref-path[i]))))
             branches.append(int(np.sum(acc!=accept[i])))
+            previous = np.concatenate((q0[i:i+1], path[i,:-1]), axis=0)
+            rejected = ~accept[i]
+            self_transitions.append(int(np.count_nonzero(np.any(previous[rejected]!=path[i,rejected], axis=-1))))
             with np.errstate(over="raise",invalid="raise"):
                 constrained.append(float(np.max(np.abs(model.constrain(ref)-model.constrain(path[i])))))
         limits = [100*(c["atol"]+c["rtol"]*max(1.,float(np.max(np.abs(p))))) for p in path]
-        passed = all(e<=limit for e,limit in zip(errors,limits)) and not any(branches)
+        passed = all(e<=limit for e,limit in zip(errors,limits)) and not any(branches) and not any(self_transitions)
         return dict(passed=passed,max_abs_path_error=errors,acceptance_mismatches=branches,
+                    rejection_self_transition_mismatches=self_transitions,
                     max_abs_constrained_error=constrained,oracle="independent_numpy_float64")
     except (ValueError,RuntimeError,FloatingPointError,OverflowError) as exc:
         return dict(passed=False,error=f"{type(exc).__name__}: {exc}",failed_chain=i,

@@ -19,6 +19,14 @@ def affine_scan(a, b, q0):
     return a*q0.unsqueeze(-2)+b
 
 
+def exact_self_transitions(path, accept, base):
+    """Gather the last accepted state, or the initial state before any accept."""
+    index = torch.arange(1, path.shape[1] + 1, device=path.device)
+    latest = torch.where(accept, index, 0).cummax(dim=1).values
+    with_initial = torch.cat((base[:, None, :], path), dim=1)
+    return torch.gather(with_initial, 1, latest[..., None].expand_as(path))
+
+
 class Control:
     def __init__(self):
         self.reads, self.seconds = 0, 0.
@@ -75,11 +83,29 @@ def execute(step, q0, noise, logu, directions, c):
                 err = control.read(((path-out).abs()/(c["atol"]+c["rtol"]*out.abs())).max())
                 good = control.read(finite.all() & torch.isfinite(path).all() & torch.isfinite(diag).all())
                 rounds += 1; forward += 2*chains*width; jvps += chains*width
-                trace.append(dict(offset=offset,iteration=it+1,residual=err,confirmed=confirmed))
+                record = dict(offset=offset,iteration=it+1,residual=err,confirmed=confirmed)
+                trace.append(record)
                 if not good:
                     status = 2; break
                 if err <= 1:
-                    break
+                    # An affine solve can drift by a few ULPs on a rejected step.
+                    # Check the fixed-point equations again on the exact rejected states.
+                    exact = exact_self_transitions(path, acc, base)
+                    if control.read((exact == path).all()):
+                        path = exact
+                        break
+                    path = exact
+                    prev = torch.cat((base[:, None, :], path[:, :-1, :]), dim=1)
+                    out, projected_acc, finite = mapped(prev,z,u,scale)
+                    forward += chains*width
+                    record['pre_projection_residual'] = err
+                    err = control.read(((path-out).abs()/(c['atol']+c['rtol']*out.abs())).max())
+                    consistent = control.read((projected_acc == acc).all())
+                    record.update(residual=err, projection_acceptance_consistent=consistent)
+                    if not control.read(finite.all() & torch.isfinite(path).all()):
+                        status = 2; break
+                    if consistent and err <= 1:
+                        break
             else:
                 status = 1
             paths[:,offset:stop] = path; accepts[:,offset:stop] = acc
@@ -98,6 +124,7 @@ def execute(step, q0, noise, logu, directions, c):
             _,old,finite1 = mapped(guess,z,u,scale)
             increments = torch.where(old[:,:,None],scale*z,torch.zeros_like(z))
             path = guess[:,:1,:]+torch.cumsum(increments,dim=1)
+            path = exact_self_transitions(path, old, guess[:,0,:])
             prev = torch.cat((guess[:,:1,:],path[:,:-1,:]),dim=1)
             _,new,finite2 = mapped(prev,z,u,scale)
             prefix = int(control.read(torch.cumprod((old==new).to(torch.int64),dim=1).sum(1).min()))
