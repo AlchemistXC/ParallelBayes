@@ -7,6 +7,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'scripts/prospective_plan'))
 import prepare_profiler_qualification as profiles
+from audit_profiler_qualification import profile_state
 
 
 def test_six_fixed_inputs_with_equal_four_call_pairs(tmp_path, monkeypatch):
@@ -28,3 +29,13 @@ def test_six_fixed_inputs_with_equal_four_call_pairs(tmp_path, monkeypatch):
     assert bound['qualification_repetitions_added'] == bound['formal_held_out_calls'] == 0
     with pytest.raises(ValueError, match='All three'):
         profiles.bind({'gaussian3': fake['gaussian3']})
+
+
+def test_replay_and_profiling_evidence_are_separate():
+    receipt = dict(compile_fallback=False, backend_requested='inductor', captured_graph_observed=True,
+                   profile_usable=True)
+    trace = [{'has_device_events': True}]
+    assert profile_state(receipt, trace, {'passed': True}) == 'eligible'
+    assert profile_state(receipt, trace, {'passed': False}) == 'path_ineligible'
+    assert profile_state(receipt, [], {'passed': True}) == 'profiler_device_evidence_missing'
+    assert profile_state(dict(receipt, compile_fallback=True), trace, {'passed': True}) == 'compile_failed_eager_path_available'
