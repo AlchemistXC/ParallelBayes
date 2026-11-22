@@ -42,3 +42,5 @@ python -B scripts/prospective_plan/prepare_gaussian_corner_two.py verify \
 `export_second_corner.py` 仅在原始校准和独立回放均关闭后允许封存。`--scope calibration` 只读校准原件与已封存的资格输入。`--scope qualification` 另要求 64 项和全部独立路径回执。`--scope attempted` 保存原尝试与失败证据，报告账本未终结项，不签发通过结论。任何模式均须核对所属原生 Job 已终止。实际导出使用原项目共同锁，避免与后续性能采样同时访问实验设备。输出为新 tar、逐成员验证回执、源码 bundle 与校验文件。第一块归档保持原哈希。
 
 增量接口的原生 Windows 便携用例 68 通过、0 失败、0 跳过，XML SHA-256 为 `3a5e1095b4d8c2b2d67531fca99afde6fa82818616318b9fc1d1944028a86ec0`。等待状态拒绝创建归档或元数据。Mac 可从接收目录用 `audit_real_calibration.py --model gaussian_d8_m65536 --replay` 恢复完整校准，资格部分使用 `replay_early_gaussian.py`，并引用前一回传的第一块绑定。
+
+2026-11-23 03:04 日本时间，已确认校准的 240 项完整交付和 36 项短探测均完成，各组合失败 0，四组完整路径独立回放通过。校准与回放的两个原生 Job 均已不存在，退出码为 0。校准回放 SHA-256 `1c7a812e95354fc99234a1c5bf066bbc5de6f55da96cd430fde6e0b83cf7616b`。资格前置测试 19 通过、0 失败、0 跳过，首块读取及只读资格契约原生 Job 均关闭。实际资格 Job `Local\ParallelBayes-9acc0b4ecee8431db36f5a6dad7fc313` 已启动，观察到五个活动进程及 8 项账本完成、0 失败。放行 SHA-256 `55c78f0c63294b6fe58f2a1ba35cef9a25ec131f92ea2fa6db149c6f5b5e5e6d`。详细回执在 `output/corner-two-calibration-closure-evidence-01/receipt.json`。增量原始归档等共享主机静止后生成。正式留出调用为 0。

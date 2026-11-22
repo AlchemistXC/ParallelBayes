@@ -67,6 +67,7 @@ def members(mode):
     required = ['output/gaussian-corner-02-calibration-01', 'output/gaussian-corner-02-calibration-launch-01.json',
                 'output/run-gaussian-corner-two-calibration.ps1', 'output/gaussian-corner-02-inputs-01',
                 'output/gaussian-corner-02-evidence-01', 'output/preflight-01',
+                'output/corner-two-calibration-closure-evidence-01',
                 'output/preflight-command-01/pip-freeze.txt', 'docs/prospective-first-use-v1/WINDOWS-GAUSSIAN-CORNER-TWO.md',
                 'output/private-transfer-02/DELIVERY-SHA256.json']
     if mode != 'calibration':
