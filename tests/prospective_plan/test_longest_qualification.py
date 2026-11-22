@@ -12,6 +12,7 @@ import project_longest_policy as longest
 from longest_first_use import assigned
 from qualification_inventory import tasks
 from run_longest_qualification import planned
+import windows_longest_campaign as controller
 
 
 def pair(model):
@@ -78,3 +79,27 @@ def test_longest_dispatch_covers_all_six_blocks_and_three_models():
     assert len({row['task_id'] for _, rows, _ in blocks for row in rows}) == 72
     with pytest.raises(ValueError, match='Only the six'):
         planned(25)
+
+
+def test_high_cost_original_is_written_before_4096_auxiliary_execution(tmp_path, monkeypatch):
+    history = []
+    args = SimpleNamespace(output=tmp_path, gaussian_main=tmp_path/'gaussian', rscript=tmp_path/'Rscript.exe')
+    campaign = controller.LongestCampaign(args,'test-source')
+    anchors = [('batch4','replay4'),('batch7','replay7')]
+    monkeypatch.setattr(controller,'closed_batches',lambda _, numbers: iter(anchors))
+    monkeypatch.setattr(campaign,'calibrate',lambda key: history.append(('calibrate',key)) or tmp_path/'cal')
+
+    def stage(owner, child):
+        history.append((owner.name, child))
+        if owner.name=='auxiliary-contract-owner':
+            owner.mkdir()
+            longest.save(owner/'stdout.log',dict(passed=True,new_sampling_calls=0,
+                intent=dict(qualification_grid_calls=0,formal_held_out_calls=0)))
+
+    monkeypatch.setattr(campaign,'stage',stage)
+    original,updated,calibration = campaign.high_anchors(tmp_path)
+    assert [name for name,_ in history] == ['original-owner','auxiliary-prepare-owner','calibrate',
+        'auxiliary-contract-owner','auxiliary-execution-owner','auxiliary-audit-owner','updated-owner']
+    assert original.name=='original.json' and updated.name=='updated.json' and calibration.name=='cal'
+    assert '--updated-from' in history[-1][1]
+    assert history[-1][1][-2:] == [tmp_path/'auxiliary-results',tmp_path/'auxiliary-replay.json']
