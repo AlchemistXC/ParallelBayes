@@ -7,10 +7,13 @@ from first_use_calibration import calibrate
 from first_use_policy import WINDOWS
 from gaussian_evidence import (GAUSSIAN_CALIBRATION_BUDGETS, GAUSSIAN_CALIBRATION_MODELS,
                                REPRESENTATIVE_GAUSSIAN, audit, json_read)
+from logistic_proxy_inputs import (DIMENSION as LOGISTIC_DIMENSION, GROUPS as LOGISTIC_GROUPS,
+                                   MODEL as LOGISTIC_PROXY_MODEL, replay as logistic_replay,
+                                   verify_input as verify_logistic_input)
 from qualification_inventory import COMBINATIONS
 
 
-def verify_attempt(path, inputs, kernel, replay):
+def verify_attempt(path, inputs, kernel, replay, *, reviewer=audit):
     row = json_read(path/'terminal.json')
     if row['binding']['input_manifest']!=file_hash(inputs/'manifest.json') or not row['files']:
         raise ValueError(f'Attempt identity differs: {path}')
@@ -22,7 +25,7 @@ def verify_attempt(path, inputs, kernel, replay):
         if not asset.is_relative_to(path.resolve()) or file_hash(asset)!=expected:
             raise ValueError(f'Changed calibration artifact: {asset}')
     if row['status']=='completed' and replay:
-        independent = audit(inputs,path/'work',kernel)
+        independent = reviewer(inputs,path/'work',kernel)
         if not independent['passed']:
             raise ValueError(f'Relocated independent audit failed: {path}')
     return row
@@ -40,12 +43,21 @@ def verify_development_input(inputs, model, scope, index, retained=1024):
 
 
 def inspect(root, replay=False, *, model=REPRESENTATIVE_GAUSSIAN, retained=1024):
-    dimension, rows = GAUSSIAN_CALIBRATION_MODELS[model]
+    proxy = model == LOGISTIC_PROXY_MODEL
+    dimension, rows = (LOGISTIC_DIMENSION,LOGISTIC_GROUPS) if proxy else GAUSSIAN_CALIBRATION_MODELS[model]
+    reviewer = logistic_replay if proxy else audit
+    input_domain = LOGISTIC_PROXY_MODEL if proxy else 'gaussian_development'
+
+    def input_tape(inputs, scope, index):
+        if proxy:
+            return verify_logistic_input(inputs,scope,index)['tape.npz']
+        return verify_development_input(inputs,model,scope,index,retained)
+
     intent = json_read(root/'intent.json')
     if (intent.get('model',REPRESENTATIVE_GAUSSIAN),intent.get('retained',1024)) != (model,retained):
         raise ValueError('Calibration campaign has a different Gaussian cost or budget')
-    if retained not in GAUSSIAN_CALIBRATION_BUDGETS[model]:
-        raise ValueError('The specified Gaussian calibration cost and budget are outside the frame')
+    if retained not in ((1024,) if proxy else GAUSSIAN_CALIBRATION_BUDGETS[model]):
+        raise ValueError('The specified calibration cost and budget are outside the frame')
     cases = {}
     for device,kernel in COMBINATIONS:
         name = f'{device}-{kernel}'
@@ -60,9 +72,9 @@ def inspect(root, replay=False, *, model=REPRESENTATIVE_GAUSSIAN, retained=1024)
         fit_inputs = []
         for index in range(1,4):
             inputs = root/'inputs'/f'fit-{index}'
-            fit_inputs.append(verify_development_input(inputs,model,'fit',index,retained))
+            fit_inputs.append(input_tape(inputs,'fit',index))
             for arm in ('sequential','w32'):
-                status = verify_attempt(cell/f'fit-{index}-{arm}',inputs,kernel,replay)
+                status = verify_attempt(cell/f'fit-{index}-{arm}',inputs,kernel,replay,reviewer=reviewer)
                 if status['status']!='completed':
                     raise ValueError('Fitting delivery did not pass')
                 delivered += 1
@@ -70,7 +82,7 @@ def inspect(root, replay=False, *, model=REPRESENTATIVE_GAUSSIAN, retained=1024)
             raise ValueError('Fitting tape frame differs')
         for index in range(1,10):
             inputs = root/'inputs'/f'calibration-{index}'
-            tape_hash = verify_development_input(inputs,model,'calibration',index,retained)
+            tape_hash = input_tape(inputs,'calibration',index)
             prefix = f'calibration-{index}'
             pre = cell/f'{prefix}-00-prediction'
             prediction_job = verify_attempt(pre,inputs,kernel,False)
@@ -86,11 +98,11 @@ def inspect(root, replay=False, *, model=REPRESENTATIVE_GAUSSIAN, retained=1024)
             seq_record = json_read(seq_path/'intent.json')
             if seq_record['started_ns']<=pre_record['started_ns']:
                 raise ValueError('Baseline began before the prediction job was submitted')
-            seq = verify_attempt(seq_path,inputs,kernel,replay)
+            seq = verify_attempt(seq_path,inputs,kernel,replay,reviewer=reviewer)
             delivered += int(seq['status']=='completed'); failed += int(seq['status']=='failed')
             observed = {}
             for window in WINDOWS:
-                worker = verify_attempt(cell/f'{prefix}-w{window}',inputs,kernel,replay)
+                worker = verify_attempt(cell/f'{prefix}-w{window}',inputs,kernel,replay,reviewer=reviewer)
                 delivered += int(worker['status']=='completed'); failed += int(worker['status']=='failed')
                 observed[window] = (seq['elapsed_seconds']/worker['elapsed_seconds']
                                     if seq['status']==worker['status']=='completed' else None)
@@ -100,7 +112,7 @@ def inspect(root, replay=False, *, model=REPRESENTATIVE_GAUSSIAN, retained=1024)
         if (stored['model'],stored['device'],stored['kernel'],stored['retained']) != (
                 model,device,kernel,retained) or stored['real_windows_calls'] is not True:
             raise ValueError('Calibration receipt was recorded for a different workflow')
-        result = calibrate(risks,fit_input_sha256s=fit_inputs,model_sha256=file_hash(fit))
+        result = calibrate(risks,fit_input_sha256s=fit_inputs,model_sha256=file_hash(fit),input_domain=input_domain)
         if any(stored[k]!=v for k,v in result.items()):
             raise ValueError('Measured calibration cannot be reconstructed')
         cases[name] = dict(fitting=3,calibration=9,delivered=delivered,failed=failed,probe_only=probe_only,
@@ -114,6 +126,8 @@ def inspect(root, replay=False, *, model=REPRESENTATIVE_GAUSSIAN, retained=1024)
     if retained != 1024:
         report.update(scope='the specified Gaussian cost and budget only', model=model, dimension=dimension,
                       rows=rows, retained=retained)
+    if proxy:
+        report.update(scope='the synthetic logistic proxy only',retained=retained,input_domain=input_domain)
     return report
 
 
@@ -123,7 +137,8 @@ def main():
     parser.add_argument('evidence',type=Path)
     parser.add_argument('output',type=Path)
     parser.add_argument('--replay',action='store_true')
-    parser.add_argument('--model',choices=tuple(GAUSSIAN_CALIBRATION_MODELS),default=REPRESENTATIVE_GAUSSIAN)
+    parser.add_argument('--model',choices=(*GAUSSIAN_CALIBRATION_MODELS,LOGISTIC_PROXY_MODEL),
+                        default=REPRESENTATIVE_GAUSSIAN)
     parser.add_argument('--retained',type=int,choices=(256,1024,4096),default=1024)
     args = parser.parse_args()
     report = inspect(args.evidence,args.replay,model=args.model,retained=args.retained)

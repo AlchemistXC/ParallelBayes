@@ -5,16 +5,38 @@ import math
 from pathlib import Path
 
 import numpy as np
+from scipy.special import expit
 
 from audit_qualification import audit as audit_ledger, file_hash
 from first_use_calibration import bounds
 from first_use_policy import WINDOWS, decide
 from gaussian_batches import FIRST, verify_rehearsal
 from gaussian_evidence import audit, json_read
+from logistic_proxy_inputs import NAMES as LOGISTIC_NAMES, replay as logistic_replay, verify_input as verify_logistic_input
 from prepare_gaussian_corner_two import input_plan
 from prepare_gaussian_qualification import input_label, verify as verify_gaussian_inputs
 from qualification_batches import batches
 from qualification_inventory import COMBINATIONS, tasks
+
+
+def verify_logistic_delivery(attempt, path):
+    receipt = json_read(attempt/'result.json')['delivery']
+    folder = attempt/'r-diagnostics'
+    values = folder/'draws.f64'
+    scale = np.exp(path[...,1])
+    average = expit(path[...,:1]+scale[...,None]*path[...,2:]).mean(axis=-1)
+    expected = np.concatenate((path,scale[...,None],average[...,None]),axis=-1)
+    stored = np.fromfile(values,dtype='<f8').reshape(expected.shape,order='F')
+    names = LOGISTIC_NAMES+['tau','mean_group_probability']
+    posterior = folder/'posterior.json'
+    reported = json_read(posterior)['results']['joint']
+    if (file_hash(values)!=file_hash(folder/'draws.f64.roundtrip')
+            or file_hash(values)!=receipt['roundtrip_sha256']
+            or file_hash(posterior)!=receipt['diagnostics_sha256']
+            or [row['variable'] for row in reported]!=names
+            or not np.allclose(stored,expected,atol=1e-12,rtol=1e-10)):
+        raise ValueError('Logistic R delivery differs from the preserved path or roundtrip')
+    return len(names)
 
 
 def verify_first_use(policies, row, source, attempt):
@@ -77,6 +99,23 @@ def replay(root):
         stage = intent['prespecified_batch']['stage']
         if counts['total_attempts']!=len(frame) or counts['stages'][stage]['first_completed']!=len(frame):
             raise ValueError('Gaussian block is missing prespecified completed tasks')
+    elif scope=='logistic_proxy_qualification':
+        intent = json_read(root/'intent.json')
+        block = intent['prespecified_batch']
+        if block!=batches()[block['batch']-1] or block['stage']!='logistic_proxy' or batch['count']!=16:
+            raise ValueError('The logistic call frame differs')
+        frame = {row['task_id']:row for row in tasks() if row['task_id'] in block['task_ids']}
+        counts = audit_ledger(ledger,root)
+        if counts['total_attempts']!=16 or counts['stages']['logistic_proxy']['first_completed']!=16:
+            raise ValueError('Logistic block is missing prespecified completed tasks')
+        replicate = next(iter(frame.values()))['replicate']
+        directory = root/'inputs'/f'replicate-{replicate}'
+        global_seal = root/'inputs/FROZEN.json'
+        manifest_sha = file_hash(directory/'manifest.json')
+        if (file_hash(global_seal)!=intent['input_seal_sha256'] or manifest_sha!=intent['input_manifest_sha256']
+                or json_read(global_seal)['manifests'][directory.name]!=manifest_sha):
+            raise ValueError('Logistic seal differs from the executed input')
+        verify_logistic_input(directory,'qualification',replicate)
     else:
         raise ValueError('A closed early Gaussian batch is required')
     records = [json.loads(line) for line in ledger.read_text(encoding='utf-8').splitlines()]
@@ -93,22 +132,26 @@ def replay(root):
             if f"{row['model']}:{row['steps']}" in intent['calibration']:
                 policies /= str(row['steps'])
         else:
-            prefix = 'replicate' if scope=='corner_two' else scope
+            prefix = 'replicate' if scope in ('corner_two','logistic_proxy_qualification') else scope
             label = f"{prefix}-{row['replicate']}"
             policies = root/'calibration'
         source = root/'inputs'/label
         destination = root/f'attempt-{key}'
-        verdict = audit(source,destination/'work',row['kernel'])
+        reviewer = logistic_replay if scope=='logistic_proxy_qualification' else audit
+        verdict = reviewer(source,destination/'work',row['kernel'])
         if not verdict['passed']:
             raise ValueError(f'Independent replay failed on {key}')
-        if scope in ('corner_two','gaussian_qualification') and row['arm']=='first_use':
+        if scope in ('corner_two','gaussian_qualification','logistic_proxy_qualification') and row['arm']=='first_use':
             verify_first_use(policies,row,source,destination/'work')
             verdict['policy_reconstructed'] = True
-        independent.append(dict(task_id=key,**verdict))
         elapsed = json_read(destination/'intent.json')['started_ns']
         arm = row['arm']
         with np.load(destination/'work/path.npz',allow_pickle=False) as witness:
             accept,path = witness['accept'],witness['path']
+        if scope=='logistic_proxy_qualification':
+            discard = json_read(source/'manifest.json')['discard']
+            verdict['r_delivery_variables'] = verify_logistic_delivery(destination/'work',path[:,discard:].transpose(1,0,2))
+        independent.append(dict(task_id=key,**verdict))
         by_pair.setdefault((row.get('model'),row.get('steps'),row['replicate'],row['device'],row['kernel']),{})[arm] = (
             elapsed,accept,path,record)
     contrasts = []

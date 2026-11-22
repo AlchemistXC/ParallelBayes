@@ -1,5 +1,6 @@
 """Acquire split calibration and explicitly gated synthetic Gaussian batches."""
 import argparse
+from dataclasses import dataclass
 import json
 import os
 from pathlib import Path
@@ -7,6 +8,7 @@ import statistics
 import subprocess
 import sys
 import time
+from typing import Callable
 
 from audit_qualification import audit as audit_ledger, file_hash
 from first_use_calibration import calibrate
@@ -28,6 +30,16 @@ FIRST = [task for task in tasks() if task['stage']=='gaussian_corners'
          and task['model']==MODEL and task['replicate']==1]
 WORKER = ROOT/'scripts/prospective_torch/gaussian_first_use.py'
 SCOPES = dict(fit=5001, calibration=5002, rehearsal=5003, first_block=5004)
+
+
+@dataclass(frozen=True)
+class CalibrationWorkload:
+    model: str
+    retained: int
+    shape: tuple[int,int]
+    prepare_input: Callable
+    run_attempt: Callable
+    input_domain: str = 'gaussian_development'
 
 
 def prepare(path, scope, index, model=MODEL, retained=RETAINED):
@@ -62,8 +74,8 @@ def prepare(path, scope, index, model=MODEL, retained=RETAINED):
 
 
 def execute(source, output, device, kernel, arm, rscript, *, fitted=None, calibration=None,
-            preprobe=False, qualification_task=None):
-    cmd = [sys.executable,'-B',str(WORKER),str(source),str(output/'work'),'--device',device,
+            preprobe=False, qualification_task=None, worker=WORKER, reviewer=audit):
+    cmd = [sys.executable,'-B',str(worker),str(source),str(output/'work'),'--device',device,
            '--kernel',kernel,'--arm',arm,'--rscript',str(rscript)]
     if fitted:
         cmd.extend(('--fitted',str(fitted)))
@@ -73,7 +85,7 @@ def execute(source, output, device, kernel, arm, rscript, *, fitted=None, calibr
         cmd.append('--preprobe-window')
     if qualification_task:
         cmd.extend(('--qualification-task',qualification_task))
-    binding = dict(input_manifest=file_hash(source/'manifest.json'),worker=file_hash(WORKER),
+    binding = dict(input_manifest=file_hash(source/'manifest.json'),worker=file_hash(worker),
                    fitted=file_hash(fitted) if fitted else None, calibration=file_hash(calibration) if calibration else None)
     if qualification_task:
         binding['qualification_task'] = qualification_task
@@ -95,7 +107,7 @@ def execute(source, output, device, kernel, arm, rscript, *, fitted=None, calibr
     reason = f'worker exit {process.returncode}' if process.returncode else ''
     if process.returncode==0 and arm!='probe_only':
         try:
-            review = audit(source,output/'work',kernel)
+            review = reviewer(source,output/'work',kernel)
             if not review['passed']:
                 reason = 'independent replay or solver receipt failed'
         except (OSError,ValueError,KeyError,FloatingPointError) as error:
@@ -110,17 +122,18 @@ def execute(source, output, device, kernel, arm, rscript, *, fitted=None, calibr
     return status
 
 
-def fit(root, rscript, device, kernel, n_fit, model=MODEL, retained=RETAINED):
+def fit(root, rscript, device, kernel, n_fit, workload):
+    model, retained = workload.model,workload.retained
     cell = root/f'{device}-{kernel}'
     destination = cell/'fit.json'
     sec, common, delivery, overhead = [],[],[],[]
     for index in range(1,n_fit+1):
         source = root/'inputs'/f'fit-{index}'
-        prepare(source,'fit',index,model,retained)
+        workload.prepare_input(source,'fit',index)
         arms = {}
         for arm in ('sequential','w32'):
             path = cell/f'fit-{index}-{arm}'
-            result = execute(source,path,device,kernel,arm,rscript)
+            result = workload.run_attempt(source,path,device,kernel,arm,rscript)
             if result['status'] != 'completed':
                 raise RuntimeError('Fitting call failed; evidence retained')
             row = json_read(path/'work/result.json')
@@ -146,27 +159,28 @@ def fit(root, rscript, device, kernel, n_fit, model=MODEL, retained=RETAINED):
     return destination
 
 
-def acquire_cell(root, rscript, device, kernel, model, retained):
-    dimension, rows = GAUSSIAN_CALIBRATION_MODELS[model]
-    fitted = fit(root,rscript,device,kernel,3,model,retained)
+def acquire_cell(root, rscript, device, kernel, workload):
+    model, retained = workload.model,workload.retained
+    dimension, rows = workload.shape
+    fitted = fit(root,rscript,device,kernel,3,workload)
     cell = fitted.parent
     records = []
     for index in range(1,10):
         source = root/'inputs'/f'calibration-{index}'
-        prepare(source,'calibration',index,model,retained)
+        workload.prepare_input(source,'calibration',index)
         prefix = f'calibration-{index}'
         pre = cell/f'{prefix}-00-prediction'
-        result = execute(source,pre,device,kernel,'probe_only',rscript,fitted=fitted)
+        result = workload.run_attempt(source,pre,device,kernel,'probe_only',rscript,fitted=fitted)
         if result['status']!='completed':
             raise RuntimeError('Calibration probe failed before any reading of the baseline')
         pred = json_read(pre/'work/decision-before-tape.json')['predictions']
         if set(pred)!=set(map(str,WINDOWS)):
             raise RuntimeError('Five predictions are not available; retain the pre-baseline record')
-        seq = execute(source,cell/f'{prefix}-sequential',device,kernel,'sequential',rscript)
+        seq = workload.run_attempt(source,cell/f'{prefix}-sequential',device,kernel,'sequential',rscript)
         observed = {}
         for window in WINDOWS:
-            attempt = execute(source,cell/f'{prefix}-w{window}',device,kernel,f'w{window}',
-                              rscript,fitted=fitted,preprobe=True)
+            attempt = workload.run_attempt(source,cell/f'{prefix}-w{window}',device,kernel,f'w{window}',
+                                           rscript,fitted=fitted,preprobe=True)
             observed[window] = (seq['elapsed_seconds']/attempt['elapsed_seconds']
                                 if seq['status']==attempt['status']=='completed' else None)
         records.append(dict(input_sha256=file_hash(source/'tape.npz'), dimension=dimension,rows=rows,
@@ -174,7 +188,7 @@ def acquire_cell(root, rscript, device, kernel, model, retained):
     if not (cell/'records.json').exists():
         save(cell/'records.json',records)
     receipt = calibrate(records,fit_input_sha256s=json_read(fitted)['input_tape_sha256s'],
-                        model_sha256=file_hash(fitted))
+                        model_sha256=file_hash(fitted),input_domain=workload.input_domain)
     receipt.update(device=device,kernel=kernel,retained=retained,model=model,real_windows_calls=True,
                    decision_process='probe-only predictions committed before the paired cold execution')
     if not (cell/'calibration.json').exists():
@@ -182,13 +196,20 @@ def acquire_cell(root, rscript, device, kernel, model, retained):
 
 
 def acquire(root, rscript, cell_filter=None, model=MODEL, retained=RETAINED):
+    workload = CalibrationWorkload(model,retained,GAUSSIAN_CALIBRATION_MODELS[model],
+                lambda path,scope,index:prepare(path,scope,index,model,retained),execute)
+    acquire_workload(root,rscript,workload,cell_filter)
+
+
+def acquire_workload(root,rscript,workload,cell_filter=None):
+    model,retained = workload.model,workload.retained
     failures = {}
     for device, kernel in COMBINATIONS:
         name = f'{device}-{kernel}'
         if cell_filter and cell_filter != name:
             continue
         try:
-            acquire_cell(root, rscript, device, kernel, model, retained)
+            acquire_cell(root, rscript, device, kernel, workload)
         except RuntimeError as error:
             if (model,retained) == (MODEL,RETAINED):
                 raise
@@ -232,7 +253,8 @@ def registered_attempts(root, calibration_root, rscript, scope):
     dispatch_batch(root,calibration_root,rscript,scope,rows,source_for)
 
 
-def dispatch_batch(root, calibration_root, rscript, scope, rows, source_for, policy_for=None):
+def dispatch_batch(root, calibration_root, rscript, scope, rows, source_for, policy_for=None, attempt_runner=None):
+    invoke = attempt_runner or execute
     ledger = root/'qualification_ledger.jsonl'
     if not ledger.exists():
         ledger.touch(exist_ok=False)
@@ -252,10 +274,11 @@ def dispatch_batch(root, calibration_root, rscript, scope, rows, source_for, pol
         source = source_for(row)
         cell = (policy_for(row) if policy_for is not None else calibration_root)/f'{device}-{kernel}'
         output = root/('attempt-'+task_id)
-        status = execute(source,output,device,kernel,arm,rscript,
+        status = invoke(source,output,device,kernel,arm,rscript,
                          fitted=cell/'fit.json' if arm=='first_use' else None,
                          calibration=cell/'calibration.json' if arm=='first_use' else None,
-                         qualification_task=task_id if scope in ('corner_two','gaussian_qualification') else None)
+                         qualification_task=task_id if scope in ('corner_two','gaussian_qualification',
+                                                                 'logistic_proxy_qualification') else None)
         files = [output/'terminal.json',*(output/x for x in status['files'])]
         files += [source/'manifest.json',*(source/x for x in json_read(source/'manifest.json')['files'])]
         record = dict(task_id=task_id,attempt=1,status=status['status'],reason=status['reason'],

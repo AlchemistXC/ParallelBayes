@@ -13,9 +13,12 @@ import torch
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/"scripts/prospective_plan"))
 from audit_qualification import file_hash
+from first_use_calibration import calibrate
+from first_use_policy import WINDOWS
 from logistic_proxy_inputs import declaration, frame, prepare, reference, verify, verify_input, write
 from logistic_adapter import build
 from logistic_first_use import check_manifest
+from replay_early_gaussian import verify_logistic_delivery
 
 
 def test_logistic_input_roles_and_real_worker_assignment(tmp_path):
@@ -58,3 +61,37 @@ def test_proxy_torch_target_and_numpy_oracle_use_the_same_locked_coordinates(tmp
     assert float(model.log_density(q)) == pytest.approx(oracle.reference(input_),abs=1e-8)
     np.testing.assert_allclose(grad.numpy(),oracle.gradient_reference(input_),rtol=1e-8,atol=1e-8)
     np.testing.assert_allclose(jvp.numpy(),expected,rtol=1e-6,atol=1e-6)
+
+
+def test_logistic_calibration_has_its_own_domain_and_keeps_failed_windows():
+    trial = {w:1.2 for w in WINDOWS}
+    seen = {w:1.1 for w in WINDOWS}
+    seen[64] = None
+    rows = [dict(input_sha256=f"{i:064x}",dimension=130,rows=128,predicted=trial,observed=seen)
+            for i in range(1,10)]
+    with pytest.raises(ValueError,match="only development dimensions"):
+        calibrate(rows,fit_input_sha256s=["a"*64],model_sha256="b"*64)
+    result = calibrate(rows,fit_input_sha256s=["a"*64],model_sha256="b"*64,input_domain="logistic_proxy")
+    assert result["input_domain"]=="logistic_proxy"
+    assert len(result["failed_observations"])==9
+    assert result["threshold_infinite"]
+
+
+def test_r_transport_checks_all_proxy_variables_and_raw_path(tmp_path):
+    folder = tmp_path/"r-diagnostics"
+    folder.mkdir()
+    samples = np.zeros((4,2,130),dtype=np.float64)
+    values = np.concatenate((samples,np.ones((4,2,1)),np.full((4,2,1),.5)),axis=-1)
+    raw = folder/"draws.f64"
+    raw.write_bytes(values.astype("<f8").tobytes(order="F"))
+    raw.with_suffix(".f64.roundtrip").write_bytes(raw.read_bytes())
+    posterior = folder/"posterior.json"
+    variables = ["mu","log_tau",*(f"z_{i+1}" for i in range(128)),"tau","mean_group_probability"]
+    posterior.write_text(json.dumps(dict(results=dict(joint=[dict(variable=name) for name in variables]))),
+                         encoding="utf-8")
+    (tmp_path/"result.json").write_text(json.dumps(dict(delivery=dict(roundtrip_sha256=file_hash(raw),
+        diagnostics_sha256=file_hash(posterior)))),encoding="utf-8")
+    assert verify_logistic_delivery(tmp_path,samples)==132
+    samples[0,0,0] = .1
+    with pytest.raises(ValueError,match="differs from the preserved path"):
+        verify_logistic_delivery(tmp_path,samples)

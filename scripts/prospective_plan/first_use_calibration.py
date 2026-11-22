@@ -17,7 +17,9 @@ def is_sha256(value):
     return isinstance(value,str) and len(value)==64 and all(c in '0123456789abcdef' for c in value)
 
 
-def calibrate(records, *, fit_input_sha256s, model_sha256):
+def calibrate(records, *, fit_input_sha256s, model_sha256, input_domain='gaussian_development'):
+    if input_domain not in ('gaussian_development','logistic_proxy'):
+        raise ValueError('The calibration input domain is unknown')
     if not is_sha256(model_sha256):
         raise ValueError('a SHA-256 identity for the separately fitted model is required')
     if not isinstance(fit_input_sha256s,list) or not fit_input_sha256s or any(
@@ -33,10 +35,15 @@ def calibrate(records, *, fit_input_sha256s, model_sha256):
         if not is_sha256(ident) or ident in seen or ident in fit_input_sha256s:
             raise ValueError('calibration inputs must be unique and disjoint from fitting')
         seen.add(ident)
-        if type(record['dimension']) is not int or record['dimension'] not in (8,128):
-            raise ValueError('calibration may use only development dimensions')
-        if type(record['rows']) is not int or record['rows'] not in (256,2048,16384,65536):
-            raise ValueError('row count outside development design')
+        dimension, rows = record['dimension'],record['rows']
+        if input_domain=='logistic_proxy':
+            if type(dimension) is not int or type(rows) is not int or (dimension,rows)!=(130,128):
+                raise ValueError('Expected the synthetic 130-dimensional, 128-group proxy')
+        else:
+            if type(dimension) is not int or dimension not in (8,128):
+                raise ValueError('calibration may use only development dimensions')
+            if type(rows) is not int or rows not in (256,2048,16384,65536):
+                raise ValueError('row count outside development design')
         predicted,observed=record['predicted'],record['observed']
         if not isinstance(predicted,dict) or not isinstance(observed,dict) or set(predicted)!=set(WINDOWS) or set(observed)!=set(WINDOWS):
             raise ValueError('each calibration input must account for all planned windows')
@@ -55,13 +62,16 @@ def calibrate(records, *, fit_input_sha256s, model_sha256):
     rank=(9*(n+1)+9)//10  # ceil(0.9 * (n+1)) without floating rounding.
     threshold=math.inf if rank>n else sorted(scores)[rank-1]
     canonical=json.dumps(records,sort_keys=True,separators=(',',':'),allow_nan=False).encode()
-    return {'scope':'exploratory development calibration; exchangeability not established',
+    result = {'scope':'exploratory development calibration; exchangeability not established',
             'method':'one-sided max-log-error split conformal', 'nominal_marginal_coverage':.9,
             'model_sha256':model_sha256,'fit_input_sha256s':fit_input_sha256s,
             'calibration_sha256':hashlib.sha256(canonical).hexdigest(),
             'calibration_input_sha256s':[r['input_sha256'] for r in records],
             'n':n,'rank_1_based':rank,'threshold':threshold if math.isfinite(threshold) else None,
             'threshold_infinite':not math.isfinite(threshold),'failed_observations':failed}
+    if input_domain!='gaussian_development':
+        result['input_domain'] = input_domain
+    return result
 
 
 def bounds(predicted, calibration, *, input_sha256):
