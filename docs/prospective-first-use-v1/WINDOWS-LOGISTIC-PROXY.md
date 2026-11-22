@@ -16,4 +16,8 @@
 
 实际 CPU RWM W32 的原二进制往返校验一致，R 诊断数组形状为 1,024 × 4 × 132，按 iteration × chain × variable 排列。该路径的独立核验覆盖每链 1,536 步，接受事件和拒绝自环均零失配。回执 `output/logistic-proxy-cpu-calibration-observation-01.json` 的 SHA-256 为 `bcdf917050347ecba42b6139635916df2fb96bf1c86ab0bccf8ea6ec04e22223`。
 
+用同一份实际四链输入配对 CPU 与 RTX 5080，RWM W32 的轨迹、接受数组和 R 传输二进制 SHA-256 一致，回执 `output/logistic-proxy-paired-calibration-observation-01.json` 的 SHA-256 为 `7c4fdb8f70ca9c9a5d8ddbdeff335f9896fc8efb92e6da4884c86cc24fe21a8f`。同一输入的 MALA W32 两端路径字节不同，实际接受数组一致，分别通过独立参考路径容差，最大归一化误差 0.072011。MALA 配对回执 SHA-256 为 `e67ea026a2f9db8d4d55bc4623415e113332d2b7c461775f41ec0e454c4542e6`，位于 `output/logistic-proxy-mala-paired-calibration-observation-01.json`。各配对使用一个校准输入。
+
+05:35 JST 开发校准与独立全路径审计均已关闭。CPU/CUDA × RWM/MALA 每组合 60 个完整调用、9 个探测、0 失败。两项 Job 退出码均为 0，实际查询均已不存在。采集墙钟 2,794.02 秒，独立审计墙钟 61.85 秒。审计 `output/logistic-proxy-calibration-01/audit.json` 的 SHA-256 为 `4cb26df7752afd4333af42dc82c86a1fa8b250e0575c940d51f413506eb91029`。关闭回执 `output/logistic-proxy-calibration-closed-01.json` 的 SHA-256 为 `0bedc09a4fd40e3679dc495504eeaaa42303e5bea5419399ec56fcc05beed063`。
+
 资格控制器固定源码 `53abc22e55e485252297a396cf2f29d89f97cb4b`，启动回执在 `output/logistic-proxy-qualification-launch-01.json`。02:39 JST 已确认原生 PowerShell PID 21916 和 Python 子进程仍在等待。控制器逐批读取原生终态、先走只读放行，再使用共享科学锁执行 16 项，并独立复建保存路径、接受事件与 R 交付。输入或前序回执变动时保留错误。9 项用例通过，包含错误封存不派发，XML SHA-256 `6de7c5cd09b9dfca18e23ca248c5caabade12da86c104cfb078aa9f36e04cdfd`。尚无本阶段资格输出。

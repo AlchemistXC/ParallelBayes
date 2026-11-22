@@ -7,3 +7,5 @@
 `output/gaussian-batches-04-13-controller-tests-02/tests.xml` 为 50 通过、0 失败、0 跳过，另有 18 条 torch JIT 弃用警告。测试 XML SHA-256 `a581eb4f305f88d4d80e473a0417a40235eb63fcd0530c83ebb2bf986874600f`。覆盖原资格分母、预算顺序、进程身份拒绝、复用校准与既有阶段零重算的接口。
 
 控制器启动回执在 `output/gaussian-batches-04-13-launch-01.json`。2026-11-23 02:26 JST 已核对 PowerShell PID 22120、真实性能入口的前序 Job 以及处于等待的 Python 控制器。`output/gaussian-batches-04-13-campaign-01/intent.json` 已绑定固定源码和各输入封存，尚无第 4 至 13 块的资格调用。正式留出调用为 0。
+
+05:39 JST，Logistic 开发校准以及 CPU/CUDA ODE 短路径已实际关闭。控制器从固定提交 `69db6088a10f69ef088a711e816069e8cf31a16a` 开始第 4 批所需的 `d=128,m=65,536,n=1,024` 开发校准。观测时同一原生 Job 正在执行 CPU RWM，已记录两个完整调用。原生启动观测 `output/gaussian-batches-04-13-high-calibration-observation-01.json` 的 SHA-256 为 `73e369b966350ef49463e306449833a2ab22c05e496de9a62159d0345c39f200`。该条件的资格主任务和正式留出调用均未启动。
