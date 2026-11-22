@@ -13,3 +13,7 @@
 第 3 块 32 项覆盖 d=128、m=256、保留 1,024 步的一份四链输入。16 项 CUDA 调用的最高已观察分配为 94,976,512 字节，保留 100,663,296 字节。931 次 Job 轮询的进程集合 RSS 观测峰为 1,657,896,960 字节。`output/corner-three-qualification-closure-evidence-01/resources.json` 的 SHA-256 为 `c87a7d81d7ac61bf5a1fade57d50dce776bc56d1ef74f57eb0a7b869d3dfa878`。这些是已完成批次的实际观测，其他形状和容量额度各自待核验。
 
 前三批已闭合的归档回执中，15 个互不重叠的原生命令实付墙钟合计 12,398.69 秒。其中 3 次成功开发校准共 10,339.47 秒，3 次资格运行共 1,871.68 秒，1 次失败的早期校准尝试 2.97 秒。其余为演练和核验。嵌套 worker 账本耗时单列。三份资格原始结果树的逻辑文件合计 601,123,853 字节，尚不含开发校准原件、归档及其他项目数据。这是已选范围的实测账，不用于推断完整辅助成本或正式研究最终额度。回执 `output/qualification-early-cost-accounting-01/receipt.json` 的 SHA-256 为 `4f5a0dbef082bf214c2f0b37d62c25f4d1f96962938e4ccc97822ac630f57bfa`。同目录有命令、退出码和日志，复算脚本为 `output/reconstruct-early-qualification-costs.py`。
+
+已用只读 ZIP 成员元数据、R 二进制长度和原批次账本核对前三批 128 个完成项。轨迹、接受事件及双份 R 传输数组的实际文件合计 558,693,632 字节。按相同保存形状，880 个资格调用均成功时，这几类命名数组的有效载荷为 11,918,221,312 字节（11.100 GiB）。正式 MH 计划的 25,856 项按同一形状估算为 266,050,732,032 字节（247.779 GiB）。共享输入、求解日志、失败与重试、NUTS、其他对照、归档和接收衍生文件另计，四项容量确认仍待完成。实际回执 `output/qualification-array-storage-observation-01.json` 的 SHA-256 `b342d3f3e07c7ddafacb8927efc52529332d2619ca3ccf328636b163c6852171`。命令、脚本和修正前元数据异常保存在 `output/qualification-array-storage-replay-command-01.json`，SHA-256 `0181e07a83c600a05ce886c8d61745a22bd919c750b8132f35073b4a7c996994`。正式留出采样启动数为 0。
+
+本机 `LongPathsEnabled` 实测为 0。已按 880 项固定输出路径核对 3,521 个路径模板，包含高成本辅助调用的 R 往返文件，最长 232 个 UTF-16 单元。编译器动态缓存路径待实际剖析一并核对。登记在 `output/qualification-path-layout-observation-01.json`，SHA-256 `99e56ef1f5d98cba9590a3f3e19975c9ad3247b6cba5404ea0edcd75afe7985d`。
