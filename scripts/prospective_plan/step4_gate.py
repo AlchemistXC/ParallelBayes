@@ -56,7 +56,10 @@ def nuts(path, model):
 
 
 def verify(release_path):
-    release = json_read(release_path)
+    return verify_payload(json_read(release_path),release_path.parent)
+
+
+def verify_payload(release, root):
     if release.get('scope')!='prospective_step4_actual' or release.get('passed') is not True:
         raise ValueError('Step 4 has not been released')
     assets = release['artifacts']
@@ -65,7 +68,7 @@ def verify(release_path):
         raise ValueError('Missing, duplicate or unrecognized step-4 evidence roles')
     paths = {}
     for role,item in by_role.items():
-        path = safe(release_path.parent,item['path'])
+        path = safe(root,item['path'])
         if file_hash(path)!=item['sha256']:
             raise ValueError(f'Changed step-4 receipt for {role}')
         paths[role] = path

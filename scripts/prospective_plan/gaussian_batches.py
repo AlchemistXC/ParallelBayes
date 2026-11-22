@@ -227,6 +227,26 @@ def registered_attempts(root, calibration_root, rscript, scope):
         save(root/'batch.json',dict(scope=scope,status='completed',count=expected,ledger_sha256=file_hash(ledger)))
 
 
+def verify_rehearsal(root):
+    receipt = json_read(root/'batch.json')
+    ledger = root/'qualification_ledger.jsonl'
+    if (receipt.get('scope') != 'rehearsal' or receipt.get('count') != 24 or
+            receipt.get('status') != 'completed' or receipt['ledger_sha256'] != file_hash(ledger)):
+        raise ValueError('Technical rehearsal has not passed')
+    expected = {f'rehearsal-{i}-{device}-{kernel}-{arm}' for i in (1,2)
+                for device,kernel in COMBINATIONS for arm in ('first_use','sequential','w32')}
+    rows = [json.loads(line) for line in ledger.read_text(encoding='utf-8').splitlines()]
+    if len(rows) != 24 or {row['task_id'] for row in rows} != expected:
+        raise ValueError('Rehearsal attempt frame differs')
+    for row in rows:
+        if row['attempt'] != 1 or row['status'] != 'completed' or not row['artifacts']:
+            raise ValueError('Rehearsal has a missing or failed attempt')
+        for artifact in row['artifacts']:
+            path = (root/artifact['path']).resolve()
+            if not path.is_relative_to(root.resolve()) or file_hash(path) != artifact['sha256']:
+                raise ValueError('Rehearsal evidence changed')
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('mode',choices=('calibrate','rehearsal','first_block'))
@@ -248,11 +268,7 @@ def main():
         if args.mode=='first_block':
             if not args.rehearsal:
                 raise ValueError('The first block requires the 24-call rehearsal')
-            rehearsal = json_read(args.rehearsal/'batch.json')
-            if rehearsal['scope']!='rehearsal' or rehearsal['count']!=24 or rehearsal['status']!='completed':
-                raise ValueError('Technical rehearsal has not passed')
-            if rehearsal['ledger_sha256'] != file_hash(args.rehearsal/'qualification_ledger.jsonl'):
-                raise ValueError('Rehearsal ledger changed')
+            verify_rehearsal(args.rehearsal)
         summary = args.calibration_root/'calibration-summary.json'
         files = json_read(summary)['files']
         if files!={cell:value['calibration_sha256'] for cell,value in audited['cells'].items()}:
