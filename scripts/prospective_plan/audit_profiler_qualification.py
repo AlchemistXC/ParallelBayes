@@ -2,7 +2,7 @@
 
 import argparse
 from collections import Counter
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from audit_qualification import file_hash
 from gaussian_evidence import audit, json_read
@@ -29,15 +29,40 @@ def inspect_call(row, root, inputs, plan_hash):
     result_file = work / 'result.json'
     if not attempt.exists():
         return dict(status='not_started')
+    terminal = attempt / 'terminal.json'
+    if not terminal.is_file():
+        return dict(status='unsealed_attempt')
+    owner = json_read(terminal)
+    for member,digest in owner['files'].items():
+        relative = PurePosixPath(member)
+        asset = (attempt / relative).resolve(strict=True)
+        if (relative.is_absolute() or '..' in relative.parts or '\\' in member
+                or not asset.is_relative_to(attempt.resolve()) or file_hash(asset)!=digest):
+            raise ValueError('The archived native profile member path or checksum differs')
+    owner_receipt = attempt/'owned/finished.json'
+    if file_hash(owner_receipt)!=owner['native']['owner_receipt_sha256']:
+        raise ValueError('The archived profile Job outcome differs')
+    final = json_read(owner_receipt)['job_final']
+    if not owner['native']['job_created']:
+        return dict(status='infrastructure_failure', terminal_sha256=file_hash(terminal))
+    if final is None or final['active_processes']!=0:
+        raise ValueError('No closed Windows Job proof was retained')
+    if owner['native']['error'] is not None:
+        return dict(status='native_resource_or_infrastructure_failure', reason=owner['native']['error'],
+                    terminal_sha256=file_hash(terminal))
     if not result_file.is_file():
-        if not (attempt / 'owned' / 'finished.json').is_file():
-            return dict(status='unsealed_attempt')
-        return dict(status='failed_before_delivery', owner_sha256=file_hash(attempt / 'owned' / 'finished.json'))
+        return dict(status='failed_before_delivery', owner_sha256=file_hash(owner_receipt),
+                    terminal_sha256=file_hash(terminal))
+    if owner['files'].get('work/result.json') != file_hash(result_file):
+        raise ValueError('The native result was not bound at closure')
     receipt = json_read(result_file)
     if (receipt['input_plan_sha256'] != plan_hash or receipt['call_id'] != row['call_id']
             or receipt['backend_requested'] != row['backend_requested'] or receipt['dtype'] != 'float64'
             or 'RTX 5080' not in receipt['device'] or receipt['formal_held_out_calls'] != 0):
         raise ValueError('Profile receipt differs from its requested identity')
+    expected_exit = 0 if receipt['profile_usable'] else 1
+    if owner['outer_exit_code']!=expected_exit or owner['native']['child_exit_code']!=expected_exit:
+        raise ValueError('The profiler child or controller exit contradicts the saved status')
     actual = inputs[row['source_group']] / row['source_directory']
     replay = (audit(actual, work, 'mala') if row['model'] == GAUSSIAN else ode_replay(actual, work, 'mala'))
     traces = []
@@ -51,7 +76,8 @@ def inspect_call(row, root, inputs, plan_hash):
             raise ValueError('Profiler trace changed')
         traces.append(dict(name=name, has_device_events=observed, trace_sha256=item['trace_sha256']))
     return dict(status=profile_state(receipt, traces, replay), path=replay, traces=traces,
-                receipt_sha256=file_hash(result_file), compile_fallback=receipt['compile_fallback'])
+                receipt_sha256=file_hash(result_file), compile_fallback=receipt['compile_fallback'],
+                terminal_sha256=file_hash(terminal))
 
 
 def audit_campaign(root, inputs, plan_file):

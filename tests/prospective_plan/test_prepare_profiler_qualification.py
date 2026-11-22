@@ -7,7 +7,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'scripts/prospective_plan'))
 import prepare_profiler_qualification as profiles
-from audit_profiler_qualification import profile_state
+from audit_profiler_qualification import inspect_call, profile_state
 
 
 def test_six_fixed_inputs_with_equal_four_call_pairs(tmp_path, monkeypatch):
@@ -39,3 +39,11 @@ def test_replay_and_profiling_evidence_are_separate():
     assert profile_state(receipt, trace, {'passed': False}) == 'path_ineligible'
     assert profile_state(receipt, [], {'passed': True}) == 'profiler_device_evidence_missing'
     assert profile_state(dict(receipt, compile_fallback=True), trace, {'passed': True}) == 'compile_failed_eager_path_available'
+
+
+def test_unsealed_attempt_never_becomes_profiler_evidence(tmp_path):
+    path = tmp_path/'case'
+    path.mkdir()
+    (path/'work').mkdir()
+    profiles.save(path/'work/result.json',dict(profile_usable=True))
+    assert inspect_call({'call_id':'case'},tmp_path,{},'hash') == {'status':'unsealed_attempt'}
