@@ -38,6 +38,29 @@ def test_bounded_transfer_all_members_zero_replay(tmp_path):
     assert all(file_hash(receiver/name)==digest for name,digest in original.items())
 
 
+def test_explicit_members_are_delivered_without_a_staging_tree(tmp_path):
+    root, _, _, _ = fixture(tmp_path)
+    manifest = tmp_path / 'increment.json'
+    includes = ['sub', 'sub/data.npz', 'empty.log.partial']
+    summary = plan(root, manifest, block_bytes=512, include=includes)
+    transfer = json.loads(manifest.read_text())
+    assert summary['files'] == 2
+    assert set(transfer['files']) == {'sub/data.npz', 'empty.log.partial'}
+    receiver = tmp_path / 'increment-received'
+    for item in transfer['chunks']:
+        chunk = tmp_path / item['name']
+        emit(root, manifest, summary['manifest_file_sha256'], item['index'], chunk)
+        ingest(manifest, summary['manifest_file_sha256'], item['index'], chunk, receiver)
+    assert verify_received(manifest, summary['manifest_file_sha256'], receiver)['files'] == 2
+    for name in transfer['files']:
+        assert file_hash(receiver / name) == file_hash(root / name)
+    assert not (receiver / 'small.json').exists()
+    with pytest.raises(ValueError, match='Missing declared delivery member'):
+        plan(root, tmp_path / 'missing.json', include=['sub', 'unknown'])
+    with pytest.raises(ValueError, match='Unsafe delivery path'):
+        plan(root, tmp_path / 'escaped.json', include=['../outside'])
+
+
 def test_missing_corrupt_and_out_of_order_blocks_refused(tmp_path):
     root,m,h,p=fixture(tmp_path);receiver=tmp_path/'received'
     with pytest.raises(ValueError):ingest(m,h,0,tmp_path/'absent',receiver)

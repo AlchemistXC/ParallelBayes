@@ -68,7 +68,21 @@ def load(path,expected_sha256):
     return _validate(json.loads(path.read_text()))
 
 
-def plan(root,output,*,block_bytes=256*1024**2):
+def selected_members(root, includes):
+    if includes is None:
+        return root.rglob('*')
+    paths = {}
+    for name in includes:
+        selected = safe(root, name)
+        if not selected.exists():
+            raise ValueError(f'Missing declared delivery member: {name}')
+        candidates = selected.rglob('*') if selected.is_dir() else (selected,)
+        for path in candidates:
+            paths[path.relative_to(root).as_posix()] = path
+    return paths.values()
+
+
+def plan(root,output,*,block_bytes=256*1024**2,include=None):
     root=Path(root).resolve();output=Path(output).resolve()
     if output.exists() or output.is_relative_to(root) or not 1<=block_bytes<=MAX_BLOCK:
         raise ValueError('Fresh external manifest and <=1GiB block required')
@@ -78,7 +92,7 @@ def plan(root,output,*,block_bytes=256*1024**2):
         if position:
             i=len(chunks);chunks.append(dict(index=i,name=f'part-{i:06d}.bin',bytes=position,sha256=h.hexdigest(),segments=segments))
         segments=[];h=hashlib.sha256();position=0
-    for path in sorted(root.rglob('*')):
+    for path in sorted(selected_members(root, include)):
         if path.is_symlink():raise ValueError('Source symlinks refused')
         if not path.is_file():continue
         name=path.relative_to(root).as_posix();safe(root,name)
@@ -97,6 +111,8 @@ def plan(root,output,*,block_bytes=256*1024**2):
             if source.read(1):raise ValueError('Source grew while planning')
         if path.stat().st_size!=size:raise ValueError('Source changed while planning')
         files[name]=dict(bytes=size,sha256=fh.hexdigest())
+    if include is not None and not files:
+        raise ValueError('No files in the explicit delivery selection')
     close()
     p=dict(schema=SCHEMA,files=files,chunks=chunks,block_limit_bytes=block_bytes,copy_buffer_bytes=BUFFER,
         whole_tar_created=False,source_root_is_not_receiver_binding=True,statistical_repetitions_added=0)
@@ -229,6 +245,7 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);s=p.add_subparsers(dest='command',required=True)
     q=s.add_parser('plan');q.add_argument('--root',type=Path,required=True);q.add_argument('--output',type=Path,required=True)
     q.add_argument('--block-bytes',type=int,default=256*1024**2)
+    q.add_argument('--include',action='append',help='Relative file or directory to deliver. Repeat for an explicit subset.')
     for name in ('emit','ingest','verify'):
         q=s.add_parser(name);q.add_argument('--manifest',type=Path,required=True);q.add_argument('--manifest-sha256',required=True)
         q.add_argument('--output',type=Path,required=True)

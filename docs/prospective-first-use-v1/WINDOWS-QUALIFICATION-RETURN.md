@@ -1,0 +1,44 @@
+# Windows 资格证据增量回传
+
+早期完整包继续按各自 SHA-256 和源码 bundle 验证。后续增量可直接从 Windows 原始证据目录选取成员。`compact_transfer.py plan --include` 使用原路径读取文件，生成按文件与按块的 SHA-256。接收目录保持相同的相对路径。发送端每次只生成一个块，接收端验证并写入新目录。已有的完整包和正在运行的冻结检出保持独立。
+
+## Windows 实测
+
+从工作盘选取四份已保存回执，包含首轮归档核验、第 2 批关闭、第 3 批 CUDA 校准观测及 R 重算登记。实际写入并接收 3 块、4 文件、10,664 字节。重复接收第 0 块新增字节 0，发送与接收端的 SHA-256 逐件相同。未创建全量 tar。此项实测覆盖搬移机制和这四份文件，Mac 独立接收和后续大原件仍待执行。
+
+- `D:/workspace/ParallelBayes/output/prospective-transfer-check-01/report.json` 的 SHA-256 为 `cb493d5fc0994b100a56e5eee2fe79f23ca8a776d19e40af26b7f88a3c15c8a5`。同目录保存实际 CLI、退出码、块和接收凭证。
+- `output/qualification-increment-transfer-tests-02/tests.xml` 的 SHA-256 为 `fedfd7c9538c8b2dd11fa8b2ca800f991626bd4d6ae4843449c72b1181444aac`。17 个便携用例通过、0 失败、0 跳过，含整目录、增量成员、缺块、损坏、残片恢复与第一次接收后的零写入重放。
+
+## 源目录和范围
+
+增量以 `D:/workspace/ParallelBayes/pfu/output` 为源根，清单及块放在该根外的新目录。为避免改变计时条件，只在所选来源的原生 Job 已关闭且主机共享锁可用时计算完整清单或传输大块。优先纳入每批原始调用、输入封存、运行器与独立核验日志、失败及中断尝试。单独保存依赖锁和源码 bundle。工作树、虚拟环境、账号凭证、候选与私有技能包不在这一合成交付增量内。
+
+| 范围 | 相对于 `output` 的主要根 |
+|---|---|
+| 第 3 批 | `gaussian-corner-03-inputs-01`、`gaussian-corner-03-evidence-01`、`gaussian-corner-03-calibration-01`、`gaussian-corner-03-execution-01`、`gaussian-corner-03-results-01` |
+| 第 4 至 13 批 | `gaussian-batches-04-13-inputs-01`、`gaussian-batches-04-13-campaign-01`、`gaussian-batches-04-13-input-evidence-01` |
+| 第 14 至 16 批 | `logistic-proxy-inputs-01`、`logistic-proxy-input-evidence-01`、`logistic-proxy-calibration-01`、`logistic-proxy-qualification-campaign-01` |
+| 第 17 至 25 批 | `ode-proxy-inputs-01`、`ode-proxy-input-evidence-01`、`ode-proxy-worker-native-01`、`ode-proxy-qualification-campaign-01` |
+| 第 26 至 31 批 | `gaussian-longest-inputs-01`、`gaussian-longest-input-evidence-01`、`qualification-budget-1024-anchor-01`、`qualification-auxiliary-4096-inputs-01`、`qualification-auxiliary-4096-calibration-01`、`qualification-auxiliary-4096-execution-01`、`longest-qualification-campaign-01` |
+| 剖析、最终对账和诊断 | `compile-candidate-01` 的运行时文本、`profiler-qualification-plan-01`、`profiler-qualification-results-01`、`qualification-closeout-01`、`qualification-r-readback-01` 及其原生 Job 回执 |
+
+先用对应的 `*-launch-*.json`、`*-exit-*.json`、Job 日志和 JUnit 确定实际尝试及路径，补入这些成员。若某项未启动，记录原因和缺失范围。待源静止后逐卷核算待发块与接收制品的实际空间。选择、配额与未发成员应随最终清单交付。
+
+## 接收与重放
+
+在 Windows 使用相对成员列表，例如 `--include gaussian-corner-03-results-01 --include gaussian-corner-03-execution-01`。正式回传时提供该增量的全部相关成员、实际源码身份和 `plan` 输出的 `manifest_file_sha256`。块序号从 0 起。
+
+```powershell
+& $pbPython -B scripts/windows/compact_transfer.py plan --root $pbSource --output $pbManifest --include gaussian-corner-03-results-01 --include gaussian-corner-03-execution-01
+& $pbPython -B scripts/windows/compact_transfer.py emit --root $pbSource --manifest $pbManifest --manifest-sha256 $pbManifestSha --index 0 --output $pbPart
+```
+
+在 Mac 从收到的源码启动。每块核验后按序接收至同一新目录，接收完才执行最终 `verify`。只读科学回放另用新分析目录。原始数组和数值失败均由原成员保存。
+
+```sh
+python -B scripts/windows/compact_transfer.py ingest --manifest "$manifest" --manifest-sha256 "$sha" --index "$index" --chunk "$part" --output "$received"
+python -B scripts/windows/compact_transfer.py verify --manifest "$manifest" --manifest-sha256 "$sha" --output "$received"
+python -B scripts/prospective_plan/replay_early_gaussian.py "$received/gaussian-corner-03-results-01" "$analysis/batch-03.json"
+```
+
+逐批 R 重建按 [资格状态与回放说明](WINDOWS-QUALIFICATION-PROGRESS.md) 执行。合并账本以各接收树共同父目录作 `--artifact-root`，传入 `reconcile_qualification_batches.py` 的 `--batch 编号=相对目录`。由该工具重绑定各批的资产路径，避免为全量对账再复制一个原始树。对账只报告 880 个预定任务的实际尝试、失败和未执行项。正式留出采样启动数为 0。
