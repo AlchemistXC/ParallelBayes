@@ -10,6 +10,8 @@ from gaussian_evidence import (GAUSSIAN_CALIBRATION_BUDGETS, GAUSSIAN_CALIBRATIO
 from logistic_proxy_inputs import (DIMENSION as LOGISTIC_DIMENSION, GROUPS as LOGISTIC_GROUPS,
                                    MODEL as LOGISTIC_PROXY_MODEL, replay as logistic_replay,
                                    verify_input as verify_logistic_input)
+from ode_proxy_inputs import MODELS as ODE_PROXY_MODELS, declaration as ode_declaration, verify_input as verify_ode_input
+from ode_proxy_replay import replay as ode_replay
 from qualification_inventory import COMBINATIONS
 
 
@@ -43,20 +45,30 @@ def verify_development_input(inputs, model, scope, index, retained=1024):
 
 
 def inspect(root, replay=False, *, model=REPRESENTATIVE_GAUSSIAN, retained=1024):
-    proxy = model == LOGISTIC_PROXY_MODEL
-    dimension, rows = (LOGISTIC_DIMENSION,LOGISTIC_GROUPS) if proxy else GAUSSIAN_CALIBRATION_MODELS[model]
-    reviewer = logistic_replay if proxy else audit
-    input_domain = LOGISTIC_PROXY_MODEL if proxy else 'gaussian_development'
+    logistic = model == LOGISTIC_PROXY_MODEL
+    ode = model in ODE_PROXY_MODELS
+    if logistic:
+        dimension, rows = LOGISTIC_DIMENSION, LOGISTIC_GROUPS
+        reviewer, allowed = logistic_replay, (1024,)
+    elif ode:
+        dimension, rows = 8, 21
+        reviewer, allowed = ode_replay, (1024, 4096)
+    else:
+        dimension, rows = GAUSSIAN_CALIBRATION_MODELS[model]
+        reviewer, allowed = audit, GAUSSIAN_CALIBRATION_BUDGETS[model]
+    input_domain = model if logistic or ode else 'gaussian_development'
 
     def input_tape(inputs, scope, index):
-        if proxy:
+        if logistic:
             return verify_logistic_input(inputs,scope,index)['tape.npz']
+        if ode:
+            return verify_ode_input(inputs, ode_declaration(scope, model, retained, index))['tape.npz']
         return verify_development_input(inputs,model,scope,index,retained)
 
     intent = json_read(root/'intent.json')
     if (intent.get('model',REPRESENTATIVE_GAUSSIAN),intent.get('retained',1024)) != (model,retained):
-        raise ValueError('Calibration campaign has a different Gaussian cost or budget')
-    if retained not in ((1024,) if proxy else GAUSSIAN_CALIBRATION_BUDGETS[model]):
+        raise ValueError('Calibration campaign has a different model or budget')
+    if retained not in allowed:
         raise ValueError('The specified calibration cost and budget are outside the frame')
     cases = {}
     for device,kernel in COMBINATIONS:
@@ -126,8 +138,11 @@ def inspect(root, replay=False, *, model=REPRESENTATIVE_GAUSSIAN, retained=1024)
     if retained != 1024:
         report.update(scope='the specified Gaussian cost and budget only', model=model, dimension=dimension,
                       rows=rows, retained=retained)
-    if proxy:
+    if logistic:
         report.update(scope='the synthetic logistic proxy only',retained=retained,input_domain=input_domain)
+    if ode:
+        report.update(scope='the specified synthetic ODE workload and budget only', retained=retained,
+                      input_domain=input_domain)
     return report
 
 
@@ -137,7 +152,7 @@ def main():
     parser.add_argument('evidence',type=Path)
     parser.add_argument('output',type=Path)
     parser.add_argument('--replay',action='store_true')
-    parser.add_argument('--model',choices=(*GAUSSIAN_CALIBRATION_MODELS,LOGISTIC_PROXY_MODEL),
+    parser.add_argument('--model',choices=(*GAUSSIAN_CALIBRATION_MODELS,LOGISTIC_PROXY_MODEL,*ODE_PROXY_MODELS),
                         default=REPRESENTATIVE_GAUSSIAN)
     parser.add_argument('--retained',type=int,choices=(256,1024,4096),default=1024)
     args = parser.parse_args()

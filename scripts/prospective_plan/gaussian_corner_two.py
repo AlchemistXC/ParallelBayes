@@ -48,7 +48,8 @@ def calibration_binding(run, rscript, model=MODEL, retained=1024):
         if (started["source_commit"] != launch["source_commit"] or finished["exit_code"] != 0
                 or finished["error"] is not None or finished["job_final"]["active_processes"] != 0):
             raise ValueError(f"Measured calibration did not close: {phase}")
-        development = "calibrate_logistic_proxy.py" if model=="logistic_proxy" else "gaussian_batches.py"
+        development = {"logistic_proxy": "calibrate_logistic_proxy.py", "ode_normal": "calibrate_ode_proxy.py",
+                       "ode_fast": "calibrate_ode_proxy.py"}.get(model, "gaussian_batches.py")
         entry_point = (development if phase == "development-calibration"
                        else "audit_real_calibration.py")
         if not any(arg.endswith("/" + entry_point) for arg in started["command"]):

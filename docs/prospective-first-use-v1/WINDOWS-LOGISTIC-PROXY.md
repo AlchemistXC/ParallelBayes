@@ -11,3 +11,5 @@
 源码 `179d3578dabc2f03be72a2a143013b01bbcaf868` 接入原生开发校准和三个资格批次。校准专用域要求 130 维、128 组，拟合、窗口校准与资格随机数组独立。独立回放校验实际轨迹、接受事件、拒绝自转移、选择回执及 132 个 R 诊断变量的原始运输数组。39 项便携测试通过、0 失败、0 跳过，保留 PyTorch 警告。测试回执位于 `D:/workspace/ParallelBayes/pfu/output/logistic-proxy-dispatch-tests-01`。
 
 本机登记的开发校准控制器为 `D:/workspace/ParallelBayes/pfu/output/logistic-proxy-calibration-launch-01.json`。它等前序原生 Job 静止后使用相同主机锁串行跑 240 项完整开发调用和 36 项独立探测，再重放原始路径。登记时未开始调用。第 14 批须等第 13 批封闭并通过回放，随后第 15、16 批各等自己的前序回执。
+
+资格控制器固定源码 `53abc22e55e485252297a396cf2f29d89f97cb4b`，启动回执在 `output/logistic-proxy-qualification-launch-01.json`。02:39 JST 已确认原生 PowerShell PID 21916 和 Python 子进程仍在等待。控制器逐批读取原生终态、先走只读放行，再使用共享科学锁执行 16 项，并独立复建保存路径、接受事件与 R 交付。输入或前序回执变动时保留错误。9 项用例通过，包含错误封存不派发，XML SHA-256 `6de7c5cd09b9dfca18e23ca248c5caabade12da86c104cfb078aa9f36e04cdfd`。尚无本阶段资格输出。

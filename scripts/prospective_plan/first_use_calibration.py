@@ -18,7 +18,8 @@ def is_sha256(value):
 
 
 def calibrate(records, *, fit_input_sha256s, model_sha256, input_domain='gaussian_development'):
-    if input_domain not in ('gaussian_development','logistic_proxy'):
+    measured_proxies = {'logistic_proxy': (130,128), 'ode_normal': (8,21), 'ode_fast': (8,21)}
+    if input_domain != 'gaussian_development' and input_domain not in measured_proxies:
         raise ValueError('The calibration input domain is unknown')
     if not is_sha256(model_sha256):
         raise ValueError('a SHA-256 identity for the separately fitted model is required')
@@ -36,9 +37,9 @@ def calibrate(records, *, fit_input_sha256s, model_sha256, input_domain='gaussia
             raise ValueError('calibration inputs must be unique and disjoint from fitting')
         seen.add(ident)
         dimension, rows = record['dimension'],record['rows']
-        if input_domain=='logistic_proxy':
-            if type(dimension) is not int or type(rows) is not int or (dimension,rows)!=(130,128):
-                raise ValueError('Expected the synthetic 130-dimensional, 128-group proxy')
+        if input_domain in measured_proxies:
+            if type(dimension) is not int or type(rows) is not int or (dimension,rows)!=measured_proxies[input_domain]:
+                raise ValueError('The synthetic development proxy has a different shape')
         else:
             if type(dimension) is not int or dimension not in (8,128):
                 raise ValueError('calibration may use only development dimensions')

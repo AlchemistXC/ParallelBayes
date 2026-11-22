@@ -13,3 +13,5 @@
 原生 CPU 回归 `output/ode-proxy-worker-tests-01/tests.xml` 为 71 通过、0 失败、0 跳过，18 条 torch JIT 弃用警告。SHA-256 为 `8c2ff424672807e8a82def290394cf2319062d1984e5a28558dfe2d96fc96c9d`。覆盖已修改的 torch 入口、受控求解耗尽、部分轨迹隔离、实际数组回退、R 交付维序和输入检查。GPU 和实际自适应求解的验收单列。
 
 原生短路径验收已排队，控制器回执 `output/ode-proxy-worker-native-launch-02.json`，固定源码为上述执行候选。首次控制器读取旧启动回执时遇到 `args`/`argv` 字段差异，已确认退出且未启动任何 Job，日志仍保留。共享锁空闲且前序 Job 确认终止后，按 CPU、CUDA 顺序运行 `validate_ode_qualification_worker.py`。每设备两模型各四条两步四链路径，实际输入、SciPy 对照、接受事件、同步计时、R 往返及 Job 记录保存到 `output/ode-proxy-worker-native-01`。这些短调用不计入 256 项 ODE 资格或正式留出。
+
+`calibrate_ode_proxy.py` 接入常规与快 ODE 的两个独立开发预算。`run_ode_qualification.py` 仅接受第 17 至 25 批的 1024/4096 步资格任务，要求匹配各模型、预算和实际原生校准回执。R 接收校验按原轨迹重建采样坐标与 `alpha`，并用独立 SciPy 重算 `hare_t20`。前序高斯首块原始归档用更新后的回放器重建，输出 SHA-256 仍为 `e4d419e52e281aaa6518eea26d36123dabec6f586b1f56523c8d3b65dd28c99b`。全组便携用例 59 通过、0 失败、0 跳过，保留 18 条既有 JIT 警告，XML SHA-256 `66273f93bdcbd3927380aecdb48e21b239a26563fb2158bd506b20c3d485715f`。本轮未启动合成 ODE 校准全路径；16384 步需另行绑定前置预测与实际证据。

@@ -7,9 +7,10 @@ from pathlib import Path
 import numpy as np
 
 from gaussian_evidence import Model, audit, json_read
+from audit_qualification import file_hash
 from ode_proxy_inputs import declaration, verify_input
 from nuts_long import save
-from ode_reference import density_and_gradient
+from ode_reference import density_and_gradient, states_and_sensitivities
 from parallelbayes.reference import ReferenceFailure
 
 
@@ -47,6 +48,34 @@ def replay(inputs, attempt, kernel):
                     formal_held_out_calls=0, new_sampler_calls=0)
     return dict(result, reference='SciPy DOP853 forward sensitivities',
                 formal_held_out_calls=0, new_sampler_calls=0)
+
+
+def verify_delivery(attempt, kept):
+    receipt = json_read(attempt / 'result.json')['delivery']
+    folder = attempt / 'r-diagnostics'
+    file = folder / 'draws.f64'
+    post = folder / 'posterior.json'
+    names = [*NAMES, 'alpha', 'hare_t20']
+    if (file_hash(file) != file_hash(folder / 'draws.f64.roundtrip')
+            or file_hash(file) != receipt['roundtrip_sha256'] or file_hash(post) != receipt['diagnostics_sha256']
+            or [row['variable'] for row in json_read(post)['results']['joint']] != names):
+        raise ValueError('ODE R delivery changed')
+    values = np.fromfile(file, dtype='<f8').reshape((*kept.shape[:2], 10), order='F')
+    if (not np.array_equal(values[..., :8], kept) or not np.isfinite(values).all()
+            or np.any(values[..., 8:] <= 0)
+            or not np.allclose(values[...,8], np.exp(kept[...,0]), atol=1e-12, rtol=1e-10)):
+        raise ValueError('ODE R transport coordinates or alpha differ')
+
+    @lru_cache(maxsize=16)
+    def solve(key):
+        states, _ = states_and_sensitivities(np.frombuffer(key, dtype=np.float64))
+        return states[-1, 0]
+
+    expected = np.array([solve(q.tobytes()) for q in kept.reshape(-1, 8)])
+    err = float(np.max(np.abs(np.log(values[...,9].flatten()) - expected)))
+    if err > 1e-6:
+        raise ValueError('ODE hare_t20 independent state differs beyond the log-state tolerance')
+    return dict(variables=len(names), max_absolute_log_state_error=err)
 
 
 def main():

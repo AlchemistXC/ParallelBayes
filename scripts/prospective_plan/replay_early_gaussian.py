@@ -13,6 +13,8 @@ from first_use_policy import WINDOWS, decide
 from gaussian_batches import FIRST, verify_rehearsal
 from gaussian_evidence import audit, json_read
 from logistic_proxy_inputs import NAMES as LOGISTIC_NAMES, replay as logistic_replay, verify_input as verify_logistic_input
+from ode_proxy_inputs import declaration as ode_declaration, verify_input as verify_ode_input
+from ode_proxy_replay import replay as ode_replay, verify_delivery as verify_ode_delivery
 from prepare_gaussian_corner_two import input_plan
 from prepare_gaussian_qualification import input_label, verify as verify_gaussian_inputs
 from qualification_batches import batches
@@ -116,6 +118,26 @@ def replay(root):
                 or json_read(global_seal)['manifests'][directory.name]!=manifest_sha):
             raise ValueError('Logistic seal differs from the executed input')
         verify_logistic_input(directory,'qualification',replicate)
+    elif scope=='ode_proxy_qualification':
+        intent = json_read(root/'intent.json')
+        block = intent['prespecified_batch']
+        if (block!=batches()[block['batch']-1] or block['stage'] not in ('ode_1024','ode_4096')
+                or batch['count']!=block['count']):
+            raise ValueError('The synthetic ODE batch frame differs')
+        frame = {row['task_id']:row for row in tasks() if row['task_id'] in block['task_ids']}
+        counts = audit_ledger(ledger,root)
+        if counts['total_attempts']!=len(frame) or counts['stages'][block['stage']]['first_completed']!=len(frame):
+            raise ValueError('ODE block is missing prespecified completed tasks')
+        global_seal = root/'inputs/FROZEN.json'
+        if file_hash(global_seal)!=intent['input_seal_sha256']:
+            raise ValueError('ODE seal differs from the executed input')
+        hashes = json_read(global_seal)['manifests']
+        for model, steps, replicate in sorted({(row['model'],row['steps'],row['replicate']) for row in frame.values()}):
+            directory = root/'inputs'/f'{model}-{steps}-r{replicate}'
+            manifest_sha = file_hash(directory/'manifest.json')
+            if manifest_sha!=intent['input_manifests'][directory.name] or manifest_sha!=hashes[directory.name]:
+                raise ValueError('ODE source manifest differs')
+            verify_ode_input(directory,ode_declaration('qualification',model,steps,replicate))
     else:
         raise ValueError('A closed early Gaussian batch is required')
     records = [json.loads(line) for line in ledger.read_text(encoding='utf-8').splitlines()]
@@ -131,17 +153,20 @@ def replay(root):
             policies = root/'calibration'/row['model']
             if f"{row['model']}:{row['steps']}" in intent['calibration']:
                 policies /= str(row['steps'])
+        elif scope=='ode_proxy_qualification':
+            label = f"{row['model']}-{row['steps']}-r{row['replicate']}"
+            policies = root/'calibration'/row['model']/str(row['steps'])
         else:
             prefix = 'replicate' if scope in ('corner_two','logistic_proxy_qualification') else scope
             label = f"{prefix}-{row['replicate']}"
             policies = root/'calibration'
         source = root/'inputs'/label
         destination = root/f'attempt-{key}'
-        reviewer = logistic_replay if scope=='logistic_proxy_qualification' else audit
+        reviewer = {'logistic_proxy_qualification': logistic_replay, 'ode_proxy_qualification': ode_replay}.get(scope, audit)
         verdict = reviewer(source,destination/'work',row['kernel'])
         if not verdict['passed']:
             raise ValueError(f'Independent replay failed on {key}')
-        if scope in ('corner_two','gaussian_qualification','logistic_proxy_qualification') and row['arm']=='first_use':
+        if scope in ('corner_two','gaussian_qualification','logistic_proxy_qualification','ode_proxy_qualification') and row['arm']=='first_use':
             verify_first_use(policies,row,source,destination/'work')
             verdict['policy_reconstructed'] = True
         elapsed = json_read(destination/'intent.json')['started_ns']
@@ -151,6 +176,9 @@ def replay(root):
         if scope=='logistic_proxy_qualification':
             discard = json_read(source/'manifest.json')['discard']
             verdict['r_delivery_variables'] = verify_logistic_delivery(destination/'work',path[:,discard:].transpose(1,0,2))
+        if scope=='ode_proxy_qualification':
+            manifest = json_read(source/'manifest.json')
+            verdict['r_delivery'] = verify_ode_delivery(destination/'work',path[:,manifest['discard']:].transpose(1,0,2))
         independent.append(dict(task_id=key,**verdict))
         by_pair.setdefault((row.get('model'),row.get('steps'),row['replicate'],row['device'],row['kernel']),{})[arm] = (
             elapsed,accept,path,record)
@@ -167,7 +195,7 @@ def replay(root):
             row = dict(replicate=replicate,device=device,kernel=kernel,arm=arm,
                        path_max_normalized_difference=diff,
                        elapsed_seconds=record['elapsed_seconds'],paired_baseline_seconds=rec['elapsed_seconds'])
-            if scope=='gaussian_qualification':
+            if scope in ('gaussian_qualification','ode_proxy_qualification'):
                 row.update(model=model,retained=retained)
             contrasts.append(row)
     return dict(passed=True,scope=batch['scope'],paths=independent,contrasts=contrasts,new_sampling_calls=0)
