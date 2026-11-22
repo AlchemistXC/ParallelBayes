@@ -1,0 +1,213 @@
+"""Four owned single-chain Pyro workers and joint R delivery for synthetic proxies."""
+import argparse
+from hashlib import file_digest
+import json
+import multiprocessing as mp
+import os
+from pathlib import Path
+import random
+import subprocess
+import time
+import traceback
+
+import numpy as np
+from scipy.special import expit
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def sha(path):
+    with path.open('rb') as stream:
+        return file_digest(stream, 'sha256').hexdigest()
+
+
+def save(path, value):
+    with path.open('x', encoding='utf-8', newline='\n') as stream:
+        json.dump(value, stream, indent=2, allow_nan=False)
+        stream.write('\n')
+        stream.flush()
+        os.fsync(stream.fileno())
+
+
+def save_arrays(path, **arrays):
+    with path.open('xb') as stream:
+        np.savez(stream, **arrays)
+        stream.flush()
+        os.fsync(stream.fileno())
+
+
+def inputs(rep):
+    rng = np.random.default_rng(np.random.SeedSequence([20261122, 109817, rep]))
+    trials = rng.integers(5, 25, size=128)
+    successes = rng.binomial(trials, expit(-.2 + .9 * rng.normal(size=128)))
+    return dict(trials=trials, successes=successes, initial=rng.normal(0, .02, (4, 130)))
+
+
+def worker(source, folder, chain, seed, warmup, retained):
+    import pyro
+    import torch
+    from pyro.infer.mcmc import MCMC, NUTS
+    from logistic import HierarchicalLogistic
+
+    folder.mkdir()
+    try:
+        if pyro.__version__ != '1.9.2':
+            raise RuntimeError('Tree instrumentation is bound to Pyro 1.9.2')
+        torch.set_num_threads(1)
+        torch.set_num_interop_threads(1)
+        pyro.set_rng_seed(seed)
+        kind, keys, pos, has_gauss, gauss = np.random.get_state()
+        save(folder/'rng.json', dict(seed=seed, python=random.getstate(), numpy_kind=kind))
+        save_arrays(folder/'rng.npz', torch=torch.get_rng_state().numpy(), numpy_keys=keys,
+                    numpy_pos=pos, numpy_has_gauss=has_gauss, numpy_gauss=gauss)
+        with np.load(source, allow_pickle=False) as data:
+            target = HierarchicalLogistic(data['trials'], data['successes'], 'cpu')
+            initial = torch.tensor(data['initial'][chain], dtype=torch.float64)
+        evaluations = 0
+
+        def potential(params):
+            nonlocal evaluations
+            evaluations += 1
+            return -target.log_density(params['q'])
+
+        class ObservedNUTS(NUTS):
+            def sample(self, params):
+                self.attempted_depth = 0
+                before = evaluations
+                result = super().sample(params)
+                self.integration_gradients = evaluations - before
+                return result
+
+            def _build_tree(self, z, r, z_grads, log_slice, direction, tree_depth, energy_current):
+                self.attempted_depth = max(self.attempted_depth, tree_depth + 1)
+                return super()._build_tree(z, r, z_grads, log_slice, direction, tree_depth, energy_current)
+
+        class NoLegacyDiagnostics(MCMC):
+            def diagnostics(self, *args, **kwargs):
+                raise RuntimeError('Legacy aggregate diagnostics are disabled')
+
+        values, depths, gradients = [], [], []
+        started = time.perf_counter()
+        phase_seconds = {}
+
+        def hook(kernel, params, stage, index):
+            # Pyro's single-chain hook reports Warmup/Sample and phase-local indices.
+            phase = stage.lower()
+            budget = {'warmup':warmup, 'sample':retained}[phase]
+            values.append(params['q'].detach().numpy().copy())
+            depths.append(kernel.attempted_depth)
+            gradients.append(kernel.integration_gradients)
+            if len(values) == 128 or index + 1 == budget:
+                save_arrays(folder/f'{phase}-{index+1:05d}.npz', values=np.stack(values),
+                            attempted_depth=np.asarray(depths), gradient_evaluations=np.asarray(gradients))
+                values.clear(); depths.clear(); gradients.clear()
+            if index + 1 == budget:
+                phase_seconds[phase] = time.perf_counter() - started - sum(phase_seconds.values())
+                if phase == 'warmup':
+                    diagonal = kernel.inverse_mass_matrix[('q',)].detach().numpy()
+                    if diagonal.shape != (len(initial),):
+                        raise ValueError('Expected a diagonal inverse mass')
+                    save_arrays(folder/'adaptation.npz', inverse_mass=diagonal, step_size=kernel.step_size,
+                                warmup_final=params['q'].detach().numpy())
+
+        kernel = ObservedNUTS(potential_fn=potential, full_mass=False, max_tree_depth=8,
+                              target_accept_prob=.8, jit_compile=False)
+        execution = NoLegacyDiagnostics(kernel, num_samples=retained, warmup_steps=warmup, num_chains=1,
+                                        initial_params={'q':initial}, hook_fn=hook, disable_progbar=True)
+        execution.run()
+        draws = execution.get_samples()['q'].detach().numpy()
+        chunks = [path for path in sorted(folder.glob('sample-*.npz'))]
+        with_arrays = []
+        for path in chunks:
+            with np.load(path, allow_pickle=False) as block:
+                with_arrays.append(block['values'])
+        if draws.shape != (retained, len(initial)) or not np.isfinite(draws).all() or not np.array_equal(draws, np.vstack(with_arrays)):
+            raise ValueError('Incomplete, nonfinite or inconsistent saved chain')
+        captured = execution._diagnostics
+        if len(captured) != 1 or 'divergences' not in captured[0]:
+            raise ValueError('Pyro per-chain kernel diagnostics are unavailable')
+        with (folder/'draws.npy').open('xb') as stream:
+            np.save(stream, draws, allow_pickle=False)
+        files = {path.name:sha(path) for path in folder.iterdir() if path.is_file()}
+        save(folder/'result.json', dict(status='completed', chain=chain, pid=os.getpid(),
+             files=files, total_potential_evaluations=evaluations, phases_seconds=phase_seconds,
+             kernel_diagnostics=captured[0], legacy_mcmc_diagnostics_called=False,
+             attempted_depth_scope='deepest subtree attempted plus one, not a convergence decision'))
+    except BaseException:
+        (folder/'failed.log').write_text(traceback.format_exc(), encoding='utf-8')
+        raise
+
+
+def diagnostics(draws, directory, rscript):
+    q = np.stack(draws, axis=1)
+    scale = np.exp(q[...,1])
+    probability = expit(q[..., :1] + scale[...,None]*q[...,2:]).mean(axis=-1)
+    values = np.concatenate((q, scale[...,None], probability[...,None]), axis=-1)
+    names = ['mu', 'log_tau', *(f'z_{i+1}' for i in range(128)), 'tau', 'mean_group_probability']
+    return r_diagnostics(values, names, directory, rscript)
+
+
+def r_diagnostics(values, names, directory, rscript):
+    directory.mkdir()
+    path = directory/'draws.f64'
+    with path.open('xb') as stream:
+        stream.write(np.asarray(values, dtype='<f8').tobytes(order='F'))
+    save(directory/'transport.json', dict(scope='synthetic prospective development',
+         independent_unit='one four-chain input', fits=[dict(id='joint', input=path.name,
+             shape=list(values.shape), names=names)]))
+    with (directory/'stdout.log').open('xb') as out, (directory/'stderr.log').open('xb') as err:
+        result = subprocess.run([str(rscript), '--vanilla', str(ROOT/'scripts/completion/posterior_diagnostics.R'),
+                                 str(directory)], stdout=out, stderr=err, check=False)
+    if result.returncode or sha(path) != sha(path.with_suffix('.f64.roundtrip')):
+        raise RuntimeError('Joint R diagnostic delivery or byte roundtrip failed')
+    diagnostics_path = directory/'posterior.json'
+    metrics = json.loads(diagnostics_path.read_text(encoding='utf-8'))['results']['joint']
+    if [row['variable'] for row in metrics] != names:
+        raise RuntimeError('Joint R diagnostic variables differ')
+    return dict(variables=len(metrics), r_exit=result.returncode, roundtrip_sha256=sha(path),
+                diagnostics_sha256=sha(diagnostics_path),
+                undefined_rhat=[row['variable'] for row in metrics if row['rhat'] is None])
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('output', type=Path)
+    parser.add_argument('--replicate', type=int, required=True, choices=(1,2,3))
+    parser.add_argument('--rscript', type=Path, required=True)
+    parser.add_argument('--interface-smoke', action='store_true')
+    args = parser.parse_args()
+    if os.name != 'nt':
+        raise RuntimeError('Run the four-chain execution inside a native Windows Job')
+    warmup, retained = (32,24) if args.interface_smoke else (1024,4096)
+    args.output.mkdir()
+    source = args.output/'inputs.npz'
+    save_arrays(source, **inputs(args.replicate))
+    seeds = np.random.SeedSequence([20261122, 448917, args.replicate,
+                                   int(args.interface_smoke)]).generate_state(4).tolist()
+    save(args.output/'intent.json', dict(input_sha256=sha(source), replicate=args.replicate,
+         seeds=seeds, warmup=warmup, retained=retained, target_accept=.8, max_tree_depth=8,
+         dense_mass=False, scope='synthetic logistic NUTS proxy', technical_smoke=args.interface_smoke))
+    started = time.perf_counter()
+    ctx = mp.get_context('spawn')
+    workers = [ctx.Process(target=worker, args=(source,args.output/f'chain-{i}',i,seed,warmup,retained))
+               for i,seed in enumerate(seeds)]
+    for process in workers:
+        process.start()
+    save(args.output/'spawn.json', dict(pids=[process.pid for process in workers]))
+    for process in workers:
+        process.join()
+    exits = [process.exitcode for process in workers]
+    save(args.output/'exits.json', dict(exit_codes=exits))
+    if any(exits):
+        raise RuntimeError('One or more NUTS workers failed; retain all chain folders')
+    folders = [args.output/f'chain-{i}' for i in range(4)]
+    r = diagnostics([np.load(folder/'draws.npy', allow_pickle=False) for folder in folders],
+                    args.output/'r-diagnostics', args.rscript)
+    save(args.output/'receipt.json', dict(status='completed', prepared_input_sha256=sha(source),
+         workers=[json.loads((folder/'result.json').read_text(encoding='utf-8')) for folder in folders],
+         r=r, warmup=warmup, retained=retained, seconds=time.perf_counter()-started,
+         scope='synthetic logistic proxy only', technical_smoke=args.interface_smoke))
+
+
+if __name__ == '__main__':
+    main()
