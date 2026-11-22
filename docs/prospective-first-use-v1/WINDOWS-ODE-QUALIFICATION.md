@@ -7,3 +7,9 @@
 在原生 Windows Python 检查了固定批次、独立地址、重复验证保持输入字节、文件篡改拒绝、SciPy 参考与短路径、资格对账。`output/ode-proxy-replay-tests-01/tests.xml` 为 6 通过、0 失败、0 跳过，SHA-256 为 `5c0d68fcfe4ab99636cc0339512bdaaba36c45258502e0c461aa7200d2c7322c`。该检查无资格采样或正式留出采样。只读回放入口使用 SciPy DOP853 前向灵敏度、实际随机数组、完整丢弃和保留段、接受事件和拒绝自环标准。原始轨迹缺失或独立参考失败不得成为通过回执。
 
 接收冻结输入后，在源码检出运行 `python -B scripts/prospective_plan/ode_proxy_inputs.py verify <输入目录>`。收到实际原生轨迹后，以原目录运行 `python -B scripts/prospective_plan/ode_proxy_replay.py <单份输入目录> <原始尝试目录> <新回放回执.json> --kernel rwm`，MALA 用 `--kernel mala`。实际长路径、受管理 ODE 资格执行和校准仍待逐批验收，当前文件不足以放行。合成 ODE 资格输入尚需随后续 Mac 回传材料交付。
+
+执行候选 `ae99136a3dfd5d9e1ba8d0a780006121f6d3d5dd` 接入原生 torch 自适应点映射。顺序、Online Picard 与 quasi-DEER 复用同一 ODE 数值要求和 40/80/160/320 次每年细分上限，单次自动微分点批最多 16。域内求解耗尽保存确切位置、已有确认前缀、部分轨迹及尝试证据。策略允许顺序回退时复用同一实际数组，回退时间另记。R 交付数组为 iteration×chain×variable，包含八个对数坐标和 `alpha`、`hare_t20`。保留逐次求解波记录及输入哈希。
+
+原生 CPU 回归 `output/ode-proxy-worker-tests-01/tests.xml` 为 71 通过、0 失败、0 跳过，18 条 torch JIT 弃用警告。SHA-256 为 `8c2ff424672807e8a82def290394cf2319062d1984e5a28558dfe2d96fc96c9d`。覆盖已修改的 torch 入口、受控求解耗尽、部分轨迹隔离、实际数组回退、R 交付维序和输入检查。GPU 和实际自适应求解的验收单列。
+
+原生短路径验收已排队，控制器回执 `output/ode-proxy-worker-native-launch-02.json`，固定源码为上述执行候选。首次控制器读取旧启动回执时遇到 `args`/`argv` 字段差异，已确认退出且未启动任何 Job，日志仍保留。共享锁空闲且前序 Job 确认终止后，按 CPU、CUDA 顺序运行 `validate_ode_qualification_worker.py`。每设备两模型各四条两步四链路径，实际输入、SciPy 对照、接受事件、同步计时、R 往返及 Job 记录保存到 `output/ode-proxy-worker-native-01`。这些短调用不计入 256 项 ODE 资格或正式留出。
