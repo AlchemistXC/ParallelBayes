@@ -9,3 +9,7 @@
 控制器启动回执在 `output/gaussian-batches-04-13-launch-01.json`。2026-11-23 02:26 JST 已核对 PowerShell PID 22120、真实性能入口的前序 Job 以及处于等待的 Python 控制器。`output/gaussian-batches-04-13-campaign-01/intent.json` 已绑定固定源码和各输入封存，尚无第 4 至 13 块的资格调用。正式留出调用为 0。
 
 05:39 JST，Logistic 开发校准以及 CPU/CUDA ODE 短路径已实际关闭。控制器从固定提交 `69db6088a10f69ef088a711e816069e8cf31a16a` 开始第 4 批所需的 `d=128,m=65,536,n=1,024` 开发校准。观测时同一原生 Job 正在执行 CPU RWM，已记录两个完整调用。原生启动观测 `output/gaussian-batches-04-13-high-calibration-observation-01.json` 的 SHA-256 为 `73e369b966350ef49463e306449833a2ab22c05e496de9a62159d0345c39f200`。该条件的资格主任务和正式留出调用均未启动。
+
+从首份开发输入读取了原生 CPU RWM 顺序与 W32 的配对回执。实际 tape、接受数组哈希一致，独立核对覆盖每链 1,536 步，接受事件与拒绝自环均零失配。顺序和 W32 的 worker 墙钟分别为 11.065 和 13.640 秒，前向调用分别为 6,144 和 17,416 次。结果仅描述这一份开发输入。同一回执分列目标准备、采样、R 交付和余下的 worker 墙钟，并记录实际 Job 的瞬时采样 RSS。`output/gaussian-batches-04-13-high-paired-cost-observation-01.json` 的 SHA-256 为 `92164f26ec44ceef6e68af557804af81b19b3b6dac7ae7a17a5bcf1521588ede`。
+
+05:54 JST CPU RWM 分组完成 60 个完整调用、9 个探测、0 失败。逐项终态审计覆盖全部 60 个工作流的丢弃段及保留段，接受事件和拒绝自环均零失配。分组记录的嵌套 worker 墙钟合计 854.945 秒，完整校准及外层 Job 仍在运行，CPU MALA 已接续。观测 `output/gaussian-batches-04-13-high-cpu-rwm-closed-01.json` 的 SHA-256 为 `db3cc51428cdaf8a8d6b44f88eadddb716dc62c493af7de8aa40b31ea32c4e04`。
