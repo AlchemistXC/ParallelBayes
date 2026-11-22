@@ -12,6 +12,13 @@ sys.path.insert(0, str(ROOT/'r-package/inst/python'))
 from parallelbayes.reference import Model, numpy_reference
 
 
+REPRESENTATIVE_GAUSSIAN = 'gaussian_d8_m256'
+GAUSSIAN_CALIBRATION_MODELS = {
+    REPRESENTATIVE_GAUSSIAN: (8, 256),
+    'gaussian_d8_m65536': (8, 65536),
+}
+
+
 def json_read(path):
     return json.loads(Path(path).read_text(encoding='utf-8'))
 

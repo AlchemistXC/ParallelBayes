@@ -5,7 +5,7 @@ from pathlib import Path, PurePosixPath
 from audit_qualification import file_hash
 from first_use_calibration import calibrate
 from first_use_policy import WINDOWS
-from gaussian_evidence import audit, json_read
+from gaussian_evidence import GAUSSIAN_CALIBRATION_MODELS, REPRESENTATIVE_GAUSSIAN, audit, json_read
 from qualification_inventory import COMBINATIONS
 
 
@@ -27,19 +27,36 @@ def verify_attempt(path, inputs, kernel, replay):
     return row
 
 
-def inspect(root, replay=False):
+def verify_development_input(inputs, model, scope, index):
+    manifest = json_read(inputs/'manifest.json')
+    if (manifest['model'],manifest['scope'],manifest['index'],manifest['retained']) != (
+            model,'gaussian_'+scope,index,1024):
+        raise ValueError(f'Calibration input cost identity differs: {inputs}')
+    for name in ('target.npz','probe.npz','tape.npz'):
+        if file_hash(inputs/name) != manifest['files'][name]:
+            raise ValueError(f'Calibration input checksum differs: {inputs/name}')
+    return manifest['files']['tape.npz']
+
+
+def inspect(root, replay=False, *, model=REPRESENTATIVE_GAUSSIAN):
+    dimension, rows = GAUSSIAN_CALIBRATION_MODELS[model]
+    if json_read(root/'intent.json').get('model',REPRESENTATIVE_GAUSSIAN) != model:
+        raise ValueError('Calibration campaign has a different Gaussian cost')
     cases = {}
     for device,kernel in COMBINATIONS:
         name = f'{device}-{kernel}'
         cell = root/name
         fit = cell/'fit.json'
         fitting = json_read(fit)
+        if (fitting.get('model',REPRESENTATIVE_GAUSSIAN),fitting['device'],fitting['kernel'],
+                fitting['retained']) != (model,device,kernel,1024):
+            raise ValueError('Fitted costs have a different workflow identity')
         risks = []
         delivered, failed, probe_only = 0,0,0
         fit_inputs = []
         for index in range(1,4):
             inputs = root/'inputs'/f'fit-{index}'
-            fit_inputs.append(file_hash(inputs/'tape.npz'))
+            fit_inputs.append(verify_development_input(inputs,model,'fit',index))
             for arm in ('sequential','w32'):
                 status = verify_attempt(cell/f'fit-{index}-{arm}',inputs,kernel,replay)
                 if status['status']!='completed':
@@ -49,6 +66,7 @@ def inspect(root, replay=False):
             raise ValueError('Fitting tape frame differs')
         for index in range(1,10):
             inputs = root/'inputs'/f'calibration-{index}'
+            tape_hash = verify_development_input(inputs,model,'calibration',index)
             prefix = f'calibration-{index}'
             pre = cell/f'{prefix}-00-prediction'
             prediction_job = verify_attempt(pre,inputs,kernel,False)
@@ -72,9 +90,12 @@ def inspect(root, replay=False):
                 delivered += int(worker['status']=='completed'); failed += int(worker['status']=='failed')
                 observed[window] = (seq['elapsed_seconds']/worker['elapsed_seconds']
                                     if seq['status']==worker['status']=='completed' else None)
-            risks.append(dict(input_sha256=file_hash(inputs/'tape.npz'), dimension=8, rows=256,
+            risks.append(dict(input_sha256=tape_hash, dimension=dimension, rows=rows,
                               predicted=predictions,observed=observed))
         stored = json_read(cell/'calibration.json')
+        if (stored['model'],stored['device'],stored['kernel'],stored['retained']) != (
+                model,device,kernel,1024) or stored['real_windows_calls'] is not True:
+            raise ValueError('Calibration receipt was recorded for a different workflow')
         result = calibrate(risks,fit_input_sha256s=fit_inputs,model_sha256=file_hash(fit))
         if any(stored[k]!=v for k,v in result.items()):
             raise ValueError('Measured calibration cannot be reconstructed')
@@ -82,8 +103,11 @@ def inspect(root, replay=False):
                            calibration_sha256=file_hash(cell/'calibration.json'),
                            threshold=stored['threshold'],rank=stored['rank_1_based'],
                            exact_calibration_reconstruction=True)
-    return dict(cells=cases,passed=True,scope='representative Gaussian cell only',new_sampling_calls=0,
-                full_path_replay=replay)
+    report = dict(cells=cases,passed=True,scope='representative Gaussian cell only',new_sampling_calls=0,
+                  full_path_replay=replay)
+    if model != REPRESENTATIVE_GAUSSIAN:
+        report.update(scope='the specified Gaussian cost cell only',model=model,dimension=dimension,rows=rows)
+    return report
 
 
 def main():
@@ -92,8 +116,9 @@ def main():
     parser.add_argument('evidence',type=Path)
     parser.add_argument('output',type=Path)
     parser.add_argument('--replay',action='store_true')
+    parser.add_argument('--model',choices=tuple(GAUSSIAN_CALIBRATION_MODELS),default=REPRESENTATIVE_GAUSSIAN)
     args = parser.parse_args()
-    report = inspect(args.evidence,args.replay)
+    report = inspect(args.evidence,args.replay,model=args.model)
     with args.output.open('x',encoding='utf-8',newline='\n') as stream:
         json.dump(report,stream,indent=2,allow_nan=False)
         stream.write('\n')

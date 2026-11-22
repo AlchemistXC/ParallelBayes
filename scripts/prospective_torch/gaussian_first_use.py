@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT/'scripts/prospective_plan'))
 from first_use_calibration import bounds
 from first_use_policy import DISCARD, THRESHOLD, WINDOWS, decide
-from gaussian_evidence import json_read, oracle, source_array
+from gaussian_evidence import GAUSSIAN_CALIBRATION_MODELS, REPRESENTATIVE_GAUSSIAN, json_read, oracle, source_array
 
 
 def clean(value):
@@ -107,7 +107,25 @@ def selection(folder, manifest, output, model, initial, device, kernel, scale, f
     return dict(selection=result, inputs=request, probes=rows, predictions=predictions,
                 calibration_available=calibration is not None, calibration_probe_forced=force,
                 descriptive_optimistic_speedup=optim,
-                scope='Measured Gaussian representative cell; one 1024-step budget')
+                scope='Measured Gaussian cost cell; one 1024-step budget', model=manifest['model'])
+
+
+def fitted_inputs(args, manifest):
+    if not args.fitted or (args.arm=='first_use' and not args.calibration):
+        raise ValueError('The probe needs a fitted model and first use also needs measured calibration')
+    fitted = json_read(args.fitted)
+    fitted['sha256'] = sha(args.fitted)
+    expected = (manifest['model'], args.device, args.kernel, manifest['retained'])
+    if (fitted.get('model', REPRESENTATIVE_GAUSSIAN), fitted['device'], fitted['kernel'],
+            fitted['retained']) != expected:
+        raise ValueError('Fitted model does not match Gaussian cost, device, kernel or budget')
+    calibrated = json_read(args.calibration) if args.calibration else None
+    if calibrated is not None and (
+            (calibrated['model'], calibrated['device'], calibrated['kernel'], calibrated['retained']) != expected
+            or calibrated['real_windows_calls'] is not True
+            or calibrated['model_sha256'] != fitted['sha256']):
+        raise ValueError('Measured calibration does not match the requested Gaussian workflow')
+    return fitted, calibrated
 
 
 def main():
@@ -123,40 +141,42 @@ def main():
     p.add_argument('--preprobe-window', action='store_true')
     args = p.parse_args()
     manifest = json_read(args.inputs/'manifest.json')
-    if (manifest['scope'] not in ('gaussian_fit','gaussian_calibration','gaussian_rehearsal','gaussian_first_block')
-            or manifest['model'] != 'gaussian_d8_m256' or manifest['retained'] != 1024):
-        raise ValueError('Only the authorized synthetic Gaussian representative cell is executable')
+    model_id = manifest['model']
+    scopes = ('gaussian_fit','gaussian_calibration')
+    if model_id == REPRESENTATIVE_GAUSSIAN:
+        scopes += ('gaussian_rehearsal','gaussian_first_block')
+    if (manifest['scope'] not in scopes or model_id not in GAUSSIAN_CALIBRATION_MODELS
+            or manifest['retained'] != 1024 or manifest['discard'] != DISCARD
+            or manifest['fixed_steps'] != {'rwm':.01,'mala':.001}):
+        raise ValueError('The input scope, Gaussian cost or fixed kernel controls are not authorized here')
+    needs_fit = args.arm in ('first_use','probe_only') or args.preprobe_window
+    force = args.arm=='probe_only' or args.preprobe_window
+    if force and manifest['scope']!='gaussian_calibration':
+        raise ValueError('Forced counterfactual probes are available only in calibration')
+    if needs_fit:
+        fitted, calibrated = fitted_inputs(args, manifest)
     if args.device == 'cuda' and (not torch.cuda.is_available() or 'RTX 5080' not in torch.cuda.get_device_name(0)):
         raise RuntimeError('Missing native RTX 5080')
     torch.set_num_threads(1)
     args.output.mkdir()
     arrays = source_array(args.inputs,manifest,'target.npz')
     initial = arrays['initial']
+    dimension, rows = GAUSSIAN_CALIBRATION_MODELS[model_id]
+    if arrays['design'].shape != (rows, dimension) or initial.shape != (4, dimension):
+        raise ValueError('Actual target shape does not match its declared Gaussian cost')
     dense = DenseGaussian(arrays['design'],arrays['response'],args.device)
     model = oracle(arrays)
     model.log_density, model.backend, model.device = dense.log_density,'torch',dense.device
     model.constrain_device = lambda q:q
     model.spec = dict(kind='prospective_dense_gaussian',coordinate_id='native-gaussian-v1')
-    model.names = [f'q{i}' for i in range(8)]
+    model.names = [f'q{i}' for i in range(dimension)]
     sync(model.device)
     setup_seconds = time.perf_counter()-entered
     retained = manifest['retained']
     scale = manifest['fixed_steps'][args.kernel]
     decision = {}
     window = int(args.arm[1:]) if args.arm.startswith('w') else None
-    if args.arm in ('first_use','probe_only') or args.preprobe_window:
-        if not args.fitted:
-            raise ValueError('A frozen fitted model is required')
-        if args.arm=='first_use' and not args.calibration:
-            raise ValueError('A frozen real calibration is required for first-use')
-        fitted = json_read(args.fitted)
-        fitted['sha256'] = sha(args.fitted)
-        if (fitted['device'], fitted['kernel']) != (args.device,args.kernel):
-            raise ValueError('Fitted model does not match workflow')
-        calibrated = json_read(args.calibration) if args.calibration else None
-        force = args.arm=='probe_only' or args.preprobe_window
-        if force and manifest['scope']!='gaussian_calibration':
-            raise ValueError('Forced counterfactual probes are available only in calibration')
+    if needs_fit:
         decision = selection(args.inputs,manifest,args.output,model,initial,args.device,args.kernel,scale,
                              fitted,calibrated,force=force)
         decision['fit_sha256'] = fitted['sha256']

@@ -13,7 +13,7 @@ import numpy as np
 from audit_qualification import audit as audit_ledger, file_hash
 from first_use_calibration import calibrate
 from first_use_policy import DISCARD, WINDOWS
-from gaussian_evidence import audit, json_read
+from gaussian_evidence import GAUSSIAN_CALIBRATION_MODELS, REPRESENTATIVE_GAUSSIAN, audit, json_read
 from qualification_inventory import COMBINATIONS, tasks
 from step4_gate import verify as verify_step4
 
@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT/'scripts/prospective_torch'))
 from nuts_long import save, save_arrays
 
 DESIGN = ROOT/'docs/prospective-first-use-v1/DECISIONS.md'
-MODEL = 'gaussian_d8_m256'
+MODEL = REPRESENTATIVE_GAUSSIAN
 RETAINED = 1024
 FIRST = [task for task in tasks() if task['stage']=='gaussian_corners'
          and task['model']==MODEL and task['replicate']==1]
@@ -30,19 +30,25 @@ WORKER = ROOT/'scripts/prospective_torch/gaussian_first_use.py'
 SCOPES = dict(fit=5001, calibration=5002, rehearsal=5003, first_block=5004)
 
 
-def prepare(path, scope, index):
+def prepare(path, scope, index, model=MODEL):
+    dimension, rows = GAUSSIAN_CALIBRATION_MODELS[model]
+    if model != MODEL and scope not in ('fit','calibration'):
+        raise ValueError('Additional costs use independent development inputs')
     if path.exists():
         record = json_read(path/'manifest.json')
-        if (record['scope'],record['index']) != ('gaussian_'+scope,index):
+        if (record['scope'],record['index'],record['model'],record['retained']) != (
+                'gaussian_'+scope,index,model,RETAINED):
             raise ValueError('Different input identity on resume')
         for name, digest in record['files'].items():
             if file_hash(path/name)!=digest:
                 raise ValueError('Original input checksum differs')
         return
     path.mkdir(parents=True)
-    root = np.random.SeedSequence([20261122, 648071, SCOPES[scope], index])
+    address = [20261122, 648071, SCOPES[scope], index]
+    if model != MODEL:
+        address = [20261122, 648071, SCOPES[scope], dimension, rows, index]
+    root = np.random.SeedSequence(address)
     initial_rng, probe_rng, main_rng = map(np.random.default_rng,root.spawn(3))
-    dimension, rows = 8, 256
     diagonal, linear = np.linspace(2.,10.,dimension), np.linspace(-1.,1.,dimension)
     phase = np.pi*(np.arange(rows)+.5)/rows
     basis = np.cos(phase[:,None]*np.arange(1,dimension+1)[None,:])*np.sqrt(2/rows)
@@ -56,7 +62,7 @@ def prepare(path, scope, index):
         save_arrays(path/name, noise=rng.standard_normal(shape),
                     log_uniform=np.log(1-rng.random(shape[:2])),
                     directions=np.where(rng.integers(0,2,size=shape)==1,1.,-1.))
-    save(path/'manifest.json',dict(scope='gaussian_'+scope,index=index, model=MODEL,
+    save(path/'manifest.json',dict(scope='gaussian_'+scope,index=index, model=model,
          retained=RETAINED, discard=DISCARD, fixed_steps={'rwm':.01,'mala':.001},
          geometry='identity preconditioner in log-density coordinates',
          decisions_sha256=file_hash(DESIGN),
@@ -107,13 +113,13 @@ def execute(source, output, device, kernel, arm, rscript, *, fitted=None, calibr
     return status
 
 
-def fit(root, rscript, device, kernel, n_fit):
+def fit(root, rscript, device, kernel, n_fit, model=MODEL):
     cell = root/f'{device}-{kernel}'
     destination = cell/'fit.json'
     sec, common, delivery, overhead = [],[],[],[]
     for index in range(1,n_fit+1):
         source = root/'inputs'/f'fit-{index}'
-        prepare(source,'fit',index)
+        prepare(source,'fit',index,model)
         arms = {}
         for arm in ('sequential','w32'):
             path = cell/f'fit-{index}-{arm}'
@@ -131,55 +137,81 @@ def fit(root, rscript, device, kernel, n_fit):
         delivery.append(baseline['save_and_diagnostics_seconds'])
         overhead.append(max(0.,par_setup-seq_setup))
     if not destination.exists():
-        save(destination,dict(retained=RETAINED,device=device,kernel=kernel,n_fit=n_fit,
+        fitted = dict(retained=RETAINED,device=device,kernel=kernel,n_fit=n_fit,
               input_tape_sha256s=[file_hash(root/'inputs'/f'fit-{index}'/'tape.npz') for index in range(1,n_fit+1)],
               scope='measured fixed delivery at 1024 only; intercept and per-draw slope are not jointly estimated',
               cost=dict(shared_seconds=statistics.median(common),sequential_setup_seconds=0.,
                         sequential_step_seconds=statistics.median(sec),delivery_fixed_seconds=statistics.median(delivery),
-                        delivery_per_step_seconds=0.,parallel_setup_seconds=statistics.median(overhead))))
+                        delivery_per_step_seconds=0.,parallel_setup_seconds=statistics.median(overhead)))
+        if model != MODEL:
+            fitted['model'] = model
+        save(destination,fitted)
     return destination
 
 
-def acquire(root,rscript,cell_filter=None):
-    for device,kernel in COMBINATIONS:
-        if cell_filter and cell_filter != f'{device}-{kernel}':
+def acquire_cell(root, rscript, device, kernel, model):
+    dimension, rows = GAUSSIAN_CALIBRATION_MODELS[model]
+    fitted = fit(root,rscript,device,kernel,3,model)
+    cell = fitted.parent
+    records = []
+    for index in range(1,10):
+        source = root/'inputs'/f'calibration-{index}'
+        prepare(source,'calibration',index,model)
+        prefix = f'calibration-{index}'
+        pre = cell/f'{prefix}-00-prediction'
+        result = execute(source,pre,device,kernel,'probe_only',rscript,fitted=fitted)
+        if result['status']!='completed':
+            raise RuntimeError('Calibration probe failed before any reading of the baseline')
+        pred = json_read(pre/'work/decision-before-tape.json')['predictions']
+        if set(pred)!=set(map(str,WINDOWS)):
+            raise RuntimeError('Five predictions are not available; retain the pre-baseline record')
+        seq = execute(source,cell/f'{prefix}-sequential',device,kernel,'sequential',rscript)
+        observed = {}
+        for window in WINDOWS:
+            attempt = execute(source,cell/f'{prefix}-w{window}',device,kernel,f'w{window}',
+                              rscript,fitted=fitted,preprobe=True)
+            observed[window] = (seq['elapsed_seconds']/attempt['elapsed_seconds']
+                                if seq['status']==attempt['status']=='completed' else None)
+        records.append(dict(input_sha256=file_hash(source/'tape.npz'), dimension=dimension,rows=rows,
+                            predicted={int(w):v for w,v in pred.items()},observed=observed))
+    if not (cell/'records.json').exists():
+        save(cell/'records.json',records)
+    receipt = calibrate(records,fit_input_sha256s=json_read(fitted)['input_tape_sha256s'],
+                        model_sha256=file_hash(fitted))
+    receipt.update(device=device,kernel=kernel,retained=RETAINED,model=model,real_windows_calls=True,
+                   decision_process='probe-only predictions committed before the paired cold execution')
+    if not (cell/'calibration.json').exists():
+        save(cell/'calibration.json',receipt)
+
+
+def acquire(root, rscript, cell_filter=None, model=MODEL):
+    failures = {}
+    for device, kernel in COMBINATIONS:
+        name = f'{device}-{kernel}'
+        if cell_filter and cell_filter != name:
             continue
-        fitted = fit(root,rscript,device,kernel,3)
-        cell = fitted.parent
-        records = []
-        for index in range(1,10):
-            source = root/'inputs'/f'calibration-{index}'
-            prepare(source,'calibration',index)
-            prefix = f'calibration-{index}'
-            pre = cell/f'{prefix}-00-prediction'
-            result = execute(source,pre,device,kernel,'probe_only',rscript,fitted=fitted)
-            if result['status']!='completed':
-                raise RuntimeError('Calibration probe failed before any reading of the baseline')
-            pred = json_read(pre/'work/decision-before-tape.json')['predictions']
-            if set(pred)!=set(map(str,WINDOWS)):
-                raise RuntimeError('Five predictions are not available; retain the pre-baseline record')
-            seq = execute(source,cell/f'{prefix}-sequential',device,kernel,'sequential',rscript)
-            observed = {}
-            for window in WINDOWS:
-                attempt = execute(source,cell/f'{prefix}-w{window}',device,kernel,f'w{window}',
-                                  rscript,fitted=fitted,preprobe=True)
-                observed[window] = (seq['elapsed_seconds']/attempt['elapsed_seconds']
-                                    if seq['status']==attempt['status']=='completed' else None)
-            records.append(dict(input_sha256=file_hash(source/'tape.npz'), dimension=8,rows=256,
-                                predicted={int(w):v for w,v in pred.items()},observed=observed))
-        if not (cell/'records.json').exists():
-            save(cell/'records.json',records)
-        receipt = calibrate(records,fit_input_sha256s=json_read(fitted)['input_tape_sha256s'],
-                            model_sha256=file_hash(fitted))
-        receipt.update(device=device,kernel=kernel,retained=RETAINED,model=MODEL,real_windows_calls=True,
-                       decision_process='probe-only predictions committed before the paired cold execution')
-        if not (cell/'calibration.json').exists():
-            save(cell/'calibration.json',receipt)
+        try:
+            acquire_cell(root, rscript, device, kernel, model)
+        except RuntimeError as error:
+            if model == MODEL:
+                raise
+            failures[name] = str(error)
+    if failures:
+        report = root/'cell-failures.json'
+        if report.exists():
+            if json_read(report) != failures:
+                raise ValueError('Preserve the previous calibration failure report')
+        else:
+            save(report, failures)
+        raise RuntimeError('Some calibration cells did not qualify; see cell-failures.json')
     if cell_filter is None and not (root/'calibration-summary.json').exists():
         files = {f'{device}-{kernel}':file_hash(root/f'{device}-{kernel}'/'calibration.json')
                  for device,kernel in COMBINATIONS}
-        save(root/'calibration-summary.json',dict(scope='development measured, representative cell only',
-                                                 files=files, release_for_heldout=False))
+        summary = dict(scope='development measured, representative cell only',
+                       files=files, release_for_heldout=False)
+        if model != MODEL:
+            summary.update(scope='development measured, specified cost cell only', model=model)
+        save(root/'calibration-summary.json',summary)
 
 
 def registered_attempts(root, calibration_root, rscript, scope):
@@ -253,6 +285,7 @@ def main():
     p.add_argument('output',type=Path)
     p.add_argument('--rscript',type=Path,required=True)
     p.add_argument('--only-cell',choices=tuple(f'{d}-{k}' for d,k in COMBINATIONS))
+    p.add_argument('--model',choices=tuple(GAUSSIAN_CALIBRATION_MODELS),default=MODEL)
     p.add_argument('--calibration-root',type=Path)
     p.add_argument('--release-evidence',type=Path)
     p.add_argument('--rehearsal',type=Path)
@@ -261,6 +294,10 @@ def main():
         raise RuntimeError('Timing/dispatch requires the native Windows owned-command wrapper')
     record = dict(mode=args.mode,decisions_sha256=file_hash(DESIGN),driver_sha256=file_hash(Path(__file__)),
                   worker_sha256=file_hash(WORKER),only_cell=args.only_cell)
+    if args.model != MODEL:
+        if args.mode != 'calibrate':
+            raise ValueError('The additional model is only enabled for development calibration here')
+        record['model'] = args.model
     if args.mode!='calibrate':
         if args.only_cell or not args.calibration_root or not args.release_evidence:
             raise ValueError('Batch release needs audited step-4 evidence and real calibration')
@@ -284,7 +321,7 @@ def main():
         args.output.mkdir()
         save(args.output/'intent.json',record)
     if args.mode=='calibrate':
-        acquire(args.output,args.rscript,args.only_cell)
+        acquire(args.output,args.rscript,args.only_cell,args.model)
     else:
         registered_attempts(args.output,args.calibration_root,args.rscript,args.mode)
 
