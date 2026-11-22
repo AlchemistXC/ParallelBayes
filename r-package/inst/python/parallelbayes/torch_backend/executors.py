@@ -39,11 +39,18 @@ class Control:
         return value
 
 
-def execute(step, q0, noise, logu, directions, c):
+def execute(step, q0, noise, logu, directions, c, *, optimize=None):
     chains,n,d = noise.shape
     control = Control()
     batch = torch.func.vmap(step, in_dims=(0,0,0,None))
     mapped = torch.func.vmap(batch, in_dims=(0,0,0,None))
+    scan = affine_scan
+    if optimize is not None:
+        if c['executor']=='sequential':
+            batch = optimize('sequential_batched_transition',batch)
+        elif c['executor']=='quasi_deer':
+            mapped = optimize('window_batched_transition',mapped)
+            scan = optimize('window_affine_scan',scan)
     scale = c["step_size"]
     paths = torch.full_like(noise,float("nan"))
     accepts = torch.zeros_like(logu,dtype=torch.bool)
@@ -65,6 +72,8 @@ def execute(step, q0, noise, logu, directions, c):
         def jvp_one(q,z,u,v):
             return torch.func.jvp(lambda x: step(x,z,u,scale,True)[0],(q,),(v,))
         jvp_batch = torch.func.vmap(torch.func.vmap(jvp_one))
+        if optimize is not None:
+            jvp_batch = optimize('window_batched_jvp',jvp_batch)
         for offset in range(0,n,c["window"]):
             # Only real transitions: the shortened final window has no fictitious suffix.
             stop = min(n,offset+c["window"]); width = stop-offset
@@ -77,7 +86,7 @@ def execute(step, q0, noise, logu, directions, c):
                 diag = v*jv
                 clipped = diag.clamp(-c["jacobian_clip"],c["jacobian_clip"])
                 clips += int(control.read((diag.abs()>c["jacobian_clip"]).sum()))
-                path = affine_scan(clipped,values-clipped*prev,base)
+                path = scan(clipped,values-clipped*prev,base)
                 prev = torch.cat((base[:,None,:],path[:,:-1,:]),dim=1)
                 out,acc,finite = mapped(prev,z,u,scale)
                 err = control.read(((path-out).abs()/(c["atol"]+c["rtol"]*out.abs())).max())
