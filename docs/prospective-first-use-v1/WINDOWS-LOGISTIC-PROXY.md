@@ -12,4 +12,6 @@
 
 本机登记的开发校准控制器为 `D:/workspace/ParallelBayes/pfu/output/logistic-proxy-calibration-launch-01.json`。它等前序原生 Job 静止后使用相同主机锁串行跑 240 项完整开发调用和 36 项独立探测，再重放原始路径。登记时未开始调用。第 14 批须等第 13 批封闭并通过回放，随后第 15、16 批各等自己的前序回执。
 
+2026-11-23 04:48 JST，前序 4,096 步辅助与最长链预测更新已关闭。分层代理开发校准由原生 Job `Local\ParallelBayes-e41b7950d19e46089b03f71e711a760d` 启动。实机观察时 CPU RWM 有 15 个完整调用和 2 个探测完成，未出现失败终态。原始证据在 `output/logistic-proxy-calibration-01`。此开发阶段与第 14 至 16 批资格独立计数，正式留出采样为 0。
+
 资格控制器固定源码 `53abc22e55e485252297a396cf2f29d89f97cb4b`，启动回执在 `output/logistic-proxy-qualification-launch-01.json`。02:39 JST 已确认原生 PowerShell PID 21916 和 Python 子进程仍在等待。控制器逐批读取原生终态、先走只读放行，再使用共享科学锁执行 16 项，并独立复建保存路径、接受事件与 R 交付。输入或前序回执变动时保留错误。9 项用例通过，包含错误封存不派发，XML SHA-256 `6de7c5cd09b9dfca18e23ca248c5caabade12da86c104cfb078aa9f36e04cdfd`。尚无本阶段资格输出。
