@@ -29,8 +29,8 @@ def save(path, value):
         os.fsync(stream.fileno())
 
 
-def save_arrays(path, **arrays):
-    with path.open('xb') as stream:
+def save_arrays(destination, **arrays):
+    with destination.open('xb') as stream:
         np.savez(stream, **arrays)
         stream.flush()
         os.fsync(stream.fileno())
