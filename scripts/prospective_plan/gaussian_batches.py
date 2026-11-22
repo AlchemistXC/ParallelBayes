@@ -69,7 +69,8 @@ def prepare(path, scope, index, model=MODEL):
          files={f.name:file_hash(f) for f in sorted(path.iterdir())}))
 
 
-def execute(source, output, device, kernel, arm, rscript, *, fitted=None, calibration=None, preprobe=False):
+def execute(source, output, device, kernel, arm, rscript, *, fitted=None, calibration=None,
+            preprobe=False, qualification_task=None):
     cmd = [sys.executable,'-B',str(WORKER),str(source),str(output/'work'),'--device',device,
            '--kernel',kernel,'--arm',arm,'--rscript',str(rscript)]
     if fitted:
@@ -78,8 +79,12 @@ def execute(source, output, device, kernel, arm, rscript, *, fitted=None, calibr
         cmd.extend(('--calibration',str(calibration)))
     if preprobe:
         cmd.append('--preprobe-window')
+    if qualification_task:
+        cmd.extend(('--qualification-task',qualification_task))
     binding = dict(input_manifest=file_hash(source/'manifest.json'),worker=file_hash(WORKER),
                    fitted=file_hash(fitted) if fitted else None, calibration=file_hash(calibration) if calibration else None)
+    if qualification_task:
+        binding['qualification_task'] = qualification_task
     if output.exists():
         status = json_read(output/'terminal.json')
         if status['binding'] != binding:
@@ -223,21 +228,34 @@ def registered_attempts(root, calibration_root, rscript, scope):
     expected = 32 if scope=='first_block' else 24
     if len(rows)!=expected:
         raise AssertionError('Batch size differs')
+
+    def source_for(replicate):
+        source = root/'inputs'/f'{scope}-{replicate}'
+        prepare(source,scope,replicate)
+        return source
+
+    dispatch_batch(root,calibration_root,rscript,scope,rows,source_for)
+
+
+def dispatch_batch(root, calibration_root, rscript, scope, rows, source_for):
     ledger = root/'qualification_ledger.jsonl'
     ledger.touch(exist_ok=True)
-    prior = {row['task_id']:row for row in (json.loads(line) for line in ledger.read_text(encoding='utf-8').splitlines())}
+    entries = [json.loads(line) for line in ledger.read_text(encoding='utf-8').splitlines()]
+    prior = {row['task_id']:row for row in entries}
     # Stage before the paired sequential arm for every device/kernel/input.
     planned = sorted(rows,key=lambda x:(x['replicate'],COMBINATIONS.index((x['device'],x['kernel'])),
                                         x['arm']!='first_use',x['arm']))
+    if len(prior)!=len(entries) or list(prior)!=[row['task_id'] for row in planned[:len(entries)]]:
+        raise ValueError('Prior task order or identity differs from the prespecified batch')
     for row in planned:
         device,kernel,arm,task_id = (row[x] for x in ('device','kernel','arm','task_id'))
-        source = root/'inputs'/f'{scope}-{row["replicate"]}'
-        prepare(source,scope,row['replicate'])
+        source = source_for(row['replicate'])
         cell = calibration_root/f'{device}-{kernel}'
         output = root/('attempt-'+task_id)
         status = execute(source,output,device,kernel,arm,rscript,
                          fitted=cell/'fit.json' if arm=='first_use' else None,
-                         calibration=cell/'calibration.json' if arm=='first_use' else None)
+                         calibration=cell/'calibration.json' if arm=='first_use' else None,
+                         qualification_task=task_id if scope=='corner_two' else None)
         files = [output/'terminal.json',*(output/x for x in status['files'])]
         files += [source/'manifest.json',*(source/x for x in json_read(source/'manifest.json')['files'])]
         record = dict(task_id=task_id,attempt=1,status=status['status'],reason=status['reason'],
@@ -253,10 +271,10 @@ def registered_attempts(root, calibration_root, rscript, scope):
                 os.fsync(stream.fileno())
         if status['status']!='completed':
             raise RuntimeError('Batch paused at a retained failure')
-    if scope=='first_block' and not (root/'accounting.json').exists():
+    if scope!='rehearsal' and not (root/'accounting.json').exists():
         save(root/'accounting.json',audit_ledger(ledger,root))
     if not (root/'batch.json').exists():
-        save(root/'batch.json',dict(scope=scope,status='completed',count=expected,ledger_sha256=file_hash(ledger)))
+        save(root/'batch.json',dict(scope=scope,status='completed',count=len(planned),ledger_sha256=file_hash(ledger)))
 
 
 def verify_rehearsal(root):

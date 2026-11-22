@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT/'scripts/prospective_plan'))
 from first_use_calibration import bounds
 from first_use_policy import DISCARD, THRESHOLD, WINDOWS, decide
 from gaussian_evidence import GAUSSIAN_CALIBRATION_MODELS, REPRESENTATIVE_GAUSSIAN, json_read, oracle, source_array
+from qualification_inventory import tasks
 
 
 def clean(value):
@@ -128,6 +129,18 @@ def fitted_inputs(args, manifest):
     return fitted, calibrated
 
 
+def check_qualification_task(args, manifest):
+    if manifest['scope'] != 'gaussian_qualification_corner_two':
+        raise ValueError('A qualification task ID requires a bounded qualification input')
+    if args.preprobe_window or args.arm=='probe_only' or args.qualification_task not in manifest['task_ids']:
+        raise ValueError('Qualification task differs from the sealed input assignment')
+    task = next((row for row in tasks() if row['task_id']==args.qualification_task),None)
+    if task is None or (
+            task['stage'],task['model'],task['steps'],task['replicate'],task['device'],task['kernel'],task['arm']
+            ) != ('gaussian_corners','gaussian_d8_m65536',1024,manifest['replicate'],args.device,args.kernel,args.arm):
+        raise ValueError('Qualification task differs from the prespecified conditions')
+
+
 def main():
     entered = time.perf_counter()
     p = argparse.ArgumentParser(description=__doc__)
@@ -139,12 +152,16 @@ def main():
     p.add_argument('--fitted', type=Path)
     p.add_argument('--calibration', type=Path)
     p.add_argument('--preprobe-window', action='store_true')
+    p.add_argument('--qualification-task')
     args = p.parse_args()
     manifest = json_read(args.inputs/'manifest.json')
     model_id = manifest['model']
     scopes = ('gaussian_fit','gaussian_calibration')
     if model_id == REPRESENTATIVE_GAUSSIAN:
         scopes += ('gaussian_rehearsal','gaussian_first_block')
+    if args.qualification_task:
+        check_qualification_task(args, manifest)
+        scopes += ('gaussian_qualification_corner_two',)
     if (manifest['scope'] not in scopes or model_id not in GAUSSIAN_CALIBRATION_MODELS
             or manifest['retained'] != 1024 or manifest['discard'] != DISCARD
             or manifest['fixed_steps'] != {'rwm':.01,'mala':.001}):

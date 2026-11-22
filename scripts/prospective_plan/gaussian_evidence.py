@@ -1,5 +1,6 @@
 """Generate and independently audit only authorized synthetic Gaussian work."""
 from pathlib import Path
+import hashlib
 import json
 import sys
 
@@ -50,6 +51,16 @@ def audit(folder, attempt, kernel):
         raise ValueError('Attempt input identity differs')
     if receipt['status'] != 'completed':
         return dict(passed=False, reason=receipt['stopping_reason'])
+    digest = hashlib.sha256()
+    for name in sorted(main):
+        array = np.ascontiguousarray(main[name], dtype='<f8')
+        digest.update(name.encode())
+        digest.update(str(array.shape).encode())
+        digest.update(array.tobytes())
+    if digest.hexdigest() != receipt['tape_sha256']:
+        raise ValueError('Actual random array identity differs')
+    if file_hash(attempt/'decision-before-tape.json') != receipt['decision_sha256']:
+        raise ValueError('Pre-trajectory decision checksum differs')
     if file_hash(attempt/'path.npz') != receipt['path_sha256']:
         raise ValueError('Trajectory checksum differs')
     with np.load(attempt/'path.npz', allow_pickle=False) as result:
