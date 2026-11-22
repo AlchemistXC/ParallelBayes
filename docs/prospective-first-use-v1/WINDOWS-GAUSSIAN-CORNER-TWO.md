@@ -20,4 +20,12 @@ python -B scripts/prospective_plan/prepare_gaussian_corner_two.py verify \
   --bundle /reception/gaussian-corner-02-inputs-01
 ```
 
-64 项任务均未启动，首次使用规则在 65,536 行条件仍待实测校准和执行器接入。256 行条件的校准继续只用于其已有范围。正式留出调用数为 0。首块 Windows 回传和单独的 Mac 验收范围见 [第 4 步报告](WINDOWS-STEP4.md)。
+## 执行与后续对账
+
+65,536 行实测校准使用固定源码 `4db68d067a6cb7cac50b4a688106ac8b71bcf75c` 和独立开发随机流。原生控制器和原始输出在 `D:/workspace/ParallelBayes/pfu/output/gaussian-corner-02-calibration-01`。256 行条件的校准继续只用于其已有范围。
+
+第二块执行器固定为 `e3eb680f8321ebcdb69464e1bef4f58320c24684`。它要求原生 Job、通过原始校准回放、相同 Python/R 安装和两份输入校验。执行控制器 `gaussian-corner-02-execution-launch-01.json` 等待预检终态，只有成功且旧 Jobs 已静止才派发 64 项。失败原样保留。本文更新时资格任务与正式留出调用均未启动。
+
+跨批对账使用 `scripts/prospective_plan/reconcile_qualification_batches.py`。它读取各批账本、验证原始成员、按计划核对任务身份并将路径改写为共同接收根下的相对路径。失败与后续尝试都保留。该工具不启动采样，也不签发统计资格。Windows 已在首块解包副本上实测，得到 880 计划、32 已尝试、848 未启动，原账本 SHA-256 未变。回执位于 `D:/workspace/ParallelBayes/pfu/output/qualification-reconcile-first-01`，合并账本 SHA-256 为 `ab0645b7939e13e60cfec04dbf1387f3cfef5400a2e935e2521f101686697f81`。
+
+首块 Windows 回传和单独的 Mac 验收范围见 [第 4 步报告](WINDOWS-STEP4.md)。
