@@ -79,7 +79,7 @@ def audit_path(model,c,q0,tape,path,accept):
                     max_abs_path_error=errors,acceptance_mismatches=branches)
 
 
-def sample(spec,config=None,tape=None):
+def sample(spec,config=None,tape=None,*,point_maps=None):
     started = time.perf_counter()
     c = settings(config)
     model = spec if isinstance(spec,Model) else make_model(spec,c["device"])
@@ -111,11 +111,11 @@ def sample(spec,config=None,tape=None):
     inputs = time.perf_counter()-t
     if model.device.type=="cuda":
         torch.cuda.reset_peak_memory_stats(model.device)
-    step = transition(model.log_density,c["kernel"])
+    step = transition(model.log_density,c["kernel"]) if point_maps is None else None
     timing = dict(input=inputs,compile=0.,warmup=0.,sample=0.,transfer=0.,audit=0.,fallback=0.,transform=0.)
     def run(cc):
         sync(model.device); begin = time.perf_counter()
-        path,accept,stats = execute(step,*args,cc)
+        path,accept,stats = execute(step,*args,cc,point_maps=point_maps)
         sync(model.device); duration = time.perf_counter()-begin
         begin = time.perf_counter()
         pn,an = path.detach().cpu().numpy(),accept.detach().cpu().numpy()
@@ -149,6 +149,9 @@ def sample(spec,config=None,tape=None):
     if model.device.type=="cuda":
         memory.update(peak_allocated_bytes=torch.cuda.max_memory_allocated(model.device),
                       peak_reserved_bytes=torch.cuda.max_memory_reserved(model.device))
+    stopping_reason = ("output_standard_met" if valid else
+                       "transform_failed" if error else
+                       "point_map_exhausted" if "point_failure" in stats else "solver_or_audit_failed")
     timing["total"] = time.perf_counter()-started
     return dict(status="completed" if valid else "failed",draws=theta if valid else None,
         unconstrained=pn if valid else None,failed_trajectory=None if valid else pn,
@@ -157,7 +160,7 @@ def sample(spec,config=None,tape=None):
         transform_error=error,fallback=fallback,config=c,names=model.names,target_id=model.target_id,
         coordinate_id=model.spec["coordinate_id"],tape_sha256=tape_hash(tape),timing=timing,memory=memory,
         guarantee="independently_audited_fixed_tape" if valid and c["audit"] else "executor_output_standard_only",
-        stopping_reason="output_standard_met" if valid else ("transform_failed" if error else "solver_or_audit_failed"),
+        stopping_reason=stopping_reason,
         state_repairs=0,implementation="torch eager; Python round control; no compiled device-loop claim")
 
 

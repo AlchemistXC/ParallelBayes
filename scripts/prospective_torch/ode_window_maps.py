@@ -29,7 +29,7 @@ class Refinement:
             hv, = torch.autograd.grad((grad*direction).sum(),q)
         return value.detach(),grad.detach(),states.detach(),None if hv is None else hv.detach()
 
-    def solve(self, q):
+    def solve(self, q, *, return_states=False):
         if q.ndim!=2 or q.shape[1]!=8 or q.device!=self.device or q.dtype!=torch.float64:
             raise ValueError('Expected a native float64 batch of eight log coordinates')
         if not bool(torch.isfinite(q).all()):
@@ -39,6 +39,7 @@ class Refinement:
         value = torch.empty(n,dtype=q.dtype,device=self.device)
         grad = torch.empty_like(q)
         chosen = torch.full((n,),-1,dtype=torch.int64,device=self.device)
+        selected_states = q.new_empty((n,21,2)) if return_states else None
         prior = None
         records = []
         for budget in self.budgets:
@@ -55,6 +56,8 @@ class Refinement:
                 accuracy = None
             yes,no = todo[accept],~accept
             value[yes],grad[yes],chosen[yes] = y[accept],g[accept],budget
+            if return_states:
+                selected_states[yes] = s[accept]
             on_cpu = None if accuracy is None else np.where(
                 torch.isfinite(accuracy).cpu().numpy(),accuracy.cpu().numpy(),np.inf)
             records.append(dict(budget=budget,points=todo.cpu().tolist(),passed=yes.cpu().tolist(),
@@ -64,7 +67,7 @@ class Refinement:
             todo = todo[no]
             if todo.numel()==0:
                 self.evidence.append(records)
-                return value,grad,chosen
+                return (value,grad,selected_states,chosen) if return_states else (value,grad,chosen)
             prior = (y[no],g[no],s[no],finite[no])
         self.evidence.append(records)
         raise OdeFailure(records)

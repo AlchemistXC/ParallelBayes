@@ -41,11 +41,11 @@ def config(device, kernel, q0, draws, scale, window, max_iter=None):
                 max_iter=max_iter or (draws if kernel == 'rwm' else 2048))
 
 
-def run_probe(folder, manifest, output, model, initial, device, kernel, scale, micro):
+def run_probe(folder, manifest, output, model, initial, device, kernel, scale, micro, *, sampler=sample):
     tape = source_array(folder, manifest, 'probe.npz')
     rows = {}
     for window in (None,8,32):
-        result = sample(model, config(device,kernel,initial,64,scale,window), tape)
+        result = sampler(model, config(device,kernel,initial,64,scale,window), tape)
         tag = 'sequential' if window is None else str(window)
         diag = result['diagnostics']
         save_arrays(output/f'probe-{tag}.npz', accept=result['accept'],
@@ -57,13 +57,14 @@ def run_probe(folder, manifest, output, model, initial, device, kernel, scale, m
     for window in WINDOWS:
         # A single solver round at the fixed initial state measures its real forward/JVP/scan work.
         micro_tape = {name:value[:,:window] for name,value in tape.items()}
-        result = sample(model, config(device,kernel,initial,window,scale,window,1), micro_tape)
+        result = sampler(model, config(device,kernel,initial,window,scale,window,1), micro_tape)
         rows[f'micro{window}'] = dict(status=result['status'], sample_seconds=result['timing']['sample'],
              total_seconds=result['timing']['total'], diagnostics=result['diagnostics'])
     return rows
 
 
-def selection(folder, manifest, output, model, initial, device, kernel, scale, fitted, calibration, *, force=False):
+def selection(folder, manifest, output, model, initial, device, kernel, scale, fitted, calibration, *,
+              force=False, sampler=sample):
     retained = manifest['retained']
     if retained != fitted['retained']:
         raise ValueError('This calibration is scoped to one measured retained budget')
@@ -77,7 +78,7 @@ def selection(folder, manifest, output, model, initial, device, kernel, scale, f
     before = time.perf_counter()
     rows, raw = {}, {}
     if force or optim > THRESHOLD:
-        rows = run_probe(folder,manifest,output,model,initial,device,kernel,scale,micro=True)
+        rows = run_probe(folder,manifest,output,model,initial,device,kernel,scale,micro=True,sampler=sampler)
         if rows['sequential']['status'] != 'completed':
             raise RuntimeError('Sequential short probe did not deliver')
         seq_scale = rows['sequential']['sample_seconds']/64
@@ -227,7 +228,7 @@ def main():
     run_workflow(args,manifest,model,initial,entered,policy,gaussian_delivery)
 
 
-def run_workflow(args, manifest, model, initial, entered, policy, deliver):
+def run_workflow(args, manifest, model, initial, entered, policy, deliver, *, sampler=sample):
     sync(model.device)
     setup_seconds = time.perf_counter()-entered
     retained = manifest['retained']
@@ -238,14 +239,15 @@ def run_workflow(args, manifest, model, initial, entered, policy, deliver):
         fitted, calibrated = policy
         force = args.arm=='probe_only' or args.preprobe_window
         decision = selection(args.inputs,manifest,args.output,model,initial,args.device,args.kernel,scale,
-                             fitted,calibrated,force=force)
+                             fitted,calibrated,force=force,sampler=sampler)
         decision['fit_sha256'] = fitted['sha256']
         decision['calibration_sha256'] = sha(args.calibration) if args.calibration else None
         if args.arm=='first_use':
             choice = decision['selection']['choice']
             window = choice if type(choice) is int else None
     elif args.arm=='short_race':
-        rows = run_probe(args.inputs,manifest,args.output,model,initial,args.device,args.kernel,scale,micro=False)
+        rows = run_probe(args.inputs,manifest,args.output,model,initial,args.device,args.kernel,scale,micro=False,
+                         sampler=sampler)
         eligible = [key for key,row in rows.items() if row['status']=='completed']
         choice = min(eligible,key=lambda x:rows[x]['sample_seconds']) if eligible else 'sequential'
         window = None if choice=='sequential' else int(choice)
@@ -259,7 +261,7 @@ def run_workflow(args, manifest, model, initial, entered, policy, deliver):
     settings = config(args.device,args.kernel,initial,DISCARD+retained,scale,window)
     if args.arm in ('first_use','short_race') or args.preprobe_window:
         settings['on_failure'] = 'sequential'
-    output = sample(model,settings,tape)
+    output = sampler(model,settings,tape)
     passed = output['status']=='completed'
     path = output['unconstrained'] if passed else output['failed_trajectory']
     save_arrays(args.output/'path.npz',path=path,accept=output['accept'])
