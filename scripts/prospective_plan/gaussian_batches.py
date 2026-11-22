@@ -213,7 +213,8 @@ def registered_attempts(root, calibration_root, rscript, scope):
     if len(rows)!=expected:
         raise AssertionError('Batch size differs')
 
-    def source_for(replicate):
+    def source_for(row):
+        replicate = row['replicate']
         source = root/'inputs'/f'{scope}-{replicate}'
         prepare(source,scope,replicate)
         return source
@@ -221,25 +222,30 @@ def registered_attempts(root, calibration_root, rscript, scope):
     dispatch_batch(root,calibration_root,rscript,scope,rows,source_for)
 
 
-def dispatch_batch(root, calibration_root, rscript, scope, rows, source_for):
+def dispatch_batch(root, calibration_root, rscript, scope, rows, source_for, policy_for=None):
     ledger = root/'qualification_ledger.jsonl'
-    ledger.touch(exist_ok=True)
+    if not ledger.exists():
+        ledger.touch(exist_ok=False)
     entries = [json.loads(line) for line in ledger.read_text(encoding='utf-8').splitlines()]
     prior = {row['task_id']:row for row in entries}
-    # Stage before the paired sequential arm for every device/kernel/input.
-    planned = sorted(rows,key=lambda x:(x['replicate'],COMBINATIONS.index((x['device'],x['kernel'])),
+    def input_key(row):
+        return row.get('model'), row.get('steps'), row['replicate']
+
+    # Preserve input-group order and commit the first-use choice before any paired baseline.
+    order = {key:i for i,key in enumerate(dict.fromkeys(map(input_key,rows)))}
+    planned = sorted(rows,key=lambda x:(order[input_key(x)],COMBINATIONS.index((x['device'],x['kernel'])),
                                         x['arm']!='first_use',x['arm']))
     if len(prior)!=len(entries) or list(prior)!=[row['task_id'] for row in planned[:len(entries)]]:
         raise ValueError('Prior task order or identity differs from the prespecified batch')
     for row in planned:
         device,kernel,arm,task_id = (row[x] for x in ('device','kernel','arm','task_id'))
-        source = source_for(row['replicate'])
-        cell = calibration_root/f'{device}-{kernel}'
+        source = source_for(row)
+        cell = (policy_for(row) if policy_for is not None else calibration_root)/f'{device}-{kernel}'
         output = root/('attempt-'+task_id)
         status = execute(source,output,device,kernel,arm,rscript,
                          fitted=cell/'fit.json' if arm=='first_use' else None,
                          calibration=cell/'calibration.json' if arm=='first_use' else None,
-                         qualification_task=task_id if scope=='corner_two' else None)
+                         qualification_task=task_id if scope in ('corner_two','gaussian_qualification') else None)
         files = [output/'terminal.json',*(output/x for x in status['files'])]
         files += [source/'manifest.json',*(source/x for x in json_read(source/'manifest.json')['files'])]
         record = dict(task_id=task_id,attempt=1,status=status['status'],reason=status['reason'],

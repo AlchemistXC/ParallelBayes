@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT/'scripts/prospective_plan'))
 from first_use_calibration import bounds
 from first_use_policy import DISCARD, THRESHOLD, WINDOWS, decide
 from gaussian_evidence import GAUSSIAN_CALIBRATION_MODELS, REPRESENTATIVE_GAUSSIAN, json_read, oracle, source_array
+from gaussian_qualification_plan import grouped_plan
 from qualification_inventory import tasks
 
 
@@ -130,15 +131,26 @@ def fitted_inputs(args, manifest):
 
 
 def check_qualification_task(args, manifest):
-    if manifest['scope'] != 'gaussian_qualification_corner_two':
+    scope = manifest['scope']
+    if scope not in ('gaussian_qualification_corner_two','gaussian_qualification'):
         raise ValueError('A qualification task ID requires a bounded qualification input')
     if args.preprobe_window or args.arm=='probe_only' or args.qualification_task not in manifest['task_ids']:
         raise ValueError('Qualification task differs from the sealed input assignment')
     task = next((row for row in tasks() if row['task_id']==args.qualification_task),None)
     if task is None or (
             task['stage'],task['model'],task['steps'],task['replicate'],task['device'],task['kernel'],task['arm']
-            ) != ('gaussian_corners','gaussian_d8_m65536',1024,manifest['replicate'],args.device,args.kernel,args.arm):
+            ) != ('gaussian_corners',manifest['model'],manifest['retained'],
+                  manifest['replicate'],args.device,args.kernel,args.arm):
         raise ValueError('Qualification task differs from the prespecified conditions')
+    if scope=='gaussian_qualification_corner_two':
+        if (manifest['model']!='gaussian_d8_m65536' or manifest['retained']!=1024
+                or manifest['replicate'] not in (1,2)):
+            raise ValueError('Second corner task uses the wrong cost or budget')
+        return
+    block = next((batch for batch in grouped_plan() if batch['batch']==manifest['batch']),None)
+    if (block is None or block['batch']<3 or block['stage']!='gaussian_corners'
+            or not any(group['task_ids']==manifest['task_ids'] for group in block['inputs'])):
+        raise ValueError('Qualification assignment differs from the prespecified Gaussian block')
 
 
 def main():
@@ -161,7 +173,7 @@ def main():
         scopes += ('gaussian_rehearsal','gaussian_first_block')
     if args.qualification_task:
         check_qualification_task(args, manifest)
-        scopes += ('gaussian_qualification_corner_two',)
+        scopes += ('gaussian_qualification_corner_two','gaussian_qualification')
     if (manifest['scope'] not in scopes or model_id not in GAUSSIAN_CALIBRATION_MODELS
             or manifest['retained'] != 1024 or manifest['discard'] != DISCARD
             or manifest['fixed_steps'] != {'rwm':.01,'mala':.001}):

@@ -31,9 +31,9 @@ def verify_owned_entry(owner):
         raise ValueError("This process is outside the specified live Windows Job")
 
 
-def calibration_binding(run, rscript):
+def calibration_binding(run, rscript, model=MODEL):
     launch = json_read(run / "intent.json")
-    if launch["model"] != MODEL or launch["qualification_calls"] or launch["formal_held_out_calls"]:
+    if launch["model"] != model or launch["qualification_calls"] or launch["formal_held_out_calls"]:
         raise ValueError("Calibration campaign has the wrong cost or scope")
     if (Path(sys.executable).resolve() != Path(launch["python"]).resolve()
             or rscript.resolve() != Path(launch["rscript"]).resolve()
@@ -55,7 +55,7 @@ def calibration_binding(run, rscript):
             raise ValueError("Calibration is missing the independent full-path replay")
         outcome[phase] = file_hash(entry / "finished.json")
     archived = run / "audit.json"
-    reconstructed = inspect(run / "campaign", model=MODEL)
+    reconstructed = inspect(run / "campaign", model=model)
     if json_read(archived) != dict(reconstructed, full_path_replay=True):
         raise ValueError("Measured calibration or its independent replay differs")
     return dict(source_commit=launch["source_commit"], completions=outcome, audit_sha256=file_hash(archived),
@@ -72,17 +72,12 @@ def calibration_files():
                  for name in ("fit.json", "calibration.json"))
 
 
-def snapshot_sources(args, calibration, intent):
-    root = args.output
-    inputs = root / "inputs"
-    policies = root / "calibration"
-    wanted = [(args.inputs / name, inputs / name) for name in input_files()]
-    wanted += [(calibration / name, policies / name) for name in calibration_files()]
+def snapshot_assets(root, resume, intent, wanted):
     if root.exists():
-        if not args.resume or json_read(root / "intent.json") != intent:
+        if not resume or json_read(root / "intent.json") != intent:
             raise ValueError("Existing result requires an explicit, identity-matching resume")
     else:
-        if args.resume:
+        if resume:
             raise ValueError("There is no original result to resume")
         root.mkdir()
         for source, target in wanted:
@@ -93,6 +88,14 @@ def snapshot_sources(args, calibration, intent):
     for source, target in wanted:
         if file_hash(source) != file_hash(target):
             raise ValueError(f"Local frozen asset differs: {target}")
+
+
+def snapshot_sources(args, calibration, intent):
+    inputs = args.output / "inputs"
+    policies = args.output / "calibration"
+    wanted = [(args.inputs / name, inputs / name) for name in input_files()]
+    wanted += [(calibration / name, policies / name) for name in calibration_files()]
+    snapshot_assets(args.output, args.resume, intent, wanted)
     if verify(args.first_block, args.prior_replay, inputs)["frozen_sha256"] != intent["inputs_frozen_sha256"]:
         raise ValueError("The copied scientific inputs are different")
     return inputs, policies
@@ -119,7 +122,7 @@ def run(args):
         return dict(passed=True, sampling_calls=0, intent=intent)
     inputs, policies = snapshot_sources(args, calibration, intent)
     dispatch_batch(args.output, policies, args.rscript, intent["scope"], rows,
-                   lambda replicate: inputs / f"replicate-{replicate}")
+                   lambda row: inputs / f"replicate-{row['replicate']}")
     return json_read(args.output / "batch.json")
 
 
