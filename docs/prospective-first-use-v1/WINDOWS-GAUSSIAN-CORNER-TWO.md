@@ -29,3 +29,11 @@ python -B scripts/prospective_plan/prepare_gaussian_corner_two.py verify \
 跨批对账使用 `scripts/prospective_plan/reconcile_qualification_batches.py`。它读取各批账本、验证原始成员、按计划核对任务身份并将路径改写为共同接收根下的相对路径。失败与后续尝试都保留。该工具不启动采样，也不签发统计资格。Windows 已在首块解包副本上实测，得到 880 计划、32 已尝试、848 未启动，原账本 SHA-256 未变。回执位于 `D:/workspace/ParallelBayes/pfu/output/qualification-reconcile-first-01`，合并账本 SHA-256 为 `ab0645b7939e13e60cfec04dbf1387f3cfef5400a2e935e2521f101686697f81`。
 
 首块 Windows 回传和单独的 Mac 验收范围见 [第 4 步报告](WINDOWS-STEP4.md)。
+
+## 后续高斯输入
+
+`gaussian_qualification_plan.py` 按原任务身份将 576 项高斯资格任务分为 17 批、30 份共享四链输入。每份输入只绑定同一目标、保留预算和重复下的设备、核、执行方式。第 7 块的两个目标各有独立输入，另外 304 项非高斯任务沿用原计划。便携测试 24 通过、0 失败、0 跳过，日志和 JUnit 位于 `D:/workspace/ParallelBayes/pfu/output/gaussian-later-input-tests-01`。两个固定执行检出未切换。
+
+以源提交 `414a48694edc93847a910473005e6f84ea1b3ae3` 封存第 3 块 `gaussian_d128_m256` 的一份实际输入，对应 32 项资格任务。共 6 个文件、13,435,797 字节，封存表 SHA-256 为 `ddd2e9c9cb1586c324efc8195e30f7b917b86e72091e6f1f10757965c5b6ff0a`。再次核验未更改文件，固定充分统计量最大误差约 `3.96e-14`。其设计矩阵和响应与已存档的 d=128、m=256 CUDA 编译夹具逐位一致。资格初值和实际随机数组独立保存，与该编译夹具不同。
+
+原件在 `D:/workspace/ParallelBayes/pfu/output/gaussian-corner-03-inputs-01`，逐文件清单、分组、命令和几何对照在 `D:/workspace/ParallelBayes/pfu/output/gaussian-corner-03-evidence-01`。在本源提交的检出根目录使用 `python -B scripts/prospective_plan/prepare_gaussian_qualification.py verify --batch 3 --output <inputs>` 只读核验。这里只封存输入，第三块校准和资格采样仍待原有阶段顺序。正式留出调用为 0。
