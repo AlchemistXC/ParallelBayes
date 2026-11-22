@@ -20,6 +20,7 @@ from first_use_policy import DISCARD, THRESHOLD, WINDOWS, decide
 from gaussian_evidence import (GAUSSIAN_CALIBRATION_BUDGETS, GAUSSIAN_CALIBRATION_MODELS,
                                REPRESENTATIVE_GAUSSIAN, json_read, oracle, source_array)
 from gaussian_qualification_plan import grouped_plan
+from prepare_gaussian_budget_anchor import MODELS as ANCHOR_MODELS, assignments as anchor_assignments
 from qualification_inventory import tasks
 
 
@@ -133,6 +134,15 @@ def fitted_inputs(args, manifest):
 
 def check_qualification_task(args, manifest):
     scope = manifest['scope']
+    if scope=='gaussian_budget_anchor':
+        model = manifest['model']
+        if (model not in ANCHOR_MODELS or manifest['retained']!=4096 or args.preprobe_window
+                or args.qualification_task not in manifest['task_ids']
+                or not any((row['task_id'],row['device'],row['kernel'],row['arm'])==
+                           (args.qualification_task,args.device,args.kernel,args.arm)
+                           for row in anchor_assignments(model))):
+            raise ValueError('Auxiliary task differs from the sealed 4096-step assignment')
+        return
     if scope not in ('gaussian_qualification_corner_two','gaussian_qualification'):
         raise ValueError('A qualification task ID requires a bounded qualification input')
     if args.preprobe_window or args.arm=='probe_only' or args.qualification_task not in manifest['task_ids']:
@@ -174,7 +184,7 @@ def main():
         scopes += ('gaussian_rehearsal','gaussian_first_block')
     if args.qualification_task:
         check_qualification_task(args, manifest)
-        scopes += ('gaussian_qualification_corner_two','gaussian_qualification')
+        scopes += ('gaussian_qualification_corner_two','gaussian_qualification','gaussian_budget_anchor')
     if (manifest['scope'] not in scopes or manifest['retained'] not in GAUSSIAN_CALIBRATION_BUDGETS.get(model_id,())
             or manifest['discard'] != DISCARD
             or manifest['fixed_steps'] != {'rwm':.01,'mala':.001}):

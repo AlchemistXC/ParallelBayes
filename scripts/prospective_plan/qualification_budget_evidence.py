@@ -8,9 +8,12 @@ from gaussian_evidence import json_read
 from prepare_gaussian_qualification import input_label
 from qualification_batches import batches
 from qualification_inventory import tasks
+from run_gaussian_budget_anchor import read_completed
 
 
 def input_path(root, scope, row):
+    if scope == "gaussian_budget_anchor":
+        return root / "sealed" / "input"
     if scope == "gaussian_qualification":
         label = input_label(dict(row, retained=row["steps"]))
     else:
@@ -97,6 +100,20 @@ def load_observation(root, scope, row):
 
 
 def load(root, replay):
+    closure = root/"anchor-closure.json"
+    if closure.exists():
+        rows, _ = read_completed(root)
+        proof = json_read(replay)
+        checks = proof["paths"]
+        if (proof["scope"]!="gaussian_budget_anchor" or proof["passed"] is not True
+                or proof["closure_sha256"]!=file_hash(closure) or proof["qualification_grid_calls"]!=0
+                or proof["new_sampling_calls"]!=0 or len(checks)!=len(rows)
+                or {row["task_id"] for row in checks}!={row["task_id"] for row in rows}
+                or any(not row["passed"] or row["acceptance_mismatches"]!=0
+                       or row["rejection_self_transition_mismatches"]!=0
+                       or row["checked_warmup_and_retained"]!=4096+DISCARD for row in checks)):
+            raise ValueError("Auxiliary budget evidence is missing its independent path replay")
+        return [load_observation(root,proof["scope"],dict(row,steps=row["retained"])) for row in rows]
     scope, tape = verified_frame(root, replay)
     return [load_observation(root, scope, row) for row in tasks()
             if row["task_id"] in tape and row["arm"] in ("sequential", "first_use")]

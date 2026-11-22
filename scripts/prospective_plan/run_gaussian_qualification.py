@@ -3,16 +3,19 @@
 import argparse
 import json
 from pathlib import Path
+import sys
 
 from audit_qualification import audit, file_hash
+from audit_real_calibration import inspect
 from gaussian_batches import DESIGN, ROOT, WORKER, dispatch_batch
 from gaussian_corner_two import calibration_binding, calibration_files, snapshot_assets, verify_owned_entry
-from gaussian_evidence import GAUSSIAN_CALIBRATION_BUDGETS, json_read
+from gaussian_evidence import GAUSSIAN_CALIBRATION_BUDGETS, REPRESENTATIVE_GAUSSIAN, json_read
 from gaussian_input_arrays import ASSET_NAMES
 from first_use_policy import DISCARD
 from prepare_gaussian_qualification import input_label, verify
 from qualification_batches import batches
 from qualification_inventory import COMBINATIONS, tasks
+from step4_gate import verify as verify_step_four
 
 
 def previous_binding(previous, replay, planned):
@@ -79,6 +82,29 @@ def bind_short_forecasts(entries, groups):
     return files
 
 
+def step_four_calibration(campaign, release, owner, rscript):
+    accepted = verify_step_four(release)
+    reconstructed = inspect(campaign)
+    if accepted != dict(reconstructed,full_path_replay=accepted["full_path_replay"]):
+        raise ValueError("Representative calibration differs from the released campaign")
+    started = json_read(owner/"started.json")
+    finished = json_read(owner/"finished.json")
+    command = started["command"]
+    if (finished["exit_code"]!=0 or finished["error"] is not None
+            or finished["job_final"]["active_processes"]!=0
+            or Path(command[0]).resolve()!=Path(sys.executable).resolve()
+            or "--rscript" not in command or Path(command[command.index("--rscript")+1]).resolve()!=rscript.resolve()
+            or not any(arg.endswith("/gaussian_batches.py") for arg in command) or "calibrate" not in command
+            or "--only-cell" in command or "--model" in command or "--retained" in command):
+        raise ValueError("Historical native calibration command or environment differs")
+    for name in ("stdout.log","stderr.log"):
+        if file_hash(owner/name)!=finished["logs"][name]:
+            raise ValueError("Historical calibration log checksum differs")
+    return dict(source_commit=started["source_commit"],release_sha256=file_hash(release),
+                finished_sha256=file_hash(owner/"finished.json"),
+                cells={name:row["calibration_sha256"] for name,row in reconstructed["cells"].items()})
+
+
 def run(args):
     verify_owned_entry(args.owned_command)
     frozen = verify(args.inputs, args.batch)
@@ -91,10 +117,18 @@ def run(args):
     planned = batches()
     previous = previous_binding(args.previous, args.previous_replay, planned[args.batch-2])
     policies = dict(args.calibration)
-    if len(policies) != len(args.calibration) or set(policies) != requirements:
+    previous_key = (REPRESENTATIVE_GAUSSIAN,1024)
+    legacy = [previous_key] if args.step_four_calibration else []
+    if (len(policies)!=len(args.calibration) or set(policies).intersection(legacy)
+            or set(policies).union(legacy)!=requirements):
         raise ValueError("Each planned Gaussian cost and budget needs its own measured calibration")
     measurements = {f"{model}:{n}": calibration_binding(directory,args.rscript,model,n)
                     for (model,n),directory in policies.items()}
+    campaigns = {key:directory/"campaign" for key,directory in policies.items()}
+    if legacy:
+        campaign, release, owner = args.step_four_calibration
+        measurements[f"{REPRESENTATIVE_GAUSSIAN}:1024"] = step_four_calibration(campaign,release,owner,args.rscript)
+        campaigns[previous_key] = campaign
     original_forecasts = bind_short_forecasts(args.intermediate_forecast,groups)
     block = planned[args.batch-1]
     selected = set(block["task_ids"])
@@ -118,8 +152,8 @@ def run(args):
     names = ["intent.json","FROZEN.json"]
     names.extend(f"{input_label(group)}/{asset}" for group in groups for asset in ("manifest.json",*ASSET_NAMES))
     wanted = [(args.inputs/name,inputs/name) for name in names]
-    wanted.extend((directory/"campaign"/file,saved_policies/model/str(n)/file)
-                  for (model,n),directory in policies.items() for file in calibration_files())
+    wanted.extend((directory/file,saved_policies/model/str(n)/file)
+                  for (model,n),directory in campaigns.items() for file in calibration_files())
     wanted.extend((path,args.output/"forecasts"/f"{model}.json") for model,path in original_forecasts.items())
     snapshot_assets(args.output,args.resume,intent,wanted)
     if verify(inputs,args.batch)["frozen_sha256"] != frozen["frozen_sha256"]:
@@ -136,7 +170,9 @@ def main():
     parser.add_argument("--inputs", required=True, type=Path)
     parser.add_argument("--previous", required=True, type=Path)
     parser.add_argument("--previous-replay", required=True, type=Path)
-    parser.add_argument("--calibration", required=True, type=policy_path, action="append")
+    parser.add_argument("--calibration", type=policy_path, action="append", default=[])
+    parser.add_argument("--step-four-calibration", type=Path, nargs=3,
+                        metavar=("CAMPAIGN","RELEASE","OWNED_COMMAND"))
     parser.add_argument("--intermediate-forecast", type=forecast_path, action="append", default=[])
     parser.add_argument("--owned-command", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
