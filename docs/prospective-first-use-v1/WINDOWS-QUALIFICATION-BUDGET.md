@@ -29,3 +29,5 @@ python -B scripts/prospective_plan/qualification_budget_forecast.py project \
 `9af385f71f2f915ed67e9900c9db3e018e92ef2f` 接入辅助派发和独立回放。原生控制器等待此前任务和实际 Job 退出，再以同一共享锁依次执行 4,096 步开发校准、8 项独立辅助调用、原始轨迹回放和新版本预测。原预测继续封存。失败保留在辅助回执，其他设备与核的独立调用仍可登记。35 项便携测试通过，测试回执在 `D:/workspace/ParallelBayes/pfu/output/qualification-anchor-dispatch-tests-01`。控制器登记在 `D:/workspace/ParallelBayes/pfu/output/qualification-auxiliary-4096-launch-01.json`。记录时控制器仍在等待，未取得 4,096 步实测。
 
 后续低成本 1,024 步执行可使用 `--step-four-calibration CAMPAIGN RELEASE OWNED_COMMAND`。该选项已从首块归档解除目录绑定后实测通过，核验原生终态、解释器、Rscript、日志与四份实测校准。原测量源码为 `f65ac3f07b37f5b95b0b18e76d0890809841a4de`，放行回执 SHA-256 为 `98ea4fbad414a4e9ab44c060644a033ee73471b85109157cc3d0c8ffc90b2f78`，新增采样为 0。回执在 `D:/workspace/ParallelBayes/pfu/output/qualification-step-four-reuse-01`。
+
+最长链的 48 项高斯资格任务已从原计划制备并逐批只读复验 6 份四链输入。批次 26、27、29、30 的 32 个文件合计 649,114,574 字节，位于 `output/gaussian-longest-inputs-01`。四批封存 SHA-256、实际字节和八条命令保存在 `output/gaussian-longest-input-evidence-01`，制备源码同为 `6e0cb2b31548d22130f10d883075d9d0962431d2`。原计划的三个快动力学最长链输入已单独封存在 ODE 目录。最长链合计 72 项，仍需匹配实测预测和执行门槛，当前未启动。
