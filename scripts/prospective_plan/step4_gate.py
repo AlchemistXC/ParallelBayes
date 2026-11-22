@@ -44,6 +44,12 @@ def nuts(path, model):
                 or intent['input_sha256'] != old['input_sha256']
                 or any(intent[key] != old[key] for key in old)):
             raise ValueError('Interrupted NUTS input or recovery evidence differs')
+        for chain in range(4):
+            first = prior/f'chain-{chain}'
+            second = path.parent/f'chain-{chain}'
+            for name in ('rng.json','rng.npz'):
+                if (first/name).is_file() and file_hash(first/name) != file_hash(second/name):
+                    raise ValueError(f'Retry initial RNG bytes differ for chain {chain}')
     known_model = record.get('model',intent.get('model'))
     if known_model is None and record.get('scope')=='synthetic logistic proxy only':
         known_model = 'logistic'
