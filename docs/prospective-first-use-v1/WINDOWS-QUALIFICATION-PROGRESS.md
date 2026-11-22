@@ -19,3 +19,21 @@
 2026-11-23 03:16 JST 第 2 批 38 完成、0 失败、1 运行、25 未开始。全量为 70 完成、0 失败、1 运行、809 未开始。正式留出调用为 0。快照 `output/qualification-progress-native-06/status.json` 记录原生 Job 与当时任务状态。资格科学签发与容量回执仍按原研究门槛核查。
 
 03:23 JST 读取活跃 Job 时恰逢 worker 已写终态、父进程继续登记下一任务。对账采样现在在 Job 与目录观察前后比对原账本字节，若同时追加则重新观察，连续变化保留稳定性标记。全部原账本和任务资产逐字节保持原样。相关回归 5 通过，XML SHA-256 `cb149e529e7188f887d39faec6d8a97d3f5ecdac7c2efe3e254d7aad762d765a`。
+
+03:40 JST 第 3 批开发校准的 CPU 组合各完成 60 个完整调用及 9 个探测。原生 Job 随后运行 CUDA RWM，观测时已有 15 个完整调用及 2 个探测完成。保留的 W32 终态与实际结果哈希一致，包含 `cuda:0`、float64、1,536 步独立路径核验及接受事件零失配。回执 `output/gaussian-corner-03-cuda-start-observation-01.json`，SHA-256 `0a49213fac4fdc4027c96c767d2e2e8a74f9323f0ce4d0fd4fc257748f5ba3a1`。开发校准单计，同一观测的资格账本为 96 完成、784 未开始。
+
+## 搬移后重建 R 诊断
+
+对一批已经关闭的资格结果，先用 `replay_early_gaussian.py` 做独立路径与接受事件回放。随后用接收机实际的 Rscript 和 posterior 库重算保留样本诊断。以下示例为第 2 批，两个分析输出路径均须新建。
+
+```sh
+python -B scripts/prospective_plan/replay_early_gaussian.py \
+  /reception/output/gaussian-corner-02-results-01 /analysis/batch-02-paths.json
+python -B scripts/prospective_plan/replay_qualification_diagnostics.py --batch 2 \
+  --evidence /reception/output/gaussian-corner-02-results-01 \
+  --output /analysis/batch-02-r --rscript /path/to/Rscript --r-library /path/to/R-library
+```
+
+诊断入口核对原账本、二进制大小与 SHA-256、保留轨迹坐标和 iteration × chain × variable 次序。只在输出目录下暂存一个任务的传输文件和 R 往返二进制，保存重建的诊断、命令与日志。均值、标准差、Rhat、bulk/tail ESS 和 MCSE 的容差为 `1e-9 + 1e-8 * abs(original)`，未定义值以 `null` 对比。原采样失败、缺少账本终态、R 执行失败、诊断偏差和证据缺口各有状态。此入口调用现有 `posterior_diagnostics.R`，采样器调用数为 0。
+
+真实首两批各一项存档传输核验保存在 `output/qualification-r-diagnostics-tests-01`，传输回执 SHA-256 `6ef87507bfd614a081d00c6354e874ac026df0c8c2eeee3cc5e6fa984521273c`。当前便携回归为 5 通过、0 失败、0 跳过，`output/qualification-r-diagnostics-tests-02/tests.xml` 的 SHA-256 `b390754a55ad5cd1333aae44d2d4db936028b20b66c99c7120989e352f792503`。接收端重算仍需实际执行。
