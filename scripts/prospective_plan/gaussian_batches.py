@@ -11,7 +11,8 @@ import time
 from audit_qualification import audit as audit_ledger, file_hash
 from first_use_calibration import calibrate
 from first_use_policy import DISCARD, WINDOWS
-from gaussian_evidence import GAUSSIAN_CALIBRATION_MODELS, REPRESENTATIVE_GAUSSIAN, audit, json_read
+from gaussian_evidence import (GAUSSIAN_CALIBRATION_BUDGETS, GAUSSIAN_CALIBRATION_MODELS,
+                               REPRESENTATIVE_GAUSSIAN, audit, json_read)
 from gaussian_input_arrays import write as write_gaussian_input
 from qualification_inventory import COMBINATIONS, tasks
 from step4_gate import verify as verify_step4
@@ -29,14 +30,16 @@ WORKER = ROOT/'scripts/prospective_torch/gaussian_first_use.py'
 SCOPES = dict(fit=5001, calibration=5002, rehearsal=5003, first_block=5004)
 
 
-def prepare(path, scope, index, model=MODEL):
+def prepare(path, scope, index, model=MODEL, retained=RETAINED):
     dimension, rows = GAUSSIAN_CALIBRATION_MODELS[model]
-    if model != MODEL and scope not in ('fit','calibration'):
+    if retained not in GAUSSIAN_CALIBRATION_BUDGETS[model]:
+        raise ValueError('This Gaussian cost and retained budget are outside the development frame')
+    if (model,retained) != (MODEL,RETAINED) and scope not in ('fit','calibration'):
         raise ValueError('Additional costs use independent development inputs')
     if path.exists():
         record = json_read(path/'manifest.json')
         if (record['scope'],record['index'],record['model'],record['retained']) != (
-                'gaussian_'+scope,index,model,RETAINED):
+                'gaussian_'+scope,index,model,retained):
             raise ValueError('Different input identity on resume')
         for name, digest in record['files'].items():
             if file_hash(path/name)!=digest:
@@ -45,12 +48,17 @@ def prepare(path, scope, index, model=MODEL):
     address = [20261122, 648071, SCOPES[scope], index]
     if model != MODEL:
         address = [20261122, 648071, SCOPES[scope], dimension, rows, index]
-    files = write_gaussian_input(path,dimension,rows,RETAINED,address)
-    save(path/'manifest.json',dict(scope='gaussian_'+scope,index=index, model=model,
-         retained=RETAINED, discard=DISCARD, fixed_steps={'rwm':.01,'mala':.001},
+    if retained != RETAINED:
+        address = [20261122,648071,SCOPES[scope],dimension,rows,retained,index]
+    files = write_gaussian_input(path,dimension,rows,retained,address)
+    manifest = dict(scope='gaussian_'+scope,index=index, model=model,
+         retained=retained, discard=DISCARD, fixed_steps={'rwm':.01,'mala':.001},
          geometry='identity preconditioner in log-density coordinates',
          decisions_sha256=file_hash(DESIGN),
-         files=files))
+         files=files)
+    if retained != RETAINED:
+        manifest['seed_address'] = address
+    save(path/'manifest.json',manifest)
 
 
 def execute(source, output, device, kernel, arm, rscript, *, fitted=None, calibration=None,
@@ -102,13 +110,13 @@ def execute(source, output, device, kernel, arm, rscript, *, fitted=None, calibr
     return status
 
 
-def fit(root, rscript, device, kernel, n_fit, model=MODEL):
+def fit(root, rscript, device, kernel, n_fit, model=MODEL, retained=RETAINED):
     cell = root/f'{device}-{kernel}'
     destination = cell/'fit.json'
     sec, common, delivery, overhead = [],[],[],[]
     for index in range(1,n_fit+1):
         source = root/'inputs'/f'fit-{index}'
-        prepare(source,'fit',index,model)
+        prepare(source,'fit',index,model,retained)
         arms = {}
         for arm in ('sequential','w32'):
             path = cell/f'fit-{index}-{arm}'
@@ -121,31 +129,31 @@ def fit(root, rscript, device, kernel, n_fit, model=MODEL):
         par, comparison = arms['w32']
         seq_setup = seq-baseline['timing']['sample']-baseline['save_and_diagnostics_seconds']
         par_setup = par-comparison['timing']['sample']-comparison['save_and_diagnostics_seconds']
-        sec.append(baseline['timing']['sample']/(DISCARD+RETAINED))
+        sec.append(baseline['timing']['sample']/(DISCARD+retained))
         common.append(max(0.,seq_setup))
         delivery.append(baseline['save_and_diagnostics_seconds'])
         overhead.append(max(0.,par_setup-seq_setup))
     if not destination.exists():
-        fitted = dict(retained=RETAINED,device=device,kernel=kernel,n_fit=n_fit,
+        fitted = dict(retained=retained,device=device,kernel=kernel,n_fit=n_fit,
               input_tape_sha256s=[file_hash(root/'inputs'/f'fit-{index}'/'tape.npz') for index in range(1,n_fit+1)],
-              scope='measured fixed delivery at 1024 only; intercept and per-draw slope are not jointly estimated',
+              scope=f'measured fixed delivery at {retained} only; intercept and per-draw slope are not jointly estimated',
               cost=dict(shared_seconds=statistics.median(common),sequential_setup_seconds=0.,
                         sequential_step_seconds=statistics.median(sec),delivery_fixed_seconds=statistics.median(delivery),
                         delivery_per_step_seconds=0.,parallel_setup_seconds=statistics.median(overhead)))
-        if model != MODEL:
+        if (model,retained) != (MODEL,RETAINED):
             fitted['model'] = model
         save(destination,fitted)
     return destination
 
 
-def acquire_cell(root, rscript, device, kernel, model):
+def acquire_cell(root, rscript, device, kernel, model, retained):
     dimension, rows = GAUSSIAN_CALIBRATION_MODELS[model]
-    fitted = fit(root,rscript,device,kernel,3,model)
+    fitted = fit(root,rscript,device,kernel,3,model,retained)
     cell = fitted.parent
     records = []
     for index in range(1,10):
         source = root/'inputs'/f'calibration-{index}'
-        prepare(source,'calibration',index,model)
+        prepare(source,'calibration',index,model,retained)
         prefix = f'calibration-{index}'
         pre = cell/f'{prefix}-00-prediction'
         result = execute(source,pre,device,kernel,'probe_only',rscript,fitted=fitted)
@@ -167,22 +175,22 @@ def acquire_cell(root, rscript, device, kernel, model):
         save(cell/'records.json',records)
     receipt = calibrate(records,fit_input_sha256s=json_read(fitted)['input_tape_sha256s'],
                         model_sha256=file_hash(fitted))
-    receipt.update(device=device,kernel=kernel,retained=RETAINED,model=model,real_windows_calls=True,
+    receipt.update(device=device,kernel=kernel,retained=retained,model=model,real_windows_calls=True,
                    decision_process='probe-only predictions committed before the paired cold execution')
     if not (cell/'calibration.json').exists():
         save(cell/'calibration.json',receipt)
 
 
-def acquire(root, rscript, cell_filter=None, model=MODEL):
+def acquire(root, rscript, cell_filter=None, model=MODEL, retained=RETAINED):
     failures = {}
     for device, kernel in COMBINATIONS:
         name = f'{device}-{kernel}'
         if cell_filter and cell_filter != name:
             continue
         try:
-            acquire_cell(root, rscript, device, kernel, model)
+            acquire_cell(root, rscript, device, kernel, model, retained)
         except RuntimeError as error:
-            if model == MODEL:
+            if (model,retained) == (MODEL,RETAINED):
                 raise
             failures[name] = str(error)
     if failures:
@@ -200,6 +208,8 @@ def acquire(root, rscript, cell_filter=None, model=MODEL):
                        files=files, release_for_heldout=False)
         if model != MODEL:
             summary.update(scope='development measured, specified cost cell only', model=model)
+        if retained != RETAINED:
+            summary.update(scope='development measured, specified cost and budget only', model=model,retained=retained)
         save(root/'calibration-summary.json',summary)
 
 
@@ -294,6 +304,7 @@ def main():
     p.add_argument('--rscript',type=Path,required=True)
     p.add_argument('--only-cell',choices=tuple(f'{d}-{k}' for d,k in COMBINATIONS))
     p.add_argument('--model',choices=tuple(GAUSSIAN_CALIBRATION_MODELS),default=MODEL)
+    p.add_argument('--retained',type=int,choices=(256,1024,4096),default=RETAINED)
     p.add_argument('--calibration-root',type=Path)
     p.add_argument('--release-evidence',type=Path)
     p.add_argument('--rehearsal',type=Path)
@@ -302,10 +313,14 @@ def main():
         raise RuntimeError('Timing/dispatch requires the native Windows owned-command wrapper')
     record = dict(mode=args.mode,decisions_sha256=file_hash(DESIGN),driver_sha256=file_hash(Path(__file__)),
                   worker_sha256=file_hash(WORKER),only_cell=args.only_cell)
-    if args.model != MODEL:
+    if args.retained not in GAUSSIAN_CALIBRATION_BUDGETS[args.model]:
+        raise ValueError('The requested Gaussian cost and budget are outside the development frame')
+    if (args.model,args.retained) != (MODEL,RETAINED):
         if args.mode != 'calibrate':
             raise ValueError('The additional model is only enabled for development calibration here')
         record['model'] = args.model
+        if args.retained != RETAINED:
+            record['retained'] = args.retained
     if args.mode!='calibrate':
         if args.only_cell or not args.calibration_root or not args.release_evidence:
             raise ValueError('Batch release needs audited step-4 evidence and real calibration')
@@ -329,7 +344,7 @@ def main():
         args.output.mkdir()
         save(args.output/'intent.json',record)
     if args.mode=='calibrate':
-        acquire(args.output,args.rscript,args.only_cell,args.model)
+        acquire(args.output,args.rscript,args.only_cell,args.model,args.retained)
     else:
         registered_attempts(args.output,args.calibration_root,args.rscript,args.mode)
 

@@ -31,9 +31,10 @@ def verify_owned_entry(owner):
         raise ValueError("This process is outside the specified live Windows Job")
 
 
-def calibration_binding(run, rscript, model=MODEL):
+def calibration_binding(run, rscript, model=MODEL, retained=1024):
     launch = json_read(run / "intent.json")
-    if launch["model"] != model or launch["qualification_calls"] or launch["formal_held_out_calls"]:
+    if ((launch["model"],launch.get("retained",1024)) != (model,retained)
+            or launch["qualification_calls"] or launch["formal_held_out_calls"]):
         raise ValueError("Calibration campaign has the wrong cost or scope")
     if (Path(sys.executable).resolve() != Path(launch["python"]).resolve()
             or rscript.resolve() != Path(launch["rscript"]).resolve()
@@ -51,11 +52,14 @@ def calibration_binding(run, rscript, model=MODEL):
                        else "audit_real_calibration.py")
         if not any(arg.endswith("/" + entry_point) for arg in started["command"]):
             raise ValueError(f"Measured calibration has a different executed command: {phase}")
+        command = started["command"]
+        if retained != 1024 and ("--retained" not in command or command[command.index("--retained")+1]!=str(retained)):
+            raise ValueError(f"The executed calibration has another budget: {phase}")
         if phase == "independent-replay" and "--replay" not in started["command"]:
             raise ValueError("Calibration is missing the independent full-path replay")
         outcome[phase] = file_hash(entry / "finished.json")
     archived = run / "audit.json"
-    reconstructed = inspect(run / "campaign", model=model)
+    reconstructed = inspect(run / "campaign", model=model, retained=retained)
     if json_read(archived) != dict(reconstructed, full_path_replay=True):
         raise ValueError("Measured calibration or its independent replay differs")
     return dict(source_commit=launch["source_commit"], completions=outcome, audit_sha256=file_hash(archived),

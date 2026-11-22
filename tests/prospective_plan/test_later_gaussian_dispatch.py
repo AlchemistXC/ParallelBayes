@@ -17,7 +17,7 @@ from gaussian_qualification_plan import describe
 from prepare_gaussian_qualification import input_identity, input_label
 from qualification_batches import batches
 from qualification_inventory import tasks
-from run_gaussian_qualification import previous_binding
+from run_gaussian_qualification import bind_short_forecasts, policy_path, previous_binding
 
 
 def test_later_worker_checks_batch_even_with_valid_task_id():
@@ -29,6 +29,20 @@ def test_later_worker_checks_batch_even_with_valid_task_id():
     check_qualification_task(opts,input_identity(3,group))
     with pytest.raises(ValueError,match="prespecified Gaussian block"):
         check_qualification_task(opts,input_identity(4,group))
+
+
+def test_intermediate_tasks_need_cost_and_budget_binding():
+    frame = describe(8)["batches"][0]
+    group = frame["inputs"][0]
+    first = next(row for row in tasks() if row["task_id"] in group["task_ids"] and row["arm"]=="first_use")
+    opts = SimpleNamespace(qualification_task=first["task_id"], preprobe_window=False,
+                           device=first["device"],kernel=first["kernel"],arm=first["arm"])
+    check_qualification_task(opts,input_identity(8,group))
+    model = group["model"]
+    assert policy_path(f"{model}:256=D:/case") == ((model,256),Path("D:/case"))
+    assert bind_short_forecasts([],frame["inputs"]) == {}
+    with pytest.raises(ValueError,match="frozen 256-step forecast"):
+        bind_short_forecasts([],describe(11)["batches"][0]["inputs"])
 
 
 def test_mixed_block_uses_target_specific_input_and_policy_and_orders_first_use(tmp_path, monkeypatch):

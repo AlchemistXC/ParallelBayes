@@ -1,5 +1,6 @@
 """Exercise forecast identity and explicit cost boundaries without running a sampler."""
 
+import json
 from pathlib import Path
 import sys
 
@@ -9,7 +10,9 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/prospective_plan"))
 from first_use_policy import DISCARD
+from prepare_gaussian_budget_anchor import assignments, prepare, verify
 from qualification_budget_forecast import evaluate, forecasts, positive_affine
+from qualification_inventory import tasks
 
 
 def measured(n):
@@ -57,3 +60,19 @@ def test_intermediate_target_and_nonnegative_fit():
     intermediate = forecasts([measured(256)],target=4096)
     assert (intermediate["revision"],intermediate["target_retained"]) == ("256_anchor",4096)
     assert positive_affine([(1024,2.),(4096,1.)],16384) == pytest.approx(1.5)
+
+
+def test_auxiliary_anchor_has_distinct_addresses_and_stays_out_of_qualification_grid(tmp_path):
+    model = "gaussian_d8_m256"
+    original = tmp_path/"forecast.json"
+    observations = [dict(measured(1024),device=row["device"],kernel=row["kernel"],arm=row["arm"])
+                    for row in assignments(model)]
+    original.write_text(json.dumps(forecasts(observations)),encoding="utf-8")
+    target = tmp_path/"new-anchor"
+    prepare(original,model,target)
+    status = verify(original,model,target)
+    assert (status["retained"],status["auxiliary_workflows"],status["qualification_grid_calls"]) == (4096,8,0)
+    auxiliary = {row["task_id"] for row in assignments(model)}
+    assert len(auxiliary)==8 and auxiliary.isdisjoint(row["task_id"] for row in tasks())
+    with pytest.raises(ValueError,match="same planned cost"):
+        verify(original,"gaussian_d128_m65536",target)

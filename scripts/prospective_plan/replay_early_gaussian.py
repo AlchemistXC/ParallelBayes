@@ -74,7 +74,8 @@ def replay(root):
             raise ValueError('The Gaussian execution does not bind its verified input seal')
         frame = {row['task_id']:row for row in tasks() if row['task_id'] in intent['prespecified_batch']['task_ids']}
         counts = audit_ledger(ledger,root)
-        if counts['total_attempts']!=len(frame) or counts['stages']['gaussian_corners']['first_completed']!=len(frame):
+        stage = intent['prespecified_batch']['stage']
+        if counts['total_attempts']!=len(frame) or counts['stages'][stage]['first_completed']!=len(frame):
             raise ValueError('Gaussian block is missing prespecified completed tasks')
     else:
         raise ValueError('A closed early Gaussian batch is required')
@@ -89,6 +90,8 @@ def replay(root):
         if scope=='gaussian_qualification':
             label = input_label(dict(row,retained=row['steps']))
             policies = root/'calibration'/row['model']
+            if f"{row['model']}:{row['steps']}" in intent['calibration']:
+                policies /= str(row['steps'])
         else:
             prefix = 'replicate' if scope=='corner_two' else scope
             label = f"{prefix}-{row['replicate']}"

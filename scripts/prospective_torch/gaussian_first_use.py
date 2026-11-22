@@ -17,7 +17,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT/'scripts/prospective_plan'))
 from first_use_calibration import bounds
 from first_use_policy import DISCARD, THRESHOLD, WINDOWS, decide
-from gaussian_evidence import GAUSSIAN_CALIBRATION_MODELS, REPRESENTATIVE_GAUSSIAN, json_read, oracle, source_array
+from gaussian_evidence import (GAUSSIAN_CALIBRATION_BUDGETS, GAUSSIAN_CALIBRATION_MODELS,
+                               REPRESENTATIVE_GAUSSIAN, json_read, oracle, source_array)
 from gaussian_qualification_plan import grouped_plan
 from qualification_inventory import tasks
 
@@ -109,7 +110,7 @@ def selection(folder, manifest, output, model, initial, device, kernel, scale, f
     return dict(selection=result, inputs=request, probes=rows, predictions=predictions,
                 calibration_available=calibration is not None, calibration_probe_forced=force,
                 descriptive_optimistic_speedup=optim,
-                scope='Measured Gaussian cost cell; one 1024-step budget', model=manifest['model'])
+                scope=f'Measured Gaussian cost cell; one {retained}-step budget', model=manifest['model'])
 
 
 def fitted_inputs(args, manifest):
@@ -137,9 +138,9 @@ def check_qualification_task(args, manifest):
     if args.preprobe_window or args.arm=='probe_only' or args.qualification_task not in manifest['task_ids']:
         raise ValueError('Qualification task differs from the sealed input assignment')
     task = next((row for row in tasks() if row['task_id']==args.qualification_task),None)
-    if task is None or (
-            task['stage'],task['model'],task['steps'],task['replicate'],task['device'],task['kernel'],task['arm']
-            ) != ('gaussian_corners',manifest['model'],manifest['retained'],
+    if task is None or task['stage'] not in ('gaussian_corners','gaussian_intermediate') or (
+            task['model'],task['steps'],task['replicate'],task['device'],task['kernel'],task['arm']
+            ) != (manifest['model'],manifest['retained'],
                   manifest['replicate'],args.device,args.kernel,args.arm):
         raise ValueError('Qualification task differs from the prespecified conditions')
     if scope=='gaussian_qualification_corner_two':
@@ -148,7 +149,7 @@ def check_qualification_task(args, manifest):
             raise ValueError('Second corner task uses the wrong cost or budget')
         return
     block = next((batch for batch in grouped_plan() if batch['batch']==manifest['batch']),None)
-    if (block is None or block['batch']<3 or block['stage']!='gaussian_corners'
+    if (block is None or block['batch']<3 or block['stage']!=task['stage']
             or not any(group['task_ids']==manifest['task_ids'] for group in block['inputs'])):
         raise ValueError('Qualification assignment differs from the prespecified Gaussian block')
 
@@ -169,13 +170,13 @@ def main():
     manifest = json_read(args.inputs/'manifest.json')
     model_id = manifest['model']
     scopes = ('gaussian_fit','gaussian_calibration')
-    if model_id == REPRESENTATIVE_GAUSSIAN:
+    if model_id == REPRESENTATIVE_GAUSSIAN and manifest['retained']==1024:
         scopes += ('gaussian_rehearsal','gaussian_first_block')
     if args.qualification_task:
         check_qualification_task(args, manifest)
         scopes += ('gaussian_qualification_corner_two','gaussian_qualification')
-    if (manifest['scope'] not in scopes or model_id not in GAUSSIAN_CALIBRATION_MODELS
-            or manifest['retained'] != 1024 or manifest['discard'] != DISCARD
+    if (manifest['scope'] not in scopes or manifest['retained'] not in GAUSSIAN_CALIBRATION_BUDGETS.get(model_id,())
+            or manifest['discard'] != DISCARD
             or manifest['fixed_steps'] != {'rwm':.01,'mala':.001}):
         raise ValueError('The input scope, Gaussian cost or fixed kernel controls are not authorized here')
     needs_fit = args.arm in ('first_use','probe_only') or args.preprobe_window

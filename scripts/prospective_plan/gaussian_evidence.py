@@ -15,8 +15,15 @@ from gaussian_qualification_plan import SHAPES
 
 
 REPRESENTATIVE_GAUSSIAN = 'gaussian_d8_m256'
-GAUSSIAN_CALIBRATION_MODELS = {name: SHAPES[name] for name in (
-    REPRESENTATIVE_GAUSSIAN, 'gaussian_d8_m65536', 'gaussian_d128_m256')}
+GAUSSIAN_CALIBRATION_MODELS = SHAPES
+GAUSSIAN_CALIBRATION_BUDGETS = {
+    'gaussian_d8_m256': (1024,4096),
+    'gaussian_d8_m2048': (256,4096),
+    'gaussian_d8_m65536': (1024,),
+    'gaussian_d128_m256': (1024,),
+    'gaussian_d128_m16384': (256,4096),
+    'gaussian_d128_m65536': (1024,4096),
+}
 
 
 def json_read(path):
