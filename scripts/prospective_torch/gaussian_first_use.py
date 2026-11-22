@@ -1,0 +1,206 @@
+"""Cold Gaussian development/qualification worker with pre-trajectory decisions."""
+import argparse
+import json
+import math
+from pathlib import Path
+import sys
+import time
+
+import numpy as np
+import torch
+
+from gaussian_cost import DenseGaussian
+from nuts_long import r_diagnostics, save, save_arrays, sha
+from parallelbayes.torch_backend.sampling import sample, sync
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT/'scripts/prospective_plan'))
+from first_use_calibration import bounds
+from first_use_policy import DISCARD, THRESHOLD, WINDOWS, decide
+from gaussian_evidence import json_read, oracle, source_array
+
+
+def clean(value):
+    if isinstance(value, float) and not math.isfinite(value):
+        return str(value)
+    if isinstance(value, dict):
+        return {key:clean(item) for key,item in value.items()}
+    if isinstance(value, list):
+        return [clean(item) for item in value]
+    return value
+
+
+def config(device, kernel, q0, draws, scale, window, max_iter=None):
+    executor = 'sequential' if window is None else {'rwm':'online_picard','mala':'quasi_deer'}[kernel]
+    return dict(device=device, kernel=kernel, initial=q0, chains=4, draws=draws, step_size=scale,
+                executor=executor, window=window or 4, audit=False, on_failure='error',
+                max_iter=max_iter or (draws if kernel == 'rwm' else 2048))
+
+
+def run_probe(folder, manifest, output, model, initial, device, kernel, scale, micro):
+    tape = source_array(folder, manifest, 'probe.npz')
+    rows = {}
+    for window in (None,8,32):
+        result = sample(model, config(device,kernel,initial,64,scale,window), tape)
+        tag = 'sequential' if window is None else str(window)
+        diag = result['diagnostics']
+        save_arrays(output/f'probe-{tag}.npz', accept=result['accept'],
+                    path=result['unconstrained'] if result['status']=='completed' else result['failed_trajectory'])
+        rows[tag] = dict(status=result['status'], sample_seconds=result['timing']['sample'],
+                         total_seconds=result['timing']['total'], diagnostics=diag)
+    if not micro:
+        return rows
+    for window in WINDOWS:
+        # A single solver round at the fixed initial state measures its real forward/JVP/scan work.
+        micro_tape = {name:value[:,:window] for name,value in tape.items()}
+        result = sample(model, config(device,kernel,initial,window,scale,window,1), micro_tape)
+        rows[f'micro{window}'] = dict(status=result['status'], sample_seconds=result['timing']['sample'],
+             total_seconds=result['timing']['total'], diagnostics=result['diagnostics'])
+    return rows
+
+
+def selection(folder, manifest, output, model, initial, device, kernel, scale, fitted, calibration, *, force=False):
+    retained = manifest['retained']
+    if retained != fitted['retained']:
+        raise ValueError('This calibration is scoped to one measured retained budget')
+    cost = fitted['cost']
+    seq_scale = cost['sequential_step_seconds']
+    common = {key:cost[key] for key in ('shared_seconds','sequential_setup_seconds',
+                         'delivery_fixed_seconds','delivery_per_step_seconds')}
+    optim = 1 + (common['sequential_setup_seconds'] + (retained+DISCARD)*seq_scale) / max(
+            common['shared_seconds'] + common['delivery_fixed_seconds'] + retained * common['delivery_per_step_seconds'],
+            1e-12)
+    before = time.perf_counter()
+    rows, raw = {}, {}
+    if force or optim > THRESHOLD:
+        rows = run_probe(folder,manifest,output,model,initial,device,kernel,scale,micro=True)
+        if rows['sequential']['status'] != 'completed':
+            raise RuntimeError('Sequential short probe did not deliver')
+        seq_scale = rows['sequential']['sample_seconds']/64
+        anchors = []
+        for window in (8,32):
+            record = rows[str(window)]
+            anchors.append(record['diagnostics']['confirmed']/(4*record['diagnostics']['iterations'])
+                           if record['status']=='completed' else math.nan)
+        if all(math.isfinite(x) and x>0 for x in anchors):
+            for window in WINDOWS:
+                ratio = (math.log2(window)-3)/2
+                progress = min(window, max(.001, math.exp((1-ratio)*math.log(anchors[0])+ratio*math.log(anchors[1]))))
+                estimate = rows[f'micro{window}']
+                if estimate['diagnostics']['iterations']==1 and estimate['diagnostics']['status']!=2:
+                    raw[window] = dict(setup_seconds=cost['parallel_setup_seconds'],progress_per_round=progress,
+                                       round_seconds=estimate['sample_seconds'],simultaneous_lower=0.)
+    probe_seconds = time.perf_counter()-before if rows else 0.
+    request = dict(retained=retained, sequential_step_seconds=seq_scale, **common,
+                   probe_seconds=probe_seconds, candidates=raw, optimistic_upper=None if force else optim)
+    preliminary = decide(**request)
+    predictions = {row['window']:row['predicted_speedup'] for row in preliminary['windows']
+                   if 'predicted_speedup' in row}
+    if calibration is not None:
+        if calibration['model_sha256'] != fitted['sha256']:
+            raise ValueError('Calibration and fitted model identity differ')
+        if set(predictions) == set(WINDOWS):
+            lower = bounds(predictions, calibration, input_sha256=manifest['files']['tape.npz'])
+            for window, value in lower.items():
+                raw[window]['simultaneous_lower'] = value
+    result = decide(**request)
+    return dict(selection=result, inputs=request, probes=rows, predictions=predictions,
+                calibration_available=calibration is not None, calibration_probe_forced=force,
+                descriptive_optimistic_speedup=optim,
+                scope='Measured Gaussian representative cell; one 1024-step budget')
+
+
+def main():
+    entered = time.perf_counter()
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('inputs', type=Path); p.add_argument('output', type=Path)
+    p.add_argument('--device', choices=('cpu','cuda'), required=True)
+    p.add_argument('--kernel', choices=('rwm','mala'), required=True)
+    p.add_argument('--arm', choices=('sequential','w4','w8','w16','w32','w64','first_use','short_race','probe_only'), required=True)
+    p.add_argument('--rscript', type=Path, required=True)
+    p.add_argument('--fitted', type=Path)
+    p.add_argument('--calibration', type=Path)
+    p.add_argument('--preprobe-window', action='store_true')
+    args = p.parse_args()
+    manifest = json_read(args.inputs/'manifest.json')
+    if (manifest['scope'] not in ('gaussian_fit','gaussian_calibration','gaussian_rehearsal','gaussian_first_block')
+            or manifest['model'] != 'gaussian_d8_m256' or manifest['retained'] != 1024):
+        raise ValueError('Only the authorized synthetic Gaussian representative cell is executable')
+    if args.device == 'cuda' and (not torch.cuda.is_available() or 'RTX 5080' not in torch.cuda.get_device_name(0)):
+        raise RuntimeError('Missing native RTX 5080')
+    torch.set_num_threads(1)
+    args.output.mkdir()
+    arrays = source_array(args.inputs,manifest,'target.npz')
+    initial = arrays['initial']
+    dense = DenseGaussian(arrays['design'],arrays['response'],args.device)
+    model = oracle(arrays)
+    model.log_density, model.backend, model.device = dense.log_density,'torch',dense.device
+    model.constrain_device = lambda q:q
+    model.spec = dict(kind='prospective_dense_gaussian',coordinate_id='native-gaussian-v1')
+    model.names = [f'q{i}' for i in range(8)]
+    sync(model.device)
+    setup_seconds = time.perf_counter()-entered
+    retained = manifest['retained']
+    scale = manifest['fixed_steps'][args.kernel]
+    decision = {}
+    window = int(args.arm[1:]) if args.arm.startswith('w') else None
+    if args.arm in ('first_use','probe_only') or args.preprobe_window:
+        if not args.fitted:
+            raise ValueError('A frozen fitted model is required')
+        if args.arm=='first_use' and not args.calibration:
+            raise ValueError('A frozen real calibration is required for first-use')
+        fitted = json_read(args.fitted)
+        fitted['sha256'] = sha(args.fitted)
+        if (fitted['device'], fitted['kernel']) != (args.device,args.kernel):
+            raise ValueError('Fitted model does not match workflow')
+        calibrated = json_read(args.calibration) if args.calibration else None
+        force = args.arm=='probe_only' or args.preprobe_window
+        if force and manifest['scope']!='gaussian_calibration':
+            raise ValueError('Forced counterfactual probes are available only in calibration')
+        decision = selection(args.inputs,manifest,args.output,model,initial,args.device,args.kernel,scale,
+                             fitted,calibrated,force=force)
+        decision['fit_sha256'] = fitted['sha256']
+        decision['calibration_sha256'] = sha(args.calibration) if args.calibration else None
+        if args.arm=='first_use':
+            choice = decision['selection']['choice']
+            window = choice if type(choice) is int else None
+    elif args.arm=='short_race':
+        rows = run_probe(args.inputs,manifest,args.output,model,initial,args.device,args.kernel,scale,micro=False)
+        eligible = [key for key,row in rows.items() if row['status']=='completed']
+        choice = min(eligible,key=lambda x:rows[x]['sample_seconds']) if eligible else 'sequential'
+        window = None if choice=='sequential' else int(choice)
+        decision = dict(rule='fastest valid synchronized 64-step sample among sequential/W8/W32',probes=rows,choice=choice)
+    # The controller does not launch a paired baseline until this file is committed.
+    decision.update(arm=args.arm, selected_window=window,input_manifest_sha256=sha(args.inputs/'manifest.json'))
+    save(args.output/'decision-before-tape.json',clean(decision))
+    if args.arm=='probe_only':
+        return
+    tape = source_array(args.inputs,manifest,'tape.npz')
+    settings = config(args.device,args.kernel,initial,DISCARD+retained,scale,window)
+    if args.arm in ('first_use','short_race') or args.preprobe_window:
+        settings['on_failure'] = 'sequential'
+    output = sample(model,settings,tape)
+    passed = output['status']=='completed'
+    path = output['unconstrained'] if passed else output['failed_trajectory']
+    save_arrays(args.output/'path.npz',path=path,accept=output['accept'])
+    if output['primary_failed_trajectory'] is not None:
+        save_arrays(args.output/'primary-failed.npz',path=output['primary_failed_trajectory'],accept=output['primary_accept'])
+    delivery = None
+    before = time.perf_counter()
+    if passed:
+        delivery = r_diagnostics(path[:,DISCARD:].transpose(1,0,2),model.names,args.output/'r-diagnostics',args.rscript)
+    sync(model.device)
+    result = dict(status=output['status'],stopping_reason=output['stopping_reason'],effective_window=window,
+                  fallback=output['fallback'],diagnostics=output['diagnostics'],primary=output['primary_diagnostics'],
+                  timing=output['timing'],memory=output['memory'],delivery=delivery,input_setup_seconds=setup_seconds,
+                  save_and_diagnostics_seconds=time.perf_counter()-before,
+                  path_sha256=sha(args.output/'path.npz'),tape_sha256=output['tape_sha256'],
+                  decision_sha256=sha(args.output/'decision-before-tape.json'),
+                  input_manifest_sha256=sha(args.inputs/'manifest.json'))
+    save(args.output/'result.json',clean(result))
+    if not passed:
+        raise SystemExit('Executor output quarantined')
+
+
+if __name__=='__main__':
+    main()
