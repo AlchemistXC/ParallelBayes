@@ -76,6 +76,8 @@ def members(mode):
             'gaussian-corner-02-execution-launch-01.json', 'gaussian-corner-02-preflight-launch-01.json',
             'gaussian-corner-02-preflight-launch-02.json', 'run-gaussian-corner-two-after-preflight.ps1',
             'check-gaussian-corner-two-after-calibration-02.ps1', 'gaussian-corner-02-preflight-02'))
+    if mode == 'qualification':
+        required.append('output/corner-two-qualification-closure-evidence-01')
     if any(not (ROOT/item).exists() for item in required):
         missing = [name for name in required if not (ROOT/name).exists()]
         raise ValueError(f'Missing closed return evidence: {missing}')
