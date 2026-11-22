@@ -27,3 +27,7 @@ CPU MALA 首份开发输入的顺序与 W32 均已完成。同一实际输入的
 前三份独立 CPU MALA 单输入回执已逐份绑定。18 个工作流全部通过完整路径核验，接受事件和拒绝自环零失配。顺序每份为 6,144 次前向调用；五个窗口在三份输入中为 36,912 至 51,968 次前向调用及 18,432 至 24,576 次 JVP。各窗口相对同输入顺序实现的 worker 墙钟比中位数为 7.28 至 9.20。每臂采样与 worker 余下墙钟、原回执及 tape SHA-256 已列入 `output/gaussian-batches-04-13-high-cpu-mala-three-input-cost-observation-01.json`，SHA-256 `eb67fef07980449f695c63d5da33302a48578737a2211a184245d2c77086b7d9`。这只是预定九份独立校准中的前三份，统计范围限于本机这一 CPU 条件，额外采样为零。
 
 07:33 JST 第四份 CPU MALA 独立校准的六个工作流均已通过。每链核验 1,536 步，接受事件及拒绝自环零失配，六臂均未回退。第四份实际 tape 与前三份校准以及三份拟合 tape 各自不同，预测在基线前封口。顺序 worker 墙钟 29.401 秒，窗口为 213.943 至 273.778 秒。回执 `output/gaussian-batches-04-13-high-cpu-mala-fourth-family-closed-01.json` SHA-256 为 `05672fbd6a22d25d336d7ef9e28604fc310a7155761aaf82b9beac6adc9226a1`。整个高成本校准累计完成 91 个完整调用及 14 个探测，未记录失败。原生 Job 有 5 个活动进程，正在执行第五份校准输入的 W4。
+
+07:55 JST 第五份 CPU MALA 独立校准的顺序和五个窗口均通过每链 1,536 步的核验，实际 tape 与前四份校准及三份拟合各自不同，接受事件和拒绝自环零失配，六臂均无回退。预测终态在顺序基线前落盘。顺序 worker 墙钟 28.661 秒，窗口为 210.339 至 269.757 秒。回执 `output/gaussian-batches-04-13-high-cpu-mala-fifth-family-closed-01.json` 的 SHA-256 为 `2f59a25016d6685e2b96fa14beb80b76bfa9cfd7b9065b7337670e612ba5eaa0`。原生 Job 已进入第六份输入，整个高成本校准累计完成 97 个完整调用及 15 个探测，未记录失败。
+
+同日上午按本机 PID、启动时间及完整命令行核对九个批次与回传控制器，均与原登记一致。观察回执 `output/qualification-controller-chain-observation-02.json` 的 SHA-256 为 `16d93a4d7ab4187d734efaab46d8ba81781813ed9b494a8b32f29f0e10531119`，包含相应子进程命令和前置控制器身份。这次核对未发起采样。
