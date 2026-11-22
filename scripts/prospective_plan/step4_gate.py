@@ -29,6 +29,21 @@ def safe(root,relative):
 def nuts(path, model):
     record = json_read(path)
     intent = json_read(path.parent/'intent.json')
+    if path.parent.name.endswith('-attempt-02'):
+        prior = path.parent.with_name(path.parent.name.removesuffix('-attempt-02'))
+        recovery = path.parent.parent/(path.parent.name+'-recovery.json')
+        old = json_read(prior/'intent.json')
+        witness = json_read(recovery)
+        retry = intent['retry']
+        if (retry['attempt'] != 2 or retry['prior_sibling'] != prior.name
+                or retry['prior_intent_sha256'] != file_hash(prior/'intent.json')
+                or retry['recovery_sha256'] != file_hash(recovery)
+                or witness['classification'] != 'infrastructure_interruption'
+                or witness['old_job_state'] != 'absent'
+                or file_hash(prior/'inputs.npz') != old['input_sha256']
+                or intent['input_sha256'] != old['input_sha256']
+                or any(intent[key] != old[key] for key in old)):
+            raise ValueError('Interrupted NUTS input or recovery evidence differs')
     known_model = record.get('model',intent.get('model'))
     if known_model is None and record.get('scope')=='synthetic logistic proxy only':
         known_model = 'logistic'

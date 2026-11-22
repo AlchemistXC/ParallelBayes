@@ -186,6 +186,8 @@ def main():
     parser.add_argument('--interface-smoke', action='store_true')
     parser.add_argument('--model', choices=('logistic','ode'), default='logistic')
     parser.add_argument('--ode-validation', type=Path)
+    parser.add_argument('--retry-from', type=Path,
+                        help='Replay a preserved interrupted long input from the beginning')
     args = parser.parse_args()
     if os.name != 'nt':
         raise RuntimeError('Run the four-chain execution inside a native Windows Job')
@@ -199,22 +201,55 @@ def main():
                 or proof['solver_sha256']!=sha(Path(__file__).with_name('ode_retry_cpu.py'))):
             raise ValueError('ODE qualification has the wrong outcome, device or solver identity')
         solver_gate = sha(args.ode_validation)
+    use = [20261122,448917,args.replicate,int(args.interface_smoke)]
+    if args.model=='ode':
+        use.append(5080)
+    seeds = np.random.SeedSequence(use).generate_state(4).tolist()
+    intent = dict(replicate=args.replicate,
+         seeds=seeds, warmup=warmup, retained=retained, target_accept=.8, max_tree_depth=8,
+         dense_mass=False, model=args.model, ode_validation_sha256=solver_gate,
+         scope='synthetic NUTS proxy', technical_smoke=args.interface_smoke)
+    replay = None
+    if args.retry_from:
+        original = args.retry_from.resolve(strict=True)
+        destination = args.output.resolve()
+        if (args.interface_smoke or destination.parent != original.parent
+                or destination.name != original.name+'-attempt-02'):
+            raise ValueError('Retry requires a new sibling attempt-02 for the original long call')
+        recovery_path = destination.parent/(destination.name+'-recovery.json')
+        recovery = json.loads(recovery_path.read_text(encoding='utf-8-sig'))
+        original_intent = original/'intent.json'
+        prior = json.loads(original_intent.read_text(encoding='utf-8'))
+        for key,value in intent.items():
+            if prior.get(key) != value:
+                raise ValueError(f'Interrupted attempt has different configuration: {key}')
+        if (recovery.get('old_job_state') != 'absent' or recovery.get('classification') != 'infrastructure_interruption'
+                or recovery.get('original_intent_sha256') != sha(original_intent)
+                or recovery.get('original_input_sha256') != prior['input_sha256']
+                or (original/'receipt.json').exists() or (original/'exits.json').exists()
+                or any(original.glob('chain-*/failed.log'))):
+            raise ValueError('No reconciled interruption eligible for replay')
+        replay = (original/'inputs.npz').read_bytes()
+        from hashlib import sha256
+        if sha256(replay).hexdigest() != prior['input_sha256']:
+            raise ValueError('Preserved original input checksum differs')
+        intent['retry'] = dict(attempt=2, prior_sibling=original.name,
+                               prior_intent_sha256=sha(original_intent),
+                               recovery_sha256=sha(recovery_path))
     args.output.mkdir()
     source = args.output/'inputs.npz'
-    if args.model=='ode':
+    if replay is not None:
+        with source.open('xb') as stream:
+            stream.write(replay)
+            stream.flush()
+            os.fsync(stream.fileno())
+    elif args.model=='ode':
         from validate_ode_retry import fixture
         center,observations,initial = fixture(args.replicate)
         save_arrays(source,center=center,observations=observations,initial=initial)
     else:
         save_arrays(source, **inputs(args.replicate))
-    use = [20261122,448917,args.replicate,int(args.interface_smoke)]
-    if args.model=='ode':
-        use.append(5080)
-    seeds = np.random.SeedSequence(use).generate_state(4).tolist()
-    save(args.output/'intent.json', dict(input_sha256=sha(source), replicate=args.replicate,
-         seeds=seeds, warmup=warmup, retained=retained, target_accept=.8, max_tree_depth=8,
-         dense_mass=False, model=args.model, ode_validation_sha256=solver_gate,
-         scope='synthetic NUTS proxy', technical_smoke=args.interface_smoke))
+    save(args.output/'intent.json',dict(input_sha256=sha(source),**intent))
     started = time.perf_counter()
     ctx = mp.get_context('spawn')
     workers = [ctx.Process(target=worker, args=(source,args.output/f'chain-{i}',i,seed,warmup,retained,args.model))
