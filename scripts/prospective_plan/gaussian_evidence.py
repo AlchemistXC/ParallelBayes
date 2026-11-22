@@ -11,13 +11,12 @@ from audit_qualification import file_hash
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT/'r-package/inst/python'))
 from parallelbayes.reference import Model, numpy_reference
+from gaussian_qualification_plan import SHAPES
 
 
 REPRESENTATIVE_GAUSSIAN = 'gaussian_d8_m256'
-GAUSSIAN_CALIBRATION_MODELS = {
-    REPRESENTATIVE_GAUSSIAN: (8, 256),
-    'gaussian_d8_m65536': (8, 65536),
-}
+GAUSSIAN_CALIBRATION_MODELS = {name: SHAPES[name] for name in (
+    REPRESENTATIVE_GAUSSIAN, 'gaussian_d8_m65536', 'gaussian_d128_m256')}
 
 
 def json_read(path):

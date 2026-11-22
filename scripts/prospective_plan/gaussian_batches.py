@@ -8,18 +8,17 @@ import subprocess
 import sys
 import time
 
-import numpy as np
-
 from audit_qualification import audit as audit_ledger, file_hash
 from first_use_calibration import calibrate
 from first_use_policy import DISCARD, WINDOWS
 from gaussian_evidence import GAUSSIAN_CALIBRATION_MODELS, REPRESENTATIVE_GAUSSIAN, audit, json_read
+from gaussian_input_arrays import write as write_gaussian_input
 from qualification_inventory import COMBINATIONS, tasks
 from step4_gate import verify as verify_step4
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT/'scripts/prospective_torch'))
-from nuts_long import save, save_arrays
+from nuts_long import save
 
 DESIGN = ROOT/'docs/prospective-first-use-v1/DECISIONS.md'
 MODEL = REPRESENTATIVE_GAUSSIAN
@@ -43,30 +42,15 @@ def prepare(path, scope, index, model=MODEL):
             if file_hash(path/name)!=digest:
                 raise ValueError('Original input checksum differs')
         return
-    path.mkdir(parents=True)
     address = [20261122, 648071, SCOPES[scope], index]
     if model != MODEL:
         address = [20261122, 648071, SCOPES[scope], dimension, rows, index]
-    root = np.random.SeedSequence(address)
-    initial_rng, probe_rng, main_rng = map(np.random.default_rng,root.spawn(3))
-    diagonal, linear = np.linspace(2.,10.,dimension), np.linspace(-1.,1.,dimension)
-    phase = np.pi*(np.arange(rows)+.5)/rows
-    basis = np.cos(phase[:,None]*np.arange(1,dimension+1)[None,:])*np.sqrt(2/rows)
-    design = basis*np.sqrt(diagonal)
-    response = np.einsum('ij,j->i',basis,linear/np.sqrt(diagonal))
-    response += np.cos(phase*(dimension+1))*np.sqrt(2/rows)
-    initial = initial_rng.normal(0,.08,(4,dimension))
-    save_arrays(path/'target.npz',design=design,response=response,initial=initial)
-    for name, rng, n in (('probe.npz',probe_rng,64),('tape.npz',main_rng,RETAINED+DISCARD)):
-        shape = (4,n,dimension)
-        save_arrays(path/name, noise=rng.standard_normal(shape),
-                    log_uniform=np.log(1-rng.random(shape[:2])),
-                    directions=np.where(rng.integers(0,2,size=shape)==1,1.,-1.))
+    files = write_gaussian_input(path,dimension,rows,RETAINED,address)
     save(path/'manifest.json',dict(scope='gaussian_'+scope,index=index, model=model,
          retained=RETAINED, discard=DISCARD, fixed_steps={'rwm':.01,'mala':.001},
          geometry='identity preconditioner in log-density coordinates',
          decisions_sha256=file_hash(DESIGN),
-         files={f.name:file_hash(f) for f in sorted(path.iterdir())}))
+         files=files))
 
 
 def execute(source, output, device, kernel, arm, rscript, *, fitted=None, calibration=None,
