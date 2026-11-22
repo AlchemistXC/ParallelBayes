@@ -37,16 +37,19 @@ def static(fast, root, *, fallback_only=False):
         return density_and_gradient(q,observations,center,.30)[1]
     origin = evaluate(center)[0]
     ref_origin = density_and_gradient(center,observations,center,.30)[0]
-    receipts = []
+    receipts,raw = [],[]
     for index,q in enumerate(points):
         start = time.perf_counter()
         value,gradient,states,attempts = evaluate(q)
         expected_state,_ = states_and_sensitivities(q)
         expected_value,expected_gradient = density_and_gradient(q,observations,center,.30)
         hv_max,ref_max = 0.,0.
+        hessian_vectors,reference_vectors = [],[]
         for v in directions:
             candidate = difference(q,v,lambda z:evaluate(z)[1],5e-5)
             expected = difference(q,v,refgrad,5e-5)
+            hessian_vectors.append(candidate)
+            reference_vectors.append(expected)
             tol = 1e-5+1e-4*np.abs(expected)
             hv_max = max(hv_max,float(np.max(np.abs((candidate-expected)/tol))))
             ref_max = max(ref_max,float(np.max(np.abs((difference(q,v,refgrad,1e-4)-expected)/tol))))
@@ -58,8 +61,13 @@ def static(fast, root, *, fallback_only=False):
         row['passed'] = bool(row['state_error']<=1e-6 and row['density_delta_error']<=1e-5
                              and row['gradient_normalized']<=1 and hv_max<=1 and ref_max<=.1)
         receipts.append(row)
+        raw.append((value,gradient,states,np.stack(hessian_vectors),
+                    expected_value,expected_gradient,expected_state,np.stack(reference_vectors)))
+    names = ('density','gradient','states','hessian_vectors',
+             'oracle_density','oracle_gradient','oracle_states','oracle_hessian_vectors')
+    save_arrays(root/'outputs.npz',**{key:np.stack(block) for key,block in zip(names,zip(*raw,strict=True),strict=True)})
     save(root/'static.json',dict(points=receipts,passed=all(row['passed'] for row in receipts),
-                                  input_sha256=sha(root/'inputs.npz')))
+                                  input_sha256=sha(root/'inputs.npz'),outputs_sha256=sha(root/'outputs.npz')))
     return receipts
 
 
