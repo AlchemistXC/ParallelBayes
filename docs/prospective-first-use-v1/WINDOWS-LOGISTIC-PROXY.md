@@ -7,3 +7,7 @@
 在三份封存输入的 12 个实际起点，用原生 Windows CPU PyTorch float64 对照独立 NumPy 密度、梯度及数值方向导数。最大误差依次为 `2.27e-13`、`5.68e-14`、`1.09e-7`，均通过预定静态门槛。37 项便携测试通过、0 失败、0 跳过，保留 18 条 PyTorch JIT 弃用警告。没有执行计时实验、完整 CPU/CUDA 路径或新增采样。
 
 新的代理 worker 复用现有 PyTorch 非中心化目标、独立 NumPy 参考、首次使用探测和 R/posterior 诊断接口。先持久化决定，再读取主随机数组。用原实际数组核对资格路径及接受事件。代理自身的实测校准、完整 CPU/CUDA 路径和 48 项任务仍待执行。真实候选 ZIP 及正式留出继续留在各自的输入身份。
+
+源码 `179d3578dabc2f03be72a2a143013b01bbcaf868` 接入原生开发校准和三个资格批次。校准专用域要求 130 维、128 组，拟合、窗口校准与资格随机数组独立。独立回放校验实际轨迹、接受事件、拒绝自转移、选择回执及 132 个 R 诊断变量的原始运输数组。39 项便携测试通过、0 失败、0 跳过，保留 PyTorch 警告。测试回执位于 `D:/workspace/ParallelBayes/pfu/output/logistic-proxy-dispatch-tests-01`。
+
+本机登记的开发校准控制器为 `D:/workspace/ParallelBayes/pfu/output/logistic-proxy-calibration-launch-01.json`。它等前序原生 Job 静止后使用相同主机锁串行跑 240 项完整开发调用和 36 项独立探测，再重放原始路径。登记时未开始调用。第 14 批须等第 13 批封闭并通过回放，随后第 15、16 批各等自己的前序回执。
