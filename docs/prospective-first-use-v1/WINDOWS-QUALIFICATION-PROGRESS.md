@@ -28,6 +28,8 @@
 
 04:01 JST 第 3 批 32 完成、0 失败、0 未启动。独立回放检查每链 1,536 步，接受事件及拒绝自环零失配，最大归一化路径误差为 0.023452。资格及回放 Job 的退出码均为 0，实际查询均已不存在。原账本 SHA-256 `316adac49fed4d7f668745ec691e2eb59c47ea6e3c1b423b3b7c7eca99b9f91d`，独立回放 SHA-256 `02f15aacc13e7106825a46ace589c225b289e11ae8d0adbfed143feb9023094b`。闭合回执 `output/corner-three-qualification-closure-evidence-01/receipt.json` 的 SHA-256 为 `421720ae893a895e2156cd5cb3d1fec40f28313170fc24e91c75f84f36e2c3b1`。原资格框架现为 128 完成、752 未启动。另计的 4,096 步辅助校准已由原生 Job 启动，观察时结束 24 个开发调用。正式留出采样 0 次。
 
+`output/qualification-runtime-observation-01.json` 保存了 18 项启动登记的实机核对，SHA-256 `edf65de5fba291c2e74a735c870ada7d8c0d1bc5c8f996ca12c617aaa4260d5c`。12 个活动控制器均匹配登记的 PID、创建时间和命令。存在的执行检出逐一匹配其固定提交。记录覆盖当前原生辅助 Job、后续执行控制器及等待的诊断和回传控制器。未发现正式留出派发。
+
 ## 搬移后重建 R 诊断
 
 对一批已经关闭的资格结果，先用 `replay_early_gaussian.py` 做独立路径与接受事件回放。随后用接收机实际的 Rscript 和 posterior 库重算保留样本诊断。以下示例为第 2 批，两个分析输出路径均须新建。
