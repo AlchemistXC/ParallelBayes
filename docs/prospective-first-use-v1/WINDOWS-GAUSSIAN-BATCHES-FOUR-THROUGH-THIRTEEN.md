@@ -31,3 +31,7 @@ CPU MALA 首份开发输入的顺序与 W32 均已完成。同一实际输入的
 07:55 JST 第五份 CPU MALA 独立校准的顺序和五个窗口均通过每链 1,536 步的核验，实际 tape 与前四份校准及三份拟合各自不同，接受事件和拒绝自环零失配，六臂均无回退。预测终态在顺序基线前落盘。顺序 worker 墙钟 28.661 秒，窗口为 210.339 至 269.757 秒。回执 `output/gaussian-batches-04-13-high-cpu-mala-fifth-family-closed-01.json` 的 SHA-256 为 `2f59a25016d6685e2b96fa14beb80b76bfa9cfd7b9065b7337670e612ba5eaa0`。原生 Job 已进入第六份输入，整个高成本校准累计完成 97 个完整调用及 15 个探测，未记录失败。
 
 同日上午按本机 PID、启动时间及完整命令行核对九个批次与回传控制器，均与原登记一致。观察回执 `output/qualification-controller-chain-observation-02.json` 的 SHA-256 为 `16d93a4d7ab4187d734efaab46d8ba81781813ed9b494a8b32f29f0e10531119`，包含相应子进程命令和前置控制器身份。这次核对未发起采样。
+
+08:14 JST 第六份 CPU MALA 独立校准的顺序和五个窗口均通过每链 1,536 步的核验，实际 tape 与前五份校准及三份拟合各自不同。预测在顺序基线前封口。接受事件和拒绝自环零失配，未触发回退。顺序 worker 墙钟 28.872 秒，五个窗口为 210.373 至 267.272 秒。回执 `output/gaussian-batches-04-13-high-cpu-mala-sixth-family-closed-01.json` 的 SHA-256 为 `fd51ae449a817a672f5fe1d520b63ba880e549e5442131d80b4d110eb3416c9b`。原生 Job 已进入第七份输入的先行探测，整个高成本校准累计完成 102 个完整调用和 15 个探测，未记录失败。
+
+回传规划器的实际只读清点已核对原高成本校准目录和当时最新的八份拟合、校准、成本及控制器回执。当时校准 Job 仍活跃，完整逐文件封存待任务结束。清点回执 `D:/workspace/ParallelBayes/output/prospective-return-planner-coverage-02/receipt.json` 的 SHA-256 为 `8b1dcd5914dbf1ff644e0e933e74006d1a0e0f1714fdb138339c7a1f4f76742b`。
