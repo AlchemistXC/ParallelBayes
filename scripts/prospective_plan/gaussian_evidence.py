@@ -48,7 +48,7 @@ def oracle(target):
     return Model({}, x.shape[1], density, density, gradient, np.asarray, [])
 
 
-def audit(folder, attempt, kernel):
+def audit(folder, attempt, kernel, *, reference_factory=oracle):
     intent = json_read(folder/'manifest.json')
     target = source_array(folder, intent, 'target.npz')
     main = source_array(folder, intent, 'tape.npz')
@@ -73,7 +73,7 @@ def audit(folder, attempt, kernel):
         path, accept = result['path'], result['accept']
     if path.shape != main['noise'].shape or accept.shape != path.shape[:2] or accept.dtype != np.bool_:
         raise ValueError('Unexpected delivered path shape')
-    model = oracle(target)
+    model = reference_factory(target)
     scale = intent['fixed_steps'][kernel]
     replay = [numpy_reference(model, kernel, q,z,u,scale) for q,z,u in
               zip(target['initial'], main['noise'], main['log_uniform'], strict=True)]

@@ -111,7 +111,7 @@ def selection(folder, manifest, output, model, initial, device, kernel, scale, f
     return dict(selection=result, inputs=request, probes=rows, predictions=predictions,
                 calibration_available=calibration is not None, calibration_probe_forced=force,
                 descriptive_optimistic_speedup=optim,
-                scope=f'Measured Gaussian cost cell; one {retained}-step budget', model=manifest['model'])
+                scope=f'Measured workload; one {retained}-step budget', model=manifest['model'])
 
 
 def fitted_inputs(args, manifest):
@@ -122,13 +122,13 @@ def fitted_inputs(args, manifest):
     expected = (manifest['model'], args.device, args.kernel, manifest['retained'])
     if (fitted.get('model', REPRESENTATIVE_GAUSSIAN), fitted['device'], fitted['kernel'],
             fitted['retained']) != expected:
-        raise ValueError('Fitted model does not match Gaussian cost, device, kernel or budget')
+        raise ValueError('Fitted model does not match target cost, device, kernel or budget')
     calibrated = json_read(args.calibration) if args.calibration else None
     if calibrated is not None and (
             (calibrated['model'], calibrated['device'], calibrated['kernel'], calibrated['retained']) != expected
             or calibrated['real_windows_calls'] is not True
             or calibrated['model_sha256'] != fitted['sha256']):
-        raise ValueError('Measured calibration does not match the requested Gaussian workflow')
+        raise ValueError('Measured calibration does not match the requested workflow')
     return fitted, calibrated
 
 
@@ -164,9 +164,8 @@ def check_qualification_task(args, manifest):
         raise ValueError('Qualification assignment differs from the prespecified Gaussian block')
 
 
-def main():
-    entered = time.perf_counter()
-    p = argparse.ArgumentParser(description=__doc__)
+def arguments(description):
+    p = argparse.ArgumentParser(description=description)
     p.add_argument('inputs', type=Path); p.add_argument('output', type=Path)
     p.add_argument('--device', choices=('cpu','cuda'), required=True)
     p.add_argument('--kernel', choices=('rwm','mala'), required=True)
@@ -176,7 +175,29 @@ def main():
     p.add_argument('--calibration', type=Path)
     p.add_argument('--preprobe-window', action='store_true')
     p.add_argument('--qualification-task')
-    args = p.parse_args()
+    return p.parse_args()
+
+
+def verify_policy(args, manifest, calibration_scope):
+    force = args.arm=='probe_only' or args.preprobe_window
+    if force and manifest['scope']!=calibration_scope:
+        raise ValueError('Forced counterfactual probes are available only in calibration')
+    return fitted_inputs(args,manifest) if (args.arm=='first_use' or force) else None
+
+
+def configure_device(device):
+    if device=='cuda' and (not torch.cuda.is_available() or 'RTX 5080' not in torch.cuda.get_device_name(0)):
+        raise RuntimeError('Missing native RTX 5080')
+    torch.set_num_threads(1)
+
+
+def gaussian_delivery(values, names, directory, rscript):
+    return r_diagnostics(values.transpose(1,0,2),names,directory,rscript)
+
+
+def main():
+    entered = time.perf_counter()
+    args = arguments(__doc__)
     manifest = json_read(args.inputs/'manifest.json')
     model_id = manifest['model']
     scopes = ('gaussian_fit','gaussian_calibration')
@@ -189,15 +210,8 @@ def main():
             or manifest['discard'] != DISCARD
             or manifest['fixed_steps'] != {'rwm':.01,'mala':.001}):
         raise ValueError('The input scope, Gaussian cost or fixed kernel controls are not authorized here')
-    needs_fit = args.arm in ('first_use','probe_only') or args.preprobe_window
-    force = args.arm=='probe_only' or args.preprobe_window
-    if force and manifest['scope']!='gaussian_calibration':
-        raise ValueError('Forced counterfactual probes are available only in calibration')
-    if needs_fit:
-        fitted, calibrated = fitted_inputs(args, manifest)
-    if args.device == 'cuda' and (not torch.cuda.is_available() or 'RTX 5080' not in torch.cuda.get_device_name(0)):
-        raise RuntimeError('Missing native RTX 5080')
-    torch.set_num_threads(1)
+    policy = verify_policy(args,manifest,'gaussian_calibration')
+    configure_device(args.device)
     args.output.mkdir()
     arrays = source_array(args.inputs,manifest,'target.npz')
     initial = arrays['initial']
@@ -210,13 +224,19 @@ def main():
     model.constrain_device = lambda q:q
     model.spec = dict(kind='prospective_dense_gaussian',coordinate_id='native-gaussian-v1')
     model.names = [f'q{i}' for i in range(dimension)]
+    run_workflow(args,manifest,model,initial,entered,policy,gaussian_delivery)
+
+
+def run_workflow(args, manifest, model, initial, entered, policy, deliver):
     sync(model.device)
     setup_seconds = time.perf_counter()-entered
     retained = manifest['retained']
     scale = manifest['fixed_steps'][args.kernel]
     decision = {}
     window = int(args.arm[1:]) if args.arm.startswith('w') else None
-    if needs_fit:
+    if policy is not None:
+        fitted, calibrated = policy
+        force = args.arm=='probe_only' or args.preprobe_window
         decision = selection(args.inputs,manifest,args.output,model,initial,args.device,args.kernel,scale,
                              fitted,calibrated,force=force)
         decision['fit_sha256'] = fitted['sha256']
@@ -248,7 +268,7 @@ def main():
     delivery = None
     before = time.perf_counter()
     if passed:
-        delivery = r_diagnostics(path[:,DISCARD:].transpose(1,0,2),model.names,args.output/'r-diagnostics',args.rscript)
+        delivery = deliver(path[:,DISCARD:],model.names,args.output/'r-diagnostics',args.rscript)
     sync(model.device)
     result = dict(status=output['status'],stopping_reason=output['stopping_reason'],effective_window=window,
                   fallback=output['fallback'],diagnostics=output['diagnostics'],primary=output['primary_diagnostics'],
