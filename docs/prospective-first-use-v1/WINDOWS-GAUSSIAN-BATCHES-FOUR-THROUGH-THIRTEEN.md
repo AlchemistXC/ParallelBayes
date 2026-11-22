@@ -13,3 +13,7 @@
 从首份开发输入读取了原生 CPU RWM 顺序与 W32 的配对回执。实际 tape、接受数组哈希一致，独立核对覆盖每链 1,536 步，接受事件与拒绝自环均零失配。顺序和 W32 的 worker 墙钟分别为 11.065 和 13.640 秒，前向调用分别为 6,144 和 17,416 次。结果仅描述这一份开发输入。同一回执分列目标准备、采样、R 交付和余下的 worker 墙钟，并记录实际 Job 的瞬时采样 RSS。`output/gaussian-batches-04-13-high-paired-cost-observation-01.json` 的 SHA-256 为 `92164f26ec44ceef6e68af557804af81b19b3b6dac7ae7a17a5bcf1521588ede`。
 
 05:54 JST CPU RWM 分组完成 60 个完整调用、9 个探测、0 失败。逐项终态审计覆盖全部 60 个工作流的丢弃段及保留段，接受事件和拒绝自环均零失配。分组记录的嵌套 worker 墙钟合计 854.945 秒，完整校准及外层 Job 仍在运行，CPU MALA 已接续。观测 `output/gaussian-batches-04-13-high-cpu-rwm-closed-01.json` 的 SHA-256 为 `db3cc51428cdaf8a8d6b44f88eadddb716dc62c493af7de8aa40b31ea32c4e04`。
+
+CPU MALA 首份开发输入的顺序与 W32 均已完成。同一实际输入的接受数组逐字节一致，独立回放覆盖每链 1,536 步，接受事件和拒绝自环零失配。两臂 worker 墙钟为 29.505 和 228.899 秒，前向次数为 6,144 和 48,512，JVP 为 0 和 23,168。该配对只覆盖一份开发输入。回执 `output/gaussian-batches-04-13-high-cpu-mala-paired-observation-01.json` 的 SHA-256 为 `b40ddf76bb7b69427bc080124b256f2395b9a12817b427e05c0f43aa81988c54`。
+
+06:09 JST CPU MALA 的三份拟合数据和六个工作流终态均已核对。三份实际 tape 的 SHA-256 与生成的 `fit.json` 一致，九份校准输入清单中的 tape SHA-256 独立。原生 Job 已进入第一份校准输入。当时整个高成本开发校准共完成 67 个完整调用、10 个探测，未记录失败终态。拟合封口证据 `output/gaussian-batches-04-13-high-cpu-mala-fit-closed-01.json` 的 SHA-256 为 `5d25c88af33411f9ac1433c73dffc0960e7674b079cccba8852e065e3a4cf2cf`。
