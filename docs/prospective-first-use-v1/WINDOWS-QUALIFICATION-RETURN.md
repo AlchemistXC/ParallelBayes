@@ -24,6 +24,21 @@
 
 先用对应的 `*-launch-*.json`、`*-exit-*.json`、Job 日志和 JUnit 确定实际尝试及路径，补入这些成员。若某项未启动，记录原因和缺失范围。待源静止后逐卷核算待发块与接收制品的实际空间。选择、配额与未发成员应随最终清单交付。
 
+## 全程回传清单
+
+`scripts/prospective_plan/plan_qualification_return.py` 读取原生关闭回执、原合并账本和每批原账本。它先检查同一共享锁和原生 Job，再制备逐组分块清单。第 3 批起每份账本资产必须出现在清单中且字节哈希一致。先前两批的完整包以原校验清单关联。缺失分组资产按原文件名登记。`RETURN-INDEX.json` 绑定该范围、终态计数、源码 bundle、账本哈希和所有分块清单。窗口和采样调用数均不因此增加。
+
+实际 Windows 预检用同一原生共享锁执行。在 4,096 步校准持锁期间，归档入口返回 `HostBusy`、退出码 1，未生成输出目录。同次 `--inventory-only` 只读列举实际工作盘路径。原命令及日志位于 `D:/workspace/ParallelBayes/output/prospective-return-planner-preflight-01`，回执 SHA-256 `02b2402db69201afe64f4ab0009d911faf4dbbf999db2b48e9f119aa5da40a69`。便携回归 20 通过、0 失败、0 跳过，JUnit SHA-256 `036e7503a3d7b6ebff7e7415af4b361e32115ab49e3129e9ecb4341917ab70a1`。实际全量清单仍待原 Job 结束。
+
+在两台机器都按校验和核对源码 bundle 后，Mac 可在新的 `checked-source` 目录导入 `HEAD`。检出的完整提交应等于索引 `source_commit`。
+
+```sh
+git init checked-source
+git -C checked-source fetch "$bundle" HEAD
+git -C checked-source checkout --detach FETCH_HEAD
+git -C checked-source rev-parse HEAD
+```
+
 ## 接收与重放
 
 在 Windows 使用相对成员列表，例如 `--include gaussian-corner-03-results-01 --include gaussian-corner-03-execution-01`。正式回传时提供该增量的全部相关成员、实际源码身份和 `plan` 输出的 `manifest_file_sha256`。块序号从 0 起。

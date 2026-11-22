@@ -11,3 +11,5 @@
 对已关闭的第 2 块 64 项复用同一只读入口。32 项 CUDA 调用的最高分配 1,281,287,168 字节，最高保留 2,042,626,048 字节。6,850 次真实 Job 轮询的进程集合 RSS 观测峰 2,025,975,808 字节。回执 `output/qualification-rss-vram-observation-02/receipt.json`，SHA-256 `00b3bb62b78eff88bc39c1772c04d3c92cd56240674382dead5337b3b61f145a`。这组观测绑定 d=8、m=65,536、保留 1,024 步的两份原始输入，最长链和其他目标的容量仍待核实。
 
 第 3 块 32 项覆盖 d=128、m=256、保留 1,024 步的一份四链输入。16 项 CUDA 调用的最高已观察分配为 94,976,512 字节，保留 100,663,296 字节。931 次 Job 轮询的进程集合 RSS 观测峰为 1,657,896,960 字节。`output/corner-three-qualification-closure-evidence-01/resources.json` 的 SHA-256 为 `c87a7d81d7ac61bf5a1fade57d50dce776bc56d1ef74f57eb0a7b869d3dfa878`。这些是已完成批次的实际观测，其他形状和容量额度各自待核验。
+
+前三批已闭合的归档回执中，15 个互不重叠的原生命令实付墙钟合计 12,398.69 秒。其中 3 次成功开发校准共 10,339.47 秒，3 次资格运行共 1,871.68 秒，1 次失败的早期校准尝试 2.97 秒。其余为演练和核验。嵌套 worker 账本耗时单列。三份资格原始结果树的逻辑文件合计 601,123,853 字节，尚不含开发校准原件、归档及其他项目数据。这是已选范围的实测账，不用于推断完整辅助成本或正式研究最终额度。回执 `output/qualification-early-cost-accounting-01/receipt.json` 的 SHA-256 为 `4f5a0dbef082bf214c2f0b37d62c25f4d1f96962938e4ccc97822ac630f57bfa`。同目录有命令、退出码和日志，复算脚本为 `output/reconstruct-early-qualification-costs.py`。
