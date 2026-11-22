@@ -15,6 +15,7 @@ from first_use_calibration import calibrate
 from first_use_policy import DISCARD, WINDOWS
 from gaussian_evidence import audit, json_read
 from qualification_inventory import COMBINATIONS, tasks
+from step4_gate import verify as verify_step4
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT/'scripts/prospective_torch'))
@@ -243,12 +244,7 @@ def main():
     if args.mode!='calibrate':
         if args.only_cell or not args.calibration_root or not args.release_evidence:
             raise ValueError('Batch release needs audited step-4 evidence and real calibration')
-        release = json_read(args.release_evidence)
-        if release.get('scope')!='prospective_step4_actual' or release.get('passed') is not True:
-            raise ValueError('Step 4 has not been released')
-        for artifact in release['artifacts']:
-            if file_hash(args.release_evidence.parent/artifact['path']) != artifact['sha256']:
-                raise ValueError('Step-4 release evidence changed')
+        audited = verify_step4(args.release_evidence)
         if args.mode=='first_block':
             if not args.rehearsal:
                 raise ValueError('The first block requires the 24-call rehearsal')
@@ -258,7 +254,10 @@ def main():
             if rehearsal['ledger_sha256'] != file_hash(args.rehearsal/'qualification_ledger.jsonl'):
                 raise ValueError('Rehearsal ledger changed')
         summary = args.calibration_root/'calibration-summary.json'
-        for cell,digest in json_read(summary)['files'].items():
+        files = json_read(summary)['files']
+        if files!={cell:value['calibration_sha256'] for cell,value in audited['cells'].items()}:
+            raise ValueError('Calibration directory is not the audited campaign')
+        for cell,digest in files.items():
             if file_hash(args.calibration_root/cell/'calibration.json')!=digest:
                 raise ValueError('Calibration receipt changed')
         record.update(gates_sha256=file_hash(args.release_evidence),calibration_summary_sha256=file_hash(summary))

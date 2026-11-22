@@ -39,11 +39,16 @@ class Control:
         return value
 
 
-def execute(step, q0, noise, logu, directions, c, *, optimize=None):
+def execute(step, q0, noise, logu, directions, c, *, optimize=None, point_maps=None):
     chains,n,d = noise.shape
     control = Control()
-    batch = torch.func.vmap(step, in_dims=(0,0,0,None))
-    mapped = torch.func.vmap(batch, in_dims=(0,0,0,None))
+    if point_maps is None:
+        batch = torch.func.vmap(step, in_dims=(0,0,0,None))
+        mapped = torch.func.vmap(batch, in_dims=(0,0,0,None))
+    else:
+        if step is not None or optimize is not None:
+            raise ValueError('Use either the standard map or the explicit point maps')
+        batch = mapped = point_maps.hard
     scan = affine_scan
     if optimize is not None:
         if c['executor']=='sequential':
@@ -71,7 +76,8 @@ def execute(step, q0, noise, logu, directions, c, *, optimize=None):
         base = q0
         def jvp_one(q,z,u,v):
             return torch.func.jvp(lambda x: step(x,z,u,scale,True)[0],(q,),(v,))
-        jvp_batch = torch.func.vmap(torch.func.vmap(jvp_one))
+        jvp_batch = (torch.func.vmap(torch.func.vmap(jvp_one)) if point_maps is None
+                     else point_maps.linearized)
         if optimize is not None:
             jvp_batch = optimize('window_batched_jvp',jvp_batch)
         for offset in range(0,n,c["window"]):
