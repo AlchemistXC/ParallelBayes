@@ -37,3 +37,8 @@ python -B scripts/prospective_plan/prepare_gaussian_corner_two.py verify \
 以源提交 `414a48694edc93847a910473005e6f84ea1b3ae3` 封存第 3 块 `gaussian_d128_m256` 的一份实际输入，对应 32 项资格任务。共 6 个文件、13,435,797 字节，封存表 SHA-256 为 `ddd2e9c9cb1586c324efc8195e30f7b917b86e72091e6f1f10757965c5b6ff0a`。再次核验未更改文件，固定充分统计量最大误差约 `3.96e-14`。其设计矩阵和响应与已存档的 d=128、m=256 CUDA 编译夹具逐位一致。资格初值和实际随机数组独立保存，与该编译夹具不同。
 
 原件在 `D:/workspace/ParallelBayes/pfu/output/gaussian-corner-03-inputs-01`，逐文件清单、分组、命令和几何对照在 `D:/workspace/ParallelBayes/pfu/output/gaussian-corner-03-evidence-01`。在本源提交的检出根目录使用 `python -B scripts/prospective_plan/prepare_gaussian_qualification.py verify --batch 3 --output <inputs>` 只读核验。这里只封存输入，第三块校准和资格采样仍待原有阶段顺序。正式留出调用为 0。
+# 第二块增量回传
+
+`export_second_corner.py` 仅在原始校准和独立回放均关闭后允许封存。`--scope calibration` 只读校准原件与已封存的资格输入。`--scope qualification` 另要求 64 项和全部独立路径回执。`--scope attempted` 保存原尝试与失败证据，报告账本未终结项，不签发通过结论。任何模式均须核对所属原生 Job 已终止。实际导出使用原项目共同锁，避免与后续性能采样同时访问实验设备。输出为新 tar、逐成员验证回执、源码 bundle 与校验文件。第一块归档保持原哈希。
+
+增量接口的原生 Windows 便携用例 68 通过、0 失败、0 跳过，XML SHA-256 为 `3a5e1095b4d8c2b2d67531fca99afde6fa82818616318b9fc1d1944028a86ec0`。等待状态拒绝创建归档或元数据。Mac 可从接收目录用 `audit_real_calibration.py --model gaussian_d8_m65536 --replay` 恢复完整校准，资格部分使用 `replay_early_gaussian.py`，并引用前一回传的第一块绑定。
