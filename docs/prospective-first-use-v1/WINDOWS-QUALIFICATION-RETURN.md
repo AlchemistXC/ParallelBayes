@@ -9,6 +9,10 @@
 - `D:/workspace/ParallelBayes/output/prospective-transfer-check-01/report.json` 的 SHA-256 为 `cb493d5fc0994b100a56e5eee2fe79f23ca8a776d19e40af26b7f88a3c15c8a5`。同目录保存实际 CLI、退出码、块和接收凭证。
 - `output/qualification-increment-transfer-tests-02/tests.xml` 的 SHA-256 为 `fedfd7c9538c8b2dd11fa8b2ca800f991626bd4d6ae4843449c72b1181444aac`。17 个便携用例通过、0 失败、0 跳过，含整目录、增量成员、缺块、损坏、残片恢复与第一次接收后的零写入重放。
 
+## 128 项时点的私有中期增量
+
+`output/private-transfer-02-supplement-02/windows-native-20261122T213440Z.tar` 为 460,800 字节，SHA-256 `0054b7eeafb32afd91c126ac891cf295a6fe5ce4868fa5f9a823bbbf81750e6b`。逐成员验证和独立 Windows 目录安全解包均通过 22 个文件。解包回执 `output/private-transfer-02-supplement-02/extraction-verification.json` 的 SHA-256 为 `45d0d6750154aa5e2581451725aae4b871a87357b07d8561d4029ea4544f50dc`。包内绑定首轮资格原始包、已关闭阶段的回执、资源观测和新增源码。更新的源码 bundle 为 204,783 字节，提交 `0bb6effcac48fef67ebe7094dec8d2ed59654394`，需要先前完整源码 `e2b264f0240d5068ce954386cf0e198b313edeed`，该前置条件经实际 `git bundle verify` 核对。原始轨迹和实际随机数组继续保存在各自原目录，Mac 独立回放仍待原始资产传输。资格该时点为 128 完成、752 未启动，正式留出采样为 0。
+
 ## 源目录和范围
 
 增量以 `D:/workspace/ParallelBayes/pfu/output` 为源根，清单及块放在该根外的新目录。为避免改变计时条件，只在所选来源的原生 Job 已关闭且主机共享锁可用时计算完整清单或传输大块。优先纳入每批原始调用、输入封存、运行器与独立核验日志、失败及中断尝试。单独保存依赖锁和源码 bundle。工作树、虚拟环境、账号凭证、候选与私有技能包不在这一合成交付增量内。
