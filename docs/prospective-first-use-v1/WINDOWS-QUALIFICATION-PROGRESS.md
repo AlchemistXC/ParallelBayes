@@ -22,6 +22,12 @@
 
 03:40 JST 第 3 批开发校准的 CPU 组合各完成 60 个完整调用及 9 个探测。原生 Job 随后运行 CUDA RWM，观测时已有 15 个完整调用及 2 个探测完成。保留的 W32 终态与实际结果哈希一致，包含 `cuda:0`、float64、1,536 步独立路径核验及接受事件零失配。回执 `output/gaussian-corner-03-cuda-start-observation-01.json`，SHA-256 `0a49213fac4fdc4027c96c767d2e2e8a74f9323f0ce4d0fd4fc257748f5ba3a1`。开发校准单计，同一观测的资格账本为 96 完成、784 未开始。
 
+03:56 JST 第 3 批 `d=128,m=256` 校准已经完成 240 个完整调用和 36 个探测，0 失败。固定执行源码为 `157f224290da0a34d6e7e9cc19c19d51dabe36ca`。原生采集 Job 退出 0，实际查询时已不存在，原生墙钟 1,660.79 秒。关闭回执 `output/gaussian-corner-03-calibration-acquisition-closed-01.json`，SHA-256 `dddd7cb78961e7a1a6976a64cea3df39667b883348c8fb2bb0abcfe51ba72298`。独立全路径重放另用 37.41 秒、退出 0、Job 无活动成员。`output/gaussian-corner-03-calibration-01/audit.json` 的 SHA-256 为 `15db4eb73f45a2f1f69a339b40fc44314ae503a5359ce3817b7c9cc25c630816`。
+
+资格调用前的实际预检为 27 通过、0 失败、0 跳过。JUnit `output/gaussian-corner-03-execution-01/tests.xml` 的 SHA-256 `1a2403ec49d87ed17a8aee594f1d6bacdf868eb72bf9ae7b3de1ef701dbf1080`。32 项资格派发的预检锁定输入 `ddd2e9c9cb1586c324efc8195e30f7b917b86e72091e6f1f10757965c5b6ff0a`，该预检新增调用为 0。03:57 JST 原生资格 Job 已启动。正式留出采样为 0。
+
+04:01 JST 第 3 批 32 完成、0 失败、0 未启动。独立回放检查每链 1,536 步，接受事件及拒绝自环零失配，最大归一化路径误差为 0.023452。资格及回放 Job 的退出码均为 0，实际查询均已不存在。原账本 SHA-256 `316adac49fed4d7f668745ec691e2eb59c47ea6e3c1b423b3b7c7eca99b9f91d`，独立回放 SHA-256 `02f15aacc13e7106825a46ace589c225b289e11ae8d0adbfed143feb9023094b`。闭合回执 `output/corner-three-qualification-closure-evidence-01/receipt.json` 的 SHA-256 为 `421720ae893a895e2156cd5cb3d1fec40f28313170fc24e91c75f84f36e2c3b1`。原资格框架现为 128 完成、752 未启动。另计的 4,096 步辅助校准已由原生 Job 启动，观察时结束 24 个开发调用。正式留出采样 0 次。
+
 ## 搬移后重建 R 诊断
 
 对一批已经关闭的资格结果，先用 `replay_early_gaussian.py` 做独立路径与接受事件回放。随后用接收机实际的 Rscript 和 posterior 库重算保留样本诊断。以下示例为第 2 批，两个分析输出路径均须新建。

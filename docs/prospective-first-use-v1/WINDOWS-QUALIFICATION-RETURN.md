@@ -15,7 +15,7 @@
 
 | 范围 | 相对于 `output` 的主要根 |
 |---|---|
-| 第 3 批 | `gaussian-corner-03-inputs-01`、`gaussian-corner-03-evidence-01`、`gaussian-corner-03-calibration-01`、`gaussian-corner-03-execution-01`、`gaussian-corner-03-results-01` |
+| 第 3 批 | `gaussian-corner-03-inputs-01`、`gaussian-corner-03-evidence-01`、`gaussian-corner-03-calibration-01`、`gaussian-corner-03-execution-01`、`gaussian-corner-03-results-01`、`corner-three-qualification-closure-evidence-01` |
 | 第 4 至 13 批 | `gaussian-batches-04-13-inputs-01`、`gaussian-batches-04-13-campaign-01`、`gaussian-batches-04-13-input-evidence-01` |
 | 第 14 至 16 批 | `logistic-proxy-inputs-01`、`logistic-proxy-input-evidence-01`、`logistic-proxy-calibration-01`、`logistic-proxy-qualification-campaign-01` |
 | 第 17 至 25 批 | `ode-proxy-inputs-01`、`ode-proxy-input-evidence-01`、`ode-proxy-worker-native-01`、`ode-proxy-qualification-campaign-01` |
@@ -33,7 +33,7 @@
 & $pbPython -B scripts/windows/compact_transfer.py emit --root $pbSource --manifest $pbManifest --manifest-sha256 $pbManifestSha --index 0 --output $pbPart
 ```
 
-在 Mac 从收到的源码启动。每块核验后按序接收至同一新目录，接收完才执行最终 `verify`。只读科学回放另用新分析目录。原始数组和数值失败均由原成员保存。
+在 Mac 从收到的源码启动。将 `$received` 设为全新接收根下的 `output` 目录，以保留原生资源回执所绑定的归档相对路径。每块核验后按序接收至同一新目录，接收完才执行最终 `verify`。只读科学回放另用新分析目录。原始数组和数值失败均由原成员保存。
 
 ```sh
 python -B scripts/windows/compact_transfer.py ingest --manifest "$manifest" --manifest-sha256 "$sha" --index "$index" --chunk "$part" --output "$received"
