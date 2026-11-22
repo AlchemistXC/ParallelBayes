@@ -7,3 +7,5 @@
 实际待核对报告 `output/prospective-capacity-observation-01/assessment.json` 的 SHA-256 为 `0eb789beb22043db24b007aec73aa6e39026fb7139d177ccb7e392128d89eb03`。正式完整保守用量待资格实测，独占机时额度、确认空间、Mac 接收卷与长期归档卷待收齐。未知值保留空值。现有报告状态为 `pending`，正式 `capacity.json` 尚未签发。资格运行保持原计划，正式留出采样为 0。
 
 从首块 32 项独立回传的原生账本和 Job 日志提取了实测内存。16 项 CUDA 调用的最大已观测分配为 73,345,536 字节，最大保留 75,497,472 字节。首块 770 次轮询中进程集合的样本 RSS 峰为 1,555,173,376 字节。原始 Job commit 字段、硬限额和主卷余量各自记录。首块采样的最大值仅覆盖 d=8、m=256 的四链预算，不能为其他成本或最长链放行。回执位于 `output/qualification-rss-vram-observation-01/receipt.json`，SHA-256 `0e7e153be82247cbd21151fea46783822037a498651e814e7db8748aed73d5a4`。更新后全量便携回归 76 通过、0 失败、0 跳过，XML SHA-256 `8f7cd0adfaaef7d9a429405c3cb049e7bbbd19201e57326a5fc9ba8b44658d5d`。
+
+对已关闭的第 2 块 64 项复用同一只读入口。32 项 CUDA 调用的最高分配 1,281,287,168 字节，最高保留 2,042,626,048 字节。6,850 次真实 Job 轮询的进程集合 RSS 观测峰 2,025,975,808 字节。回执 `output/qualification-rss-vram-observation-02/receipt.json`，SHA-256 `00b3bb62b78eff88bc39c1772c04d3c92cd56240674382dead5337b3b61f145a`。这组观测绑定 d=8、m=65,536、保留 1,024 步的两份原始输入，最长链和其他目标的容量仍待核实。
