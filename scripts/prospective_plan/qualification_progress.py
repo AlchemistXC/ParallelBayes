@@ -83,6 +83,18 @@ def native_observation(owner, observe_jobs=False):
                 live_tasks=live)
 
 
+def observe_batch(root, owner, allowed, observe_jobs):
+    ledger = root/'qualification_ledger.jsonl'
+    for _ in range(3):
+        before = ledger_snapshot(ledger,allowed)
+        native = native_observation(owner,observe_jobs)
+        attempts = {p.name.removeprefix('attempt-') for p in root.glob('attempt-*') if p.is_dir()}
+        after = ledger_snapshot(ledger,allowed)
+        if before['sha256']==after['sha256']:
+            return after,native,attempts,True
+    return after,native,attempts,False
+
+
 def snapshot(output, *, observe_jobs=False):
     if not output.is_dir():
         raise ValueError('The read-only qualification evidence root does not exist')
@@ -92,20 +104,18 @@ def snapshot(output, *, observe_jobs=False):
     statuses, stage_counts = {}, {}
     for number,root,owner in locations(output):
         ids = set(plan[number]['task_ids'])
-        seen = ledger_snapshot(root/'qualification_ledger.jsonl',ids)
-        native = native_observation(owner,observe_jobs)
+        seen,native,attempts,stable = observe_batch(root,owner,ids,observe_jobs)
         live = set() if native is None else set(native['live_tasks'])
         if not live<=ids:
             raise ValueError(f'Native Job contains an out-of-frame task for batch {number}')
         summary = Counter()
         for task_id in sorted(ids):
             records = seen['rows'].get(task_id,[])
-            attempt = root/('attempt-'+task_id)
             if records:
                 state = records[-1]['status']
             elif task_id in live:
                 state = 'native_active'
-            elif attempt.is_dir():
+            elif task_id in attempts:
                 state = 'attempt_without_ledger_terminal'
             else:
                 state = 'not_started'
@@ -119,6 +129,7 @@ def snapshot(output, *, observe_jobs=False):
         results.append(dict(batch=number,stage=plan[number]['stage'],planned=len(ids),counts=dict(summary),
                             result_directory=root.relative_to(output).as_posix(),
                             ledger_sha256=seen['sha256'],possible_partial_append=seen['unterminated_tail'],
+                            ledger_stable_during_native_observation=stable,
                             ledger_worker_time_seconds=seen['elapsed'],native_job=native,
                             closed_result_present=(root/'batch.json').is_file()))
     counts = Counter(row['status'] for row in statuses.values())

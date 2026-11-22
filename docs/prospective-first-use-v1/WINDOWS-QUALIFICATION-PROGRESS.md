@@ -17,3 +17,5 @@
 `qualification_closeout.py` 在原生进程静止后，以同一共享锁读取 31 批账本及独立回放，重核全部账本成员 SHA-256。它单列第 4 步、性能剖析和三份最长链预测复核，并保存失败与未有终态的项目。实际共享锁竞争测试退出码 1，未创建对账输出，原命令及 stderr SHA-256 在 `output/qualification-closeout-guard-evidence-01/receipt.json`。源提交 `51612dd69d0e14ceacc84a00a63ccc5e6ffad54e` 的收尾控制器 PID 17016 已核实在等待，启动回执 `output/qualification-closeout-launch-01.json`。便携回归 75 通过、0 失败、0 跳过，XML SHA-256 `d240dd33eb1ea65a6817c6988b60c0c8a3d3077147cd36f428cf6ba9e73711ff`。
 
 2026-11-23 03:16 JST 第 2 批 38 完成、0 失败、1 运行、25 未开始。全量为 70 完成、0 失败、1 运行、809 未开始。正式留出调用为 0。快照 `output/qualification-progress-native-06/status.json` 记录原生 Job 与当时任务状态。资格科学签发与容量回执仍按原研究门槛核查。
+
+03:23 JST 读取活跃 Job 时恰逢 worker 已写终态、父进程继续登记下一任务。对账采样现在在 Job 与目录观察前后比对原账本字节，若同时追加则重新观察，连续变化保留稳定性标记。全部原账本和任务资产逐字节保持原样。相关回归 5 通过，XML SHA-256 `cb149e529e7188f887d39faec6d8a97d3f5ecdac7c2efe3e254d7aad762d765a`。
