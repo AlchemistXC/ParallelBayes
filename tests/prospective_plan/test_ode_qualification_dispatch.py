@@ -10,7 +10,9 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'scripts/prospective_plan'))
 from first_use_calibration import WINDOWS, calibrate
 from ode_proxy_replay import NAMES, verify_delivery
+from ode_worker_native_gate import check_saved_proof
 from run_ode_qualification import dispatch_plan, file_hash, policy_path
+from windows_ode_campaign import NUMBERS, calibration_order
 from nuts_long import save
 
 
@@ -60,3 +62,22 @@ def test_ode_r_delivery_reconstructs_endpoint_and_rejects_changed_transport(tmp_
     assert verify_delivery(tmp_path, kept)['max_absolute_log_state_error'] < 1e-12
     with pytest.raises(ValueError, match='transport coordinates'):
         verify_delivery(tmp_path, kept + .01)
+
+
+def test_controller_requires_one_measured_policy_for_each_model_and_budget():
+    blocks = calibration_order()
+    assert tuple(blocks) == NUMBERS
+    assert blocks[17] == blocks[19] == blocks[21] == [('ode_normal', 1024)]
+    assert blocks[18] == blocks[20] == blocks[22] == [('ode_fast', 1024)]
+    assert blocks[23] == blocks[24] == blocks[25] == [('ode_fast', 4096), ('ode_normal', 4096)]
+
+
+def test_frozen_worker_claim_cannot_substitute_fifteen_paths(tmp_path):
+    import ode_worker_native_gate as gate
+    files = {name: file_hash(gate.ROOT / name) for name in gate.SOURCES}
+    proof = tmp_path / 'test-proof.json'
+    save(proof, dict(passed=True, checked_paths=16, new_sampling_calls=0, formal_held_out_calls=0,
+                     devices={'cpu': {'paths': [None]*8}, 'cuda': {'paths': [None]*7}},
+                     numerical_source_sha256s=files))
+    with pytest.raises(ValueError, match='does not bind'):
+        check_saved_proof(proof)

@@ -10,6 +10,7 @@ from gaussian_batches import DESIGN, ROOT, dispatch_batch
 from gaussian_corner_two import calibration_binding, calibration_files, snapshot_assets, verify_owned_entry
 from gaussian_evidence import json_read
 from ode_proxy_inputs import FILES, MODELS, declaration, frame, verify, verify_input
+from ode_worker_native_gate import check_saved_proof
 from qualification_batches import batches
 from run_gaussian_qualification import previous_binding
 
@@ -42,16 +43,21 @@ def run(args):
     verify_owned_entry(args.owned_command)
     groups, policies = dispatch_plan(args.batch, args.calibration)
     frozen = verify(args.inputs)
+    native_worker = check_saved_proof(args.native_proof)
     plan = batches()
     preceding = previous_binding(args.previous, args.previous_replay, plan[args.batch - 2])
     measured = {f'{model}:{retained}': calibration_binding(path, args.rscript, model, retained)
                 for (model, retained), path in policies.items()}
+    if any(json_read(path/'campaign/intent.json')['native_worker_proof_sha256']!=native_worker
+           for path in policies.values()):
+        raise ValueError('The ODE calibration used a different native worker acceptance proof')
     manifests = {}
     for group in groups:
         label = input_name(group['model'], group['retained'], group['replicate'])
         manifests[label] = file_hash(args.inputs / label / 'manifest.json')
     intent = dict(scope='ode_proxy_qualification', formal_held_out=False, input_seal_sha256=frozen['frozen_sha256'],
                   input_manifests=manifests, preceding_batch=preceding, calibration=measured,
+                  native_worker_proof_sha256=native_worker,
                   prespecified_batch=plan[args.batch - 1], design_sha256=file_hash(DESIGN),
                   sources={name: file_hash(ROOT / name) for name in (
                       'scripts/prospective_plan/run_ode_qualification.py', 'scripts/prospective_plan/gaussian_batches.py',
@@ -63,7 +69,7 @@ def run(args):
         return dict(passed=True, new_sampling_calls=0, intent=intent)
     inputs = args.output / 'inputs'
     calibration = args.output / 'calibration'
-    wanted = [(args.inputs / 'FROZEN.json', inputs / 'FROZEN.json')]
+    wanted = [(args.inputs / 'FROZEN.json', inputs / 'FROZEN.json'), (args.native_proof, args.output/'native-worker-proof.json')]
     wanted.extend((args.inputs / folder / name, inputs / folder / name) for folder in manifests
                   for name in ('manifest.json', *sorted(FILES)))
     wanted.extend((path / 'campaign' / name, calibration / model / str(retained) / name)
@@ -87,7 +93,7 @@ def run(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--batch', type=int, required=True)
-    for name in ('inputs', 'previous', 'previous-replay', 'owned-command', 'rscript', 'output'):
+    for name in ('inputs', 'previous', 'previous-replay', 'owned-command', 'native-proof', 'rscript', 'output'):
         parser.add_argument(f'--{name}', type=Path, required=True)
     parser.add_argument('--calibration', type=policy_path, action='append', required=True)
     mode = parser.add_mutually_exclusive_group()

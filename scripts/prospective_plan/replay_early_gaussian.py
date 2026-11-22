@@ -128,6 +128,9 @@ def replay(root):
         counts = audit_ledger(ledger,root)
         if counts['total_attempts']!=len(frame) or counts['stages'][block['stage']]['first_completed']!=len(frame):
             raise ValueError('ODE block is missing prespecified completed tasks')
+        worker = root/'native-worker-proof.json'
+        if file_hash(worker)!=intent['native_worker_proof_sha256'] or json_read(worker)['checked_paths']!=16:
+            raise ValueError('ODE native worker acceptance evidence changed')
         global_seal = root/'inputs/FROZEN.json'
         if file_hash(global_seal)!=intent['input_seal_sha256']:
             raise ValueError('ODE seal differs from the executed input')
