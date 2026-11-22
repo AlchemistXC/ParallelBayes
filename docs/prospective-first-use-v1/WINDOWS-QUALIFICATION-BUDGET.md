@@ -19,3 +19,9 @@ python -B scripts/prospective_plan/qualification_budget_forecast.py project \
 ```
 
 取得同目标同工作流 4,096 步实测后，以新的输出文件和 `--updated-from` 保存更新版。未来用 `compare` 读取 16,384 步实测和两份已封存预测，逐项输出实际值/预测值、绝对对数误差变化，以及机时 1.25 倍、未压缩成员字节 1.10 倍的对称复核。这两档实测、完整归档验证和容量回执仍待执行。现有原预测只覆盖这一种高斯目标，正式留出调用为 0。
+
+## 预算身份与辅助输入
+
+源提交 `936abf6629154a51a9a7be8e116ed3e4ca67134a` 扩展了开发入口和只读审计。每个开发输入、拟合和校准按目标与保留预算绑定。4,096 步中间资格批次还需保存对应目标在三份 256 步输入上取得的预测。未实现最长链 16,384 步的资格执行。原 1,024 步校准从解包材料重建，SHA-256 仍为 `ba89367d0e626e58ad152a4ad2047400393a65e31a9db005e9d6c7030f5422cc`。便携测试 33 通过、0 失败、0 跳过，回执在 `D:/workspace/ParallelBayes/pfu/output/qualification-multi-budget-tests-01`。
+
+同一提交给 8 维、256 行条件封存了一份独立 4,096 步辅助输入，绑定原 1,024→16,384 预测 SHA-256。该输入供 CPU/CUDA × RWM/MALA × 顺序/首次使用共 8 项辅助调用使用。辅助身份不计入 880 项资格计划。封存表 SHA-256 为 `0e0eca017b6b6ff88ab45462ab4ed1294e4d16d272b327520a147b04783a00b6`，6 个文件、2,564,587 字节。只读核验后原预测与输入文件逐字节未变。原件和日志分别位于 `D:/workspace/ParallelBayes/pfu/output/qualification-auxiliary-4096-inputs-01` 与 `D:/workspace/ParallelBayes/pfu/output/qualification-auxiliary-4096-evidence-01`。此次只准备输入，开发校准和辅助调用均未启动。
