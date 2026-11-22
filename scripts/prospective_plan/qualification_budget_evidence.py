@@ -14,7 +14,9 @@ from run_gaussian_budget_anchor import read_completed
 def input_path(root, scope, row):
     if scope == "gaussian_budget_anchor":
         return root / "sealed" / "input"
-    if scope == "gaussian_qualification":
+    if scope in ("ode_proxy_qualification", "longest_qualification") and row['model'].startswith('ode_'):
+        label = f"{row['model']}-{row['steps']}-r{row['replicate']}"
+    elif scope in ("gaussian_qualification", "longest_qualification"):
         label = input_label(dict(row, retained=row["steps"]))
     else:
         label = f"replicate-{row['replicate']}" if scope == "corner_two" else f"first_block-{row['replicate']}"
@@ -28,7 +30,8 @@ def verified_frame(root, replay):
     independent = json_read(replay)
     attempted = {row["task_id"] for row in tasks()} - set(accounting["not_started_task_ids"])
     details = independent["paths"]
-    if (closure["scope"] not in ("first_block", "corner_two", "gaussian_qualification")
+    sealed_scopes = ("gaussian_qualification", "ode_proxy_qualification", "longest_qualification")
+    if (closure["scope"] not in ("first_block", "corner_two", *sealed_scopes)
             or closure["status"] != "completed"
             or closure["ledger_sha256"] != accounting["ledger_sha256"]
             or closure["count"] != len(attempted)
@@ -39,7 +42,7 @@ def verified_frame(root, replay):
             or any(item["passed"] is not True or item["acceptance_mismatches"] != 0
                    or item["rejection_self_transition_mismatches"] != 0 for item in details)):
         raise ValueError("Budget observations require complete frame and independent path evidence")
-    if closure["scope"]=="gaussian_qualification":
+    if closure["scope"] in sealed_scopes:
         planned = json_read(root/"intent.json")["prespecified_batch"]
     else:
         planned = batches()[0 if closure["scope"]=="first_block" else 1]
@@ -80,10 +83,10 @@ def load_observation(root, scope, row):
     sizes = {name: (folder / name).stat().st_size for name in names}
     retained = sizes["work/r-diagnostics/draws.f64"] + sizes["work/r-diagnostics/draws.f64.roundtrip"]
     trace = sizes["work/path.npz"] + sizes.get("work/primary-failed.npz", 0)
-    solver_record = sizes["work/result.json"]
+    solver_record = sizes["work/result.json"] + sizes.get('work/ode-solve-waves.jsonl', 0)
     candidate_files = set(manifest["files"]) | {"manifest.json"}
     if candidate_files != {"manifest.json","target.npz","probe.npz","tape.npz"}:
-        raise ValueError("Unexpected shared Gaussian input files")
+        raise ValueError("Unexpected shared input files")
     shared = {name: (data / name).stat().st_size for name in candidate_files}
     return dict(
         task_id=row["task_id"], model=row["model"], device=row["device"], kernel=row["kernel"],

@@ -31,3 +31,7 @@ python -B scripts/prospective_plan/qualification_budget_forecast.py project \
 后续低成本 1,024 步执行可使用 `--step-four-calibration CAMPAIGN RELEASE OWNED_COMMAND`。该选项已从首块归档解除目录绑定后实测通过，核验原生终态、解释器、Rscript、日志与四份实测校准。原测量源码为 `f65ac3f07b37f5b95b0b18e76d0890809841a4de`，放行回执 SHA-256 为 `98ea4fbad414a4e9ab44c060644a033ee73471b85109157cc3d0c8ffc90b2f78`，新增采样为 0。回执在 `D:/workspace/ParallelBayes/pfu/output/qualification-step-four-reuse-01`。
 
 最长链的 48 项高斯资格任务已从原计划制备并逐批只读复验 6 份四链输入。批次 26、27、29、30 的 32 个文件合计 649,114,574 字节，位于 `output/gaussian-longest-inputs-01`。四批封存 SHA-256、实际字节和八条命令保存在 `output/gaussian-longest-input-evidence-01`，制备源码同为 `6e0cb2b31548d22130f10d883075d9d0962431d2`。原计划的三个快动力学最长链输入已单独封存在 ODE 目录。最长链合计 72 项，仍需匹配实测预测和执行门槛，当前未启动。
+
+最长链入口覆盖第 26 至 31 批的 8、8、8、16、16、16 项。每项冻结 16,384 保留步、512 步丢弃、四链及原始随机数组。`project_longest_policy.py` 要求绑定保留原观测的 1,024 步预测与加入 4,096 步实际证据的更新版。耗时模型外推逐步工作及交付费用，现阶段无经验证的 16,384 步同时预测下界。首次使用按原规则仍做适用的短探测、封存预测和使用顺序策略，保留实付成本。独立回放核对先封存后采样、路径、接受事件、拒绝自环和 ODE 的 R 交付。ODE 求解记录的字节按原始 JSONL 文件计入预测。
+
+最新最长链接口及相关回归 64 通过、0 失败、0 跳过，XML SHA-256 `4d1348996912c73280ee8da39db7af602ee1e16ef048d2f4f431b431a41ecb13`。原始低成本预测仍为 `ea6b6ccb8a15a2266b87a98b1899e3a77ea3d4a48caf9c8e5bfdce68cbc3c001`。用现有只读入口从归档重算八项观测、模型与预测，均同值，回执在 `output/qualification-longest-legacy-anchor-check-01/receipt.json`。本阶段新增采样 0 次，高成本及快动力学的实际预算更新和最长链控制器仍待接通。

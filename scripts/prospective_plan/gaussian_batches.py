@@ -279,7 +279,8 @@ def dispatch_batch(root, calibration_root, rscript, scope, rows, source_for, pol
                          calibration=cell/'calibration.json' if arm=='first_use' else None,
                          qualification_task=task_id if scope in ('corner_two','gaussian_qualification',
                                                                  'logistic_proxy_qualification',
-                                                                 'ode_proxy_qualification') else None)
+                                                                 'ode_proxy_qualification',
+                                                                 'longest_qualification') else None)
         files = [output/'terminal.json',*(output/x for x in status['files'])]
         files += [source/'manifest.json',*(source/x for x in json_read(source/'manifest.json')['files'])]
         record = dict(task_id=task_id,attempt=1,status=status['status'],reason=status['reason'],
