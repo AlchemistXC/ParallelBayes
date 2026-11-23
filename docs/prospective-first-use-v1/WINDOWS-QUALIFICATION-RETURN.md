@@ -116,6 +116,8 @@ python -B scripts/prospective_plan/replay_qualification_diagnostics.py --batch 1
 
 同一输入的 W16 增量位于 `D:/workspace/ParallelBayes/output/prospective-ode-first-calibration-w16-return-01`，同样包含 18 个成员。单块 9,587,630 字节，SHA-256 `ed78d2162243437dfd72ccb098af33026102d407910ff26d77fef1b5cc8091a0`。`calibration-w16.json` 的 SHA-256 为 `5c34447efc198939cf78fbbf67a52969b4656a0a6ea641c538eeda6a27d3359d`。Windows 独立接收核对全部原件，重复接收新增 0 字节，含接收清单的 19 个文件均保持原大小、哈希和修改时间。Mac 端仍需实际执行说明中的接收与回放。实际随机输入沿用 W4 包中的 `calibration-1`；源码 bundle 以前一 W8 增量的源码头为前置提交。
 
+W32 增量位于 `D:/workspace/ParallelBayes/output/prospective-ode-first-calibration-w32-return-01`，包含 20 个成员。除 W32 原始路径、终态、R 二进制、求解日志及配对回执，还保存重复短探测与冻结批次依赖的只读回执。单块 14,976,721 字节，SHA-256 `3b487a3cbdd255b077d023dd0aa008dd20d4ef9c7e2e4282331081600a197505`。传输清单 SHA-256 `21ea1d5eec8d5d373db94112ae3ab6435b970c3b1ecd53e909eeda811af2dd4e`。Windows 接收逐件核验，重复接收新增 0 字节，原成员与接收清单均保持大小、哈希和修改时间。Mac 实际接收与回放依照包内命令，实际输入仍由 W4 包提供，源码 bundle 以前一 W16 增量为前置。
+
 ## 最终原生资格回执
 
 `scripts/prospective_plan/issue_windows_qualification.py` 使用同一原生主机锁，重新核对实际 880 项的原始资产、31 批独立全路径回放、R 重建、24 次演练、长链 NUTS、24 项性能剖析与三份最长预算预测比较。明确留证的编译失败可以与同输入的有效 eager 路径并存。预测超出预设倍数的结果原样保留。签发文件绑定原始台账 SHA-256，容量确认另用 `prospective_capacity.py`。
