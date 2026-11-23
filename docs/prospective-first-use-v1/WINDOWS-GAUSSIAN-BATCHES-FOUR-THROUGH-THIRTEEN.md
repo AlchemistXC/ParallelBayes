@@ -210,3 +210,19 @@ CUDA MALA 完成前三份拟合的六个调用，以及前两份独立校准各�
 回执 `output/gaussian-batches-04-13-mid128-n4096-cpu-cuda-rwm-paired-observation-01.json` 的 SHA-256 为 `5a9c5e40301db9547f5051a8ad33fc2d1a27fd566de16bf7de6c904a87572dd2`。
 
 16:11 JST，原生 Job 有 5 个活动进程，正在执行 CUDA MALA 第一份拟合输入的 W32。128 维长预算校准累计完成 181 个完整调用和 27 个探测，未记录失败。通过四组合完整独立重放后再接续 8 维校准。资格表 456 项完成、424 项未启动，正式留出调用为 0。
+
+17:06 JST，RTX 5080 的 4096 步 CUDA MALA 完成 60 个完整调用、9 个探测、0 失败。三份拟合的实际主 tape 和顺序/W32 接受事件一一配对。全组独立审计核验每链 4,608 步、接受事件、拒绝自环和 R 往返，阈值精确重建。完整调用嵌套 worker 墙钟合计 3,283.632 秒，探针 44.203 秒。汇总辅助检查初次沿用了 CPU 标签，按原始 CUDA 标签更正后通过，未触发采样。
+
+回执 `output/gaussian-batches-04-13-mid128-n4096-cuda-mala-fit-closed-01.json` 的 SHA-256 为 `7cc8049bfcacdf6f5f396b9e7d9a4bb4461eb9ca929301b8975e4ef55ae486fc`。
+
+回执 `output/gaussian-batches-04-13-mid128-n4096-cuda-mala-closed-01.json` 的 SHA-256 为 `5dd79bfce0d420d0eee3374521cf2ba7e6562a03d84d7f4cb18b5131f685566e`。
+
+使用同一 Windows 主机与固定核的 60 组 CPU/CUDA MALA 共享实测随机数组，接受数组全部一致。对九份独立校准输入，直接顺序的 CPU/CUDA worker 墙钟比中位数为 0.631，同臂 W32 为 4.813。CUDA 窗口的主机标量等待占采样段的中位数比例为 64.6% 至 77.7%，等待可包括此前提交的 GPU 工作。实际最大 Torch 分配 446,751,232 字节、最大保留 616,562,688 字节。各臂用时、主机计数和失败检查保存在配对回执。
+
+回执 `output/gaussian-batches-04-13-mid128-n4096-cpu-cuda-mala-paired-observation-01.json` 的 SHA-256 为 `81c7b86c3ba70104a3338d1070069d7ec213ff50a5ac4c383168ecb30121e54b`。
+
+17:08 JST，128 维、16,384 行的 4096 步四组合校准累计 240 个完整调用与 36 个探测，0 失败。完整独立重放确认输入、路径和校准可复算，审计 SHA-256 为 `be4e6796c3edd95a5b656fbdadff63933fd5603694107cf481ec8ca310ed8802`，采集与重放原生 Job 均已确认关闭。
+
+回执 `output/gaussian-batches-04-13-mid128-n4096-calibration-closed-01.json` 的 SHA-256 为 `c4f22b4a5e1fd6b63be4d86a1585ae890bbd2ca2414aa91f1c2c06bf5ad4e65d`。
+
+同一控制器已进入 8 维、2,048 行的 4096 步开发校准，主进程 PID 6352 经创建时间、命令行和归属核实。第 11 批等待 8 维校准及两种条件的短链预测。全资格表 456 项完成、424 项未启动，正式留出为 0。
