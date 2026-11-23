@@ -198,3 +198,15 @@ CUDA MALA 完成前三份拟合的六个调用，以及前两份独立校准各�
 回执 `output/gaussian-batches-04-13-mid128-n4096-cpu-mala-fourth-family-closed-01.json` 的 SHA-256 为 `0c25add001fa3d459a7602d1ccde5c7f71623ef33d249a134ca988718551ce35`。
 
 本预算、目标和 CPU 条件的前四份独立输入上，顺序/窗口 worker 墙钟比范围为 0.149–0.208。逐输入的冻结预测与实测继续保留。原生 Job 正在执行第五份 W4，累计 91 个完整调用、14 个探测，未记录失败。正式留出为 0。
+
+16:04 JST，128 维长预算 CPU MALA 开发组合完成 60 个完整调用和 9 个探测，0 失败。第 5 至 9 份独立输入各自的六臂证据另存为同前缀的 family-closed 回执。组汇核对 12 份实际 tape 身份、逐臂独立路径、接受、拒绝自环、R 交付和先行预测，并精确重建阈值。最大归一化路径误差 0.04565232，完整调用和探针的嵌套 worker 墙钟分别为 7,308.369 和 69.923 秒。九份独立输入上窗口的顺序/窗口 worker 墙钟比中位数为 0.149–0.207。
+
+回执 `output/gaussian-batches-04-13-mid128-n4096-cpu-mala-closed-01.json` 的 SHA-256 为 `8b4dba947056fd3a19e088b9861149f2c88dd7c3af23561f9487775389461fc0`。
+
+16:10 JST，CUDA RWM 完成 60 个完整调用和 9 个探测，0 失败，实际张量为 cuda:0、torch.float64。完整调用嵌套 worker 墙钟合计 399.128 秒，探针 19.072 秒。相同 Windows 主机、目标、输入和执行方式的 CPU/CUDA RWM 配对共 60 组，实际随机数组与接受数组均一致，逐臂独立路径核对通过。九份独立输入的同臂 CPU/CUDA 墙钟比按臂描述，顺序中位数 1.335，W32 中位数 1.979。
+
+回执 `output/gaussian-batches-04-13-mid128-n4096-cuda-rwm-closed-01.json` 的 SHA-256 为 `bc1e370465805b3c17ec9ed7a82403ce5511f7a879cb5b1c8380cb207f889148`。
+
+回执 `output/gaussian-batches-04-13-mid128-n4096-cpu-cuda-rwm-paired-observation-01.json` 的 SHA-256 为 `5a9c5e40301db9547f5051a8ad33fc2d1a27fd566de16bf7de6c904a87572dd2`。
+
+16:11 JST，原生 Job 有 5 个活动进程，正在执行 CUDA MALA 第一份拟合输入的 W32。128 维长预算校准累计完成 181 个完整调用和 27 个探测，未记录失败。通过四组合完整独立重放后再接续 8 维校准。资格表 456 项完成、424 项未启动，正式留出调用为 0。
