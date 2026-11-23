@@ -92,6 +92,12 @@ python -B scripts/prospective_plan/replay_qualification_diagnostics.py --batch 1
 
 路径入口也会用独立 SciPy 重算 ODE 交付中的 `hare_t20`，R 入口另行重建诊断。第 17 批原始数据尚待前置校准，因此当前只完成了回执的 Windows 搬移校验。
 
+### 首份已关闭 ODE 配对的原始路径增量
+
+`D:/workspace/ParallelBayes/output/prospective-ode-first-pair-raw-return-01` 保存实际随机数组、两条路径、决定和终态共 17 个成员。Windows 已从独立目录重读，两条实际轨迹的接受事件零失配，重复接收写入 0 字节。单块为 1,751,710 字节，SHA-256 为 `2fa70d81417d7c5202c168478051c5b5bf57a03f7c9eb58080cb4d7d56939837`。`path-replay.json` 的 SHA-256 为 `d713f3b8589e86d2e041ebc07fe7b12a7c797d9a2733044131fe1deb302a5154`。完整小包清单 `DELIVERY-SHA256.json` 的 SHA-256 为 `4898c0bc34dd946a5f608d5ae2c69f150c00ac0cba6be9755cc363b92077bb97`。
+
+增量源码 bundle 的 HEAD 为 `386527c2d0fa6b68343a8b0cb752ff06f7740420`，前置为 `2b82c245c5dd6055928704d3e76da5ecc9e60963`。bundle SHA-256 `c43862f67b81c7a2ea869106ed57aa002f07ee19c5b49732e3a34f6480ffac26`。在 Mac 执行 `READ-ME-FIRST.md` 中的两条只读路径回放前先建立新的分析目录。路径增量的核验范围含原数组、原路径以及每步接受事件和拒绝自环。R 诊断二进制和求解日志保留在原 Windows 目录，随完整 ODE 数据组交付。Mac 独立接收和路径复验仍待实际执行。
+
 ## 最终原生资格回执
 
 `scripts/prospective_plan/issue_windows_qualification.py` 使用同一原生主机锁，重新核对实际 880 项的原始资产、31 批独立全路径回放、R 重建、24 次演练、长链 NUTS、24 项性能剖析与三份最长预算预测比较。明确留证的编译失败可以与同输入的有效 eager 路径并存。预测超出预设倍数的结果原样保留。签发文件绑定原始台账 SHA-256，容量确认另用 `prospective_capacity.py`。
