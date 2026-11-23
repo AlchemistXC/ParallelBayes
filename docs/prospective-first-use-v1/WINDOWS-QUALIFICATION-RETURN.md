@@ -102,6 +102,10 @@ python -B scripts/prospective_plan/replay_qualification_diagnostics.py --batch 1
 
 第二份源码 bundle 的 HEAD 为 `90be584b1c99a32eba6411cf0fc12d76efdde05a`，前置为第一份路径增量的 `386527c2d0fa6b68343a8b0cb752ff06f7740420`，bundle SHA-256 为 `c2115d6e19592db04cf5ee336dce6343158df580a15250621b273567b0a046ec`。包内 `READ-ME-FIRST.md` 绑定第二份原始输入和两条完整路径的 Mac 只读回放命令。Mac 仍需实际执行。两份小包分别使用独立接收目录，原始 R 二进制和求解波继续随完整 ODE 数据组保存。
 
+第三份增量 `D:/workspace/ParallelBayes/output/prospective-ode-third-pair-raw-return-01` 共 23 个成员、1,773,682 字节。单块 SHA-256 为 `d54ca31198451329dda3c0296ce41789b0bc2bd0a98f39b46b702f3bb48c287e`，`path-replay.json` SHA-256 为 `19ecaee84ac4533ec695bb4ed0260fefe0611dae816386332bf4ed174b96376f`。Windows 已搬移校验两条新路径、三个独立输入的原拟合回执、`fit.json` 与首份校准预测。重复接收写入 0 字节。`DELIVERY-SHA256.json` SHA-256 为 `37597426a33f6881c63054c134c18fc56f0248ab2b84fca503140d987f27c90d`。该增量包含配对基线不可变的启动回执，随后发生的基线数据仍在原执行目录。
+
+第三份增量 bundle 核对 HEAD `4cfa0e9b15853a680286d282c4056ff6b4579574` 和前置 `90be584b1c99a32eba6411cf0fc12d76efdde05a`，SHA-256 为 `02f7a9e868523f459d637d3696d7e84005f1ed3cfe0fc2977911c8b56f8aa610`。包内含实际只读接收与回放命令。三份增量仍待 Mac 实际接收和复验。
+
 ## 最终原生资格回执
 
 `scripts/prospective_plan/issue_windows_qualification.py` 使用同一原生主机锁，重新核对实际 880 项的原始资产、31 批独立全路径回放、R 重建、24 次演练、长链 NUTS、24 项性能剖析与三份最长预算预测比较。明确留证的编译失败可以与同输入的有效 eager 路径并存。预测超出预设倍数的结果原样保留。签发文件绑定原始台账 SHA-256，容量确认另用 `prospective_capacity.py`。
