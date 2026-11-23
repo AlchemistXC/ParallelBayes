@@ -30,6 +30,8 @@
 
 `output/qualification-runtime-observation-01.json` 保存了 18 项启动登记的实机核对，SHA-256 `edf65de5fba291c2e74a735c870ada7d8c0d1bc5c8f996ca12c617aaa4260d5c`。12 个活动控制器均匹配登记的 PID、创建时间和命令。存在的执行检出逐一匹配其固定提交。记录覆盖当前原生辅助 Job、后续执行控制器及等待的诊断和回传控制器。未发现正式留出派发。
 
+20:19 JST 再次读取 Windows 进程。ODE、最长预算、性能剖析、对账、R 重建以及两个私有回传控制器共七个存活，均匹配 PID、创建时间、命令和启动脚本哈希。已存在的四个固定执行检出逐一核对了 HEAD，后继等待关系与启动脚本一致。正式采样驱动的原生查询结果为 0。回执 `output/qualification-controller-chain-observation-03.json` 的 SHA-256 为 `e60330564768c0055cef9a7085ce7d1554f57cabf995a774278d137a38be515`。
+
 ## 搬移后重建 R 诊断
 
 对一批已经关闭的资格结果，先用 `replay_early_gaussian.py` 做独立路径与接受事件回放。随后用接收机实际的 Rscript 和 posterior 库重算保留样本诊断。以下示例为第 2 批，两个分析输出路径均须新建。
