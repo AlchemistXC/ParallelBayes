@@ -91,3 +91,15 @@ python -B scripts/prospective_plan/replay_qualification_diagnostics.py --batch 1
 ```
 
 路径入口也会用独立 SciPy 重算 ODE 交付中的 `hare_t20`，R 入口另行重建诊断。第 17 批原始数据尚待前置校准，因此当前只完成了回执的 Windows 搬移校验。
+
+## 最终原生资格回执
+
+`scripts/prospective_plan/issue_windows_qualification.py` 使用同一原生主机锁，重新核对实际 880 项的原始资产、31 批独立全路径回放、R 重建、24 次演练、长链 NUTS、24 项性能剖析与三份最长预算预测比较。明确留证的编译失败可以与同输入的有效 eager 路径并存。预测超出预设倍数的结果原样保留。签发文件绑定原始台账 SHA-256，容量确认另用 `prospective_capacity.py`。
+
+在所有原生任务结束且 R 重建完成后，以新的 `windows_qualification.json` 路径运行：
+
+```powershell
+& $pbPython -B scripts/prospective_plan/issue_windows_qualification.py --evidence-output $pbEvidence --host-lock $pbLock --output $pbQualification
+```
+
+当前只验收拒绝条件和记录绑定。便携核验 8 通过、0 失败、0 跳过，`output/qualification-issuer-tests-02/tests.xml` 的 SHA-256 为 `9cb00dcde4d0309e6b6c86e637d172f53ca2e64fa1af2243076ad64cc8ef4b20`。实际原生共享锁竞争返回 `HostBusy`、退出码 1，未写资格回执。`output/qualification-issuer-native-guard-observation-01/receipt.json` 的 SHA-256 为 `026fc0591c1ea2b5e925166d92e22ac7e08fb2082262a3f657a3fc907ca6358f`。完整签发待实际资格完成，新增正式留出调用为 0。
