@@ -37,3 +37,17 @@ CPU MALA 首份开发输入的顺序与 W32 均已完成。同一实际输入的
 回传规划器的实际只读清点已核对原高成本校准目录和当时最新的八份拟合、校准、成本及控制器回执。当时校准 Job 仍活跃，完整逐文件封存待任务结束。清点回执 `D:/workspace/ParallelBayes/output/prospective-return-planner-coverage-02/receipt.json` 的 SHA-256 为 `8b1dcd5914dbf1ff644e0e933e74006d1a0e0f1714fdb138339c7a1f4f76742b`。
 
 08:36 JST，第七份 CPU MALA 独立校准完成顺序与五个窗口。每条链核验 1,536 步，接受事件和拒绝自环零失配，六种方式均无回退。实际 tape 与前六份独立校准及三份拟合分别不同。预测先于基线落盘。顺序 worker 墙钟 30.365 秒，窗口为 212.206 至 271.121 秒。回执 `output/gaussian-batches-04-13-high-cpu-mala-seventh-family-closed-01.json` 的 SHA-256 为 `e8700f05726cc658bec95f42c683ef6a1563629a8061183f1be63c00287a65be`。原生 Job 有 5 个活动进程，已进入第八份输入的 W4。高成本校准累计完成 109 个完整调用和 17 个探测，未记录失败。
+
+09:19 JST，最后两份高成本 CPU MALA 校准均完成。第八、九份的顺序和五窗口分别通过每链 1,536 步路径核验，接受事件和拒绝自环零失配，未回退，预测均在基线前封口。
+
+`output/gaussian-batches-04-13-high-cpu-mala-eighth-family-closed-01.json` SHA-256 `094438fe1b1f2b2cf906d15821d7dd3da7955dca5454b6af30465d53a5ee24a1`。
+
+`output/gaussian-batches-04-13-high-cpu-mala-ninth-family-closed-01.json` SHA-256 `afb80b0a2952c2a5873b21c6804df30c048943e1ac97ecc7515a44b02cedc123`。
+
+CPU MALA 分组的 60 个完整调用和 9 个探测全部完成，0 失败。完整调用的嵌套 worker 墙钟合计 12,020.282 秒，探针另计 234.037 秒，均不与外层墙钟相加。九份独立输入上，各窗口相对同输入顺序执行的 worker 墙钟比中位数为 7.28 至 9.26。组汇首次只读检查误比了 tape 文件与实际数组两种哈希；修正后分别核对 NPZ 清单和数组身份，并绑定全部原终态。该修正无采样调用，完整校准的独立重放仍待 CPU/CUDA 各分组结束。
+
+`output/gaussian-batches-04-13-high-cpu-mala-closed-01.json` SHA-256 `2ec363a7a003c511415786d559c980e0a24f0f701fcb12773cee5ac881fec027`。
+
+同一原生 Job 已接续 CUDA RWM。实际 RTX 5080 上的首份拟合输入，顺序和 W32 都以 torch.float64 驻留 cuda:0，配对数组一致，接受和拒绝自环零失配。两臂 worker 墙钟分别为 4.498 和 3.974 秒。单点 nvidia-smi 观测与配对费用同存。
+
+`output/gaussian-batches-04-13-high-cuda-rwm-observation-01.json` SHA-256 `a0020bf264fe5b1137a0853693a1ff46ac857322c96a50fee31264d755dcbab0`。
