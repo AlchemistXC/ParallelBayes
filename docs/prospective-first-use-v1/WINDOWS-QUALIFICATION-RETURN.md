@@ -103,3 +103,5 @@ python -B scripts/prospective_plan/replay_qualification_diagnostics.py --batch 1
 ```
 
 当前只验收拒绝条件和记录绑定。便携核验 8 通过、0 失败、0 跳过，`output/qualification-issuer-tests-02/tests.xml` 的 SHA-256 为 `9cb00dcde4d0309e6b6c86e637d172f53ca2e64fa1af2243076ad64cc8ef4b20`。实际原生共享锁竞争返回 `HostBusy`、退出码 1，未写资格回执。`output/qualification-issuer-native-guard-observation-01/receipt.json` 的 SHA-256 为 `026fc0591c1ea2b5e925166d92e22ac7e08fb2082262a3f657a3fc907ca6358f`。完整签发待实际资格完成，新增正式留出调用为 0。
+
+`scripts/windows/run_qualification_issuer_after_closeout.ps1` 等待原始对账、R 重建及有界回传规划的原生控制器。进程等待依据登记 PID、创建时间、命令行与真实句柄。对账和 R 重建确认成功后，它从记录的提交建立独立检出，再以原共享锁启动只读签发工具。实际通过时，输出目录保存最终资格回执、增量源码 bundle 和成员 SHA-256。进程身份异常、输入证据缺失或校验失败均保留原错误，供接续排查。
