@@ -106,6 +106,12 @@ python -B scripts/prospective_plan/replay_qualification_diagnostics.py --batch 1
 
 第三份增量 bundle 核对 HEAD `4cfa0e9b15853a680286d282c4056ff6b4579574` 和前置 `90be584b1c99a32eba6411cf0fc12d76efdde05a`，SHA-256 为 `02f7a9e868523f459d637d3696d7e84005f1ed3cfe0fc2977911c8b56f8aa610`。包内含实际只读接收与回放命令。三份增量仍待 Mac 实际接收和复验。
 
+### 首份 ODE 校准顺序与窗口 4 增量
+
+`D:/workspace/ParallelBayes/output/prospective-ode-first-calibration-w4-return-01` 保存 49 个原始成员，包括预测探测、共用实际输入、顺序与窗口 4 的路径、求解波、R 二进制和完整终态。单块为 11,261,694 字节，SHA-256 `0fba70c7440b8f7598b8479a0c492e02b2035867b11cf52469b4fc0444c0a8bf`；`calibration-w4.json` 的 SHA-256 为 `98980303d2ff17647faa92ec9ca243b08d7a5989bf74af56596afd7fd0089789`。Windows 已在短路径的新接收目录核验 49 个成员。重复接收写入 0 字节，所有成员与生成的接收清单共 50 个文件的大小、哈希和修改时间保持一致。原长路径接收及两次外层断言的失败记录随包保留，沿用原清单与块完成核验。
+
+执行源码固定于 `6e0cb2b31548d22130f10d883075d9d0962431d2`。包内 `READ-ME-FIRST.md` 给出源 bundle、准确的接收参数和两条独立 SciPy 回放命令。Mac 的实际接收与复验仍待执行，本包只覆盖首份校准输入的两条完整路径。
+
 ## 最终原生资格回执
 
 `scripts/prospective_plan/issue_windows_qualification.py` 使用同一原生主机锁，重新核对实际 880 项的原始资产、31 批独立全路径回放、R 重建、24 次演练、长链 NUTS、24 项性能剖析与三份最长预算预测比较。明确留证的编译失败可以与同输入的有效 eager 路径并存。预测超出预设倍数的结果原样保留。签发文件绑定原始台账 SHA-256，容量确认另用 `prospective_capacity.py`。
