@@ -67,3 +67,9 @@ python -B scripts/prospective_plan/replay_early_gaussian.py "$received/gaussian-
 `output/private-transfer-corners-04-07/windows-native-20261123T033447Z.tar` 为 1,372,160 字节，SHA-256 `7267bef22924b2f8026646fc8deae6e22e58b5ede442d37c94d4b4010305a470`。第 4 至 7 批的 256 项台账及各批原生终态、独立重放报告和资源观察均纳入。Windows 对 37 个成员逐件验证、解包至新目录并按原清单重新取哈希。解包回执 `output/private-transfer-corners-04-07/extraction-verification.json` 的 SHA-256 为 `b37b3158e67b69ea928d338bee6c9b6c433b3bc28c86e6f4872346d4864a20b2`。
 
 增量源码 bundle 为 17,985 字节，SHA-256 `6f813438f58782831b0114c943d2790d11c4dca84fb9d303df5a0a526cfb9489`。实际 `git bundle verify` 以及解包后的二次核验确认头 `a6e6378f4cef4b2ef5eb2a5c0b7f63b05421781e`，前置 `0bb6effcac48fef67ebe7094dec8d2ed59654394` 由上一私有元数据包提供。四角累计 384 项完成。这个包只含元数据和源码，工作流原始数组仍位于 Windows 原目录，待有界传输和 Mac 独立重放。
+
+## 576 项时点的元数据增量
+
+`output/private-transfer-batches-08-16/windows-native-20261123T101230Z.tar` 为 1,382,400 字节，SHA-256 `5e3f4f8353654fd9b19bbf2233dff045dd70472caca85638e0bb02c8125725d9`。包含第 8–16 批新完成的 192 项台账、独立重放、原生终态、资源回执、两份短链预测及首条常规 ODE 拟合的只读摘要。Windows 对 83 个成员逐一核对并安全解包到新目录，再验证大小和 SHA-256。解包回执 `output/private-transfer-batches-08-16/extraction-verification.json` 的 SHA-256 为 `7e34a8a3a03aad0320e2de7af77ee311af1253ab04a19f2e2acc7cce6e1c4109`。
+
+增量源码 bundle 为 13,285 字节，SHA-256 为 `db3d09bf3d1e48d75979ce29d2a1fa36e162b7c55a49d59bd59dc32ea0b95b59`，HEAD `0ed2297d045f5aa8359ae65d35a00610c48fe9f6`，前置 `a6e6378f4cef4b2ef5eb2a5c0b7f63b05421781e` 由第 4–7 批元数据增量提供。原始轨迹和 R 二进制待有界传输。该包保存本机核验的元数据和源身份，Mac 独立原始回放仍待完成。
