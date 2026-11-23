@@ -120,3 +120,15 @@ CUDA MALA 完成前三份拟合的六个调用，以及前两份独立校准各�
 资源回执 `output/gaussian-batches-04-13-batch-five-resource-observation-01.json` 的 SHA-256 为 `a986bc743275556b0bf8454b4a6489d2eef459ca1013c6d335f5de87fab6fda9`。
 
 第 6 批只读合同通过，绑定上述台账、重放和 `3323699347a2e04f20e2649d218da050f1523cea2cda644a609f37a5f5475ec7` 输入封存。原生控制器已接续 64 项，核实主要进程 PID 12936 与原生 Job 归属。前五批共完成 256 项，尚有 624 项，正式留出采样为 0。
+
+## 第 6 批完整终态
+
+11:47 JST，128 维、256 行条件的第 6 批 64 项全部完成，0 失败。两份四链输入均通过每链 1,536 步的完整独立重放，接受事件和拒绝自环零失配。路径最大归一化误差 0.02580225，8 个首次使用选择全部可复算。CUDA RWM 对两份输入均选择 W64，直接顺序/首次使用 worker 墙钟比为 1.207 和 1.268，其余三组均选择顺序且计入探测成本。两份输入均未回退。
+
+原台账 SHA-256 `2d6a3e41b930321cadb07435c26ad1330c646bc582943a5ab297af1febe376f3`，独立重放 SHA-256 `eddd330802c5f37898cb43537d1f6a444cbc25476f24244d0de294acfbce53f6`。终态回执 `output/gaussian-batches-04-13-batch-six-closed-01.json` 的 SHA-256 为 `d268ec7032b4e36bfc475e191285bc77d4171abfed8a6adaccd7e467bfd1f693`。
+
+64 个 worker 的嵌套墙钟合计 384.636 秒。已采样进程集合 RSS 最大 1,659,052,032 字节，CUDA 张量最大实际分配 94,976,512 字节，最大保留 100,663,296 字节。
+
+资源回执 `output/gaussian-batches-04-13-batch-six-resource-observation-01.json` 的 SHA-256 为 `fbaa46a6914f77486f4075359bde2961fceac346c25a44ad05202b015d0c0cee`。
+
+第 7 批只读合同绑定第 6 批台账、重放及输入封存 `a17cdf5adb67f87d6ead3576fbb7dfc83548d11fdb7348978b57f9746548af4c`，放行 128 维和 8 维各一份 65,536 行输入，共 64 项。已核对主要进程 PID 19424 的创建时间、命令和原生归属。观测时前六批 320 项完成，正式留出采样为 0。
