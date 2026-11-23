@@ -51,3 +51,15 @@ CPU MALA 分组的 60 个完整调用和 9 个探测全部完成，0 失败。�
 同一原生 Job 已接续 CUDA RWM。实际 RTX 5080 上的首份拟合输入，顺序和 W32 都以 torch.float64 驻留 cuda:0，配对数组一致，接受和拒绝自环零失配。两臂 worker 墙钟分别为 4.498 和 3.974 秒。单点 nvidia-smi 观测与配对费用同存。
 
 `output/gaussian-batches-04-13-high-cuda-rwm-observation-01.json` SHA-256 `a0020bf264fe5b1137a0853693a1ff46ac857322c96a50fee31264d755dcbab0`。
+
+09:45 JST，RTX 5080 上 CUDA RWM 组完成 60 个完整调用、9 个探测、0 失败。首份开发拟合的 CPU/CUDA、RWM/MALA、顺序/W32 共八个工作流均通过每链 1,536 步的独立审计。同核实际随机数组与接受数组在 CPU/CUDA 间相同，轨迹归档文件哈希存在差异。配对使用 float64，分别保留各臂计时和设备内存。
+
+`output/gaussian-batches-04-13-high-fit-cross-device-observation-01.json` SHA-256 `1a64efdff5f34dcbc3dddb82245444c5212c984b23aabebbc27d7b2d7badf187`。
+
+CUDA MALA 完成前三份拟合的六个调用，以及前两份独立校准各六个调用。前两份的顺序与五窗口均使用 cuda:0 和 torch.float64，独立核验接受事件和拒绝自环零失配，未触发回退。两份实际主 tape 分别与拟合和彼此独立，预测终态均先于基线。两份输入上 W32 的顺序/窗口 worker 墙钟比为 1.166 和 1.174，W64 为 1.484 和 1.492；W4、W8、W16 比值均低于 1。这里计的是两份输入上的执行器调用，首次使用全程费用由资格任务另计。
+
+`output/gaussian-batches-04-13-high-cuda-mala-first-family-closed-01.json` SHA-256 `aa476d65113aa95d8e07f504524771f4e36680a31d18e0605403afb615defe38`。
+
+`output/gaussian-batches-04-13-high-cuda-mala-second-family-closed-01.json` SHA-256 `37f3c6f8230efb98bf996ad61f79a98476b9b9ead6df0aa4a3dabb5598830d68`。
+
+观测时高成本开发校准共完成 199 个完整调用、30 个探测，0 失败。原生 Job 有 5 个活动进程，执行 CUDA MALA 第三份独立输入的 W4。四组合独立终审和第 4 批资格放行仍待完成。
