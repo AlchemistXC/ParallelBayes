@@ -63,3 +63,15 @@ CUDA MALA 完成前三份拟合的六个调用，以及前两份独立校准各�
 `output/gaussian-batches-04-13-high-cuda-mala-second-family-closed-01.json` SHA-256 `37f3c6f8230efb98bf996ad61f79a98476b9b9ead6df0aa4a3dabb5598830d68`。
 
 观测时高成本开发校准共完成 199 个完整调用、30 个探测，0 失败。原生 Job 有 5 个活动进程，执行 CUDA MALA 第三份独立输入的 W4。四组合独立终审和第 4 批资格放行仍待完成。
+
+10:03 JST，CUDA MALA 前五份独立校准的 30 组工作流均通过每链 1,536 步的路径核验，接受事件和拒绝自环零失配，未触发回退。第三至第五份的预测先于基线封存。同一原生 Job 已执行第六份顺序基线，整个高成本校准累计 216 个完整调用、33 个探测、0 个失败终态。
+
+`output/gaussian-batches-04-13-high-cuda-mala-third-family-closed-01.json` SHA-256 `f27a1a6b1ac502e2c93155cf30c7a84e18f0b1ff7a4ff128e931932e83cdfd69`。
+
+`output/gaussian-batches-04-13-high-cuda-mala-fourth-family-closed-01.json` SHA-256 `e70f4a1f8ce856257f3e96328497bd0ec2fdf1ff8388f3219add60b080b01279`。
+
+`output/gaussian-batches-04-13-high-cuda-mala-fifth-family-closed-01.json` SHA-256 `2e878d8bdc78e6020d9175f40f9eea1fd14a713c386a838c2b34d7085e279401`。
+
+前五份独立输入的已保存埋点显示，W4 与 W64 的主机标量读取次数中位数分别为 3,864 和 333，采样段中位数为 143.41 和 21.47 秒，worker 墙钟中位数为 154.52 和 32.62 秒。同一组窗口调用的主机标量等待约占采样段中位数比例 89.8% 至 94.3%。这些等待区间可包含之前提交的 GPU 工作，属于采样时间内部，不能相加。W64 的已观测最大 Torch 分配量和保留量分别为 1,365,586,432 和 2,044,723,200 字节，分别绑定到实际结果。此处覆盖设备上的五份开发输入，正式性能剖析和资格执行待后续阶段。
+
+`output/gaussian-batches-04-13-high-cuda-mala-host-wait-observation-01.json` SHA-256 `0e83750075988db779af5ced463c1f874de94665a64f618a9e1f9a8b0b875f64`。
