@@ -73,3 +73,21 @@ python -B scripts/prospective_plan/replay_early_gaussian.py "$received/gaussian-
 `output/private-transfer-batches-08-16/windows-native-20261123T101230Z.tar` 为 1,382,400 字节，SHA-256 `5e3f4f8353654fd9b19bbf2233dff045dd70472caca85638e0bb02c8125725d9`。包含第 8–16 批新完成的 192 项台账、独立重放、原生终态、资源回执、两份短链预测及首条常规 ODE 拟合的只读摘要。Windows 对 83 个成员逐一核对并安全解包到新目录，再验证大小和 SHA-256。解包回执 `output/private-transfer-batches-08-16/extraction-verification.json` 的 SHA-256 为 `7e34a8a3a03aad0320e2de7af77ee311af1253ab04a19f2e2acc7cce6e1c4109`。
 
 增量源码 bundle 为 13,285 字节，SHA-256 为 `db3d09bf3d1e48d75979ce29d2a1fa36e162b7c55a49d59bd59dc32ea0b95b59`，HEAD `0ed2297d045f5aa8359ae65d35a00610c48fe9f6`，前置 `a6e6378f4cef4b2ef5eb2a5c0b7f63b05421781e` 由第 4–7 批元数据增量提供。原始轨迹和 R 二进制待有界传输。该包保存本机核验的元数据和源身份，Mac 独立原始回放仍待完成。
+
+## ODE 开发证据增量
+
+`D:/workspace/ParallelBayes/output/prospective-ode-fit-proofs-return-01` 保存顺序拟合的关闭回执、窗口 32 的配对输入以及运行中日志前缀佐证。`ode-fit-proofs.json` 的 SHA-256 为 `7c2599d655c50afcb07f071301976d5418a6d83bdad5fe63cdcf2509e6fc0576`。单块 `ode-fit-proofs.block` 为 17,798 字节，SHA-256 `9e6c52e8a03d8fcd286a01e0fc1a7dd8c1a9d0c638719b3456a1f43a8bfc6222`。Windows 新目录接收并核对三个文件，重复接收写入 0 字节，三文件的大小、SHA-256 和修改时间保持一致。首次外层检查误读分块字段，已保留失败记录并从原清单继续，清单与原件均未重建。`DELIVERY-SHA256.json` 的 SHA-256 为 `026d9cd05323d752608f1983356c76118c45b2e6655980933de7142b4fa71fb7`。
+
+该增量的源码 bundle 需要第 8–16 批元数据增量提供的 `0ed2297d045f5aa8359ae65d35a00610c48fe9f6`。bundle HEAD 为 `2b82c245c5dd6055928704d3e76da5ecc9e60963`，SHA-256 为 `045f85d48a119a5b8fb34e1bdf6287adba704bf9ec1ba881126eaa3b9e3172a1`。Mac 可按前文命令接收块 0，使用上述清单文件的 SHA-256 与全新接收目录。该块只含三份回执，所引用的开发轨迹与资格原始数据由后续 ODE 数据组提供。
+
+收到完整 ODE 数据组后，先验证冻结输入。对每个有原始终态的资格批执行只读重放。以下为第 17 批的目录形状，两个分析输出均须选用新路径：
+
+```sh
+python -B scripts/prospective_plan/ode_proxy_inputs.py verify "$received/ode-proxy-inputs-01"
+ode_batch="$received/ode-proxy-qualification-campaign-01/batch-17/results"
+python -B scripts/prospective_plan/replay_early_gaussian.py "$ode_batch" "$analysis/batch-17-paths.json"
+python -B scripts/prospective_plan/replay_qualification_diagnostics.py --batch 17 --evidence "$ode_batch" \
+  --output "$analysis/batch-17-r" --rscript "$rscript" --r-library "$rlib"
+```
+
+路径入口也会用独立 SciPy 重算 ODE 交付中的 `hare_t20`，R 入口另行重建诊断。第 17 批原始数据尚待前置校准，因此当前只完成了回执的 Windows 搬移校验。
