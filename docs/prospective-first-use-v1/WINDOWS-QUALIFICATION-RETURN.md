@@ -126,6 +126,8 @@ W64 的独立增量位于 `D:/workspace/ParallelBayes/output/prospective-ode-fir
 
 第二份输入的 W4 增量位于 `D:/workspace/ParallelBayes/output/prospective-ode-second-calibration-w4-return-01`，共 18 个成员。单块 6,103,835 字节，SHA-256 `908f5a76fb605ae235db20e17aca43e5c1d18bb4488d803cafea15e500d533fe`，传输清单 SHA-256 `80ecaab52f53e697853374b21a5b0274e9f4ef79d804c63690beacccceb38fc5`。Windows 已独立接收并逐件核验，重复接收新增 0 字节，含生成清单共 19 个文件保持大小、哈希和修改时间。Mac 按 `READ-ME-FIRST.md` 使用第二份基线包的实际数组回放本增量。Mac 收包与复验仍待执行。
 
+第二份输入的 W8 增量位于 `D:/workspace/ParallelBayes/output/prospective-ode-second-calibration-w8-return-01`，同样包含 18 个成员，保存 W8 原始路径、求解波、实际 R 二进制、审计终态与配对回执。单块 7,066,885 字节，SHA-256 `1e239a571c60d79c286a7144262c9d4ec483ace53b9a67cbb1f5348022a56cf7`，传输清单 SHA-256 `a7d1f9ddc7ba0cc41cd511ce34e71f1ca0a3eecba9e9bf2696e1913a9cdfcabf`。Windows 独立接收逐件核验，重复接收新增 0 字节，含接收清单的 19 个文件保持大小、哈希和修改时间。实际输入仍由第二份基线包提供，Mac 接收与重放仍待实际执行。
+
 ## 最终原生资格回执
 
 `scripts/prospective_plan/issue_windows_qualification.py` 使用同一原生主机锁，重新核对实际 880 项的原始资产、31 批独立全路径回放、R 重建、24 次演练、长链 NUTS、24 项性能剖析与三份最长预算预测比较。明确留证的编译失败可以与同输入的有效 eager 路径并存。预测超出预设倍数的结果原样保留。签发文件绑定原始台账 SHA-256，容量确认另用 `prospective_capacity.py`。
