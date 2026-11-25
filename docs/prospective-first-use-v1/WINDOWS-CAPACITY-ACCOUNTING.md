@@ -1,5 +1,7 @@
 # Windows 实测容量账
 
+2026-11-25 21:29 JST 从原终态重新对账常规 ODE、1,024 保留步、CPU RWM 的开发费用。该组已完成 34 次完整调用和 5 次独立预测探测，累计已知 worker 墙钟为 180,010.166 秒（50.003 小时）。本次新增窗口 4、8、16 的终态哈希和耗时均与各自独立审计回执一致。窗口 32 已启动，余下 25 次完整调用和 4 次独立探测未启动。运行中费用、独立审计和后续调用仍为未定；已知墙钟仅适用于该组。回执 `output/ode-normal-n1024-cpu-rwm-calibration-cost-snapshot-04.json`，SHA-256 `47a69279e5e6b9b1c48cc895be5ab0c37fd97e7668a4bf2d8ba26edf1d251c34`。
+
 2026-11-23 03:12 JST 已从本机 Windows 11 读取物理卷、内存、CPU、显示设备和驱动。工作目录在 D 卷，NTFS，总容量 2,000,381,014,016 字节，观测空闲 1,366,619,246,592 字节。RTX 5080 驱动 616.56，设备总显存 16,303 MiB，查询时空闲 14,547 MiB。后者是设备瞬时余量。单任务分配、保留和峰值须从实际运行回执核验。C、D 卷完整数值、机器版本和原命令保存在 `output/prospective-capacity-observation-01/native-observation.json`，SHA-256 `83ba78eecc2c030fa2d73d91e027b7e40f3ed2bb7e4aeef7ddd37e077ef041cc`。
 
 `prospective_capacity.py` 按原协议把 Windows 独占机时、Windows 工作盘、Mac 接收峰值和长期归档分别与已确认额度的 80% 核对。共用同卷的角色另合计实际并存峰值。分别核对单任务 RAM 和 VRAM，分开保存物理观测、实际预算及保守用量的证据哈希。最新回归 **73 通过、0 失败、0 跳过**，XML SHA-256 `7d5d6f52e51f35d7fe147bcc8ad4bc1436ce59d25e37a32da68d735a12b9c9e3`。测试覆盖缺少额度、成员哈希变动、80% 边界和同卷容量不够。
