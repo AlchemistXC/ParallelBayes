@@ -1,5 +1,7 @@
 # Windows 实测容量账
 
+2026-11-26 01:08 JST，常规 ODE、1,024 保留步校准的原生 Job 仍在运行 CPU RWM 窗口 64。按打开文件的 EOF 观测，仍在追加的 Job 原始登记日志已写入 3,698,891,915 字节（约 3.45 GiB）。活跃文件的目录枚举长度曾滞后。只读回执绑定最近 124 条完整登记的字节范围及 SHA-256；该范围的进程集合轮询 RSS 观测峰为 564,105,216 字节，Windows Job 的 `PeakJobMemoryUsed` 原计数为 1,448,181,760 字节，D 卷空闲约 1.20 TiB。该计数与 RSS、显存及实际成功提交峰值各自有不同含义。日志总大小、完整哈希和所有运行期峰值仍待 Job 结束后核对。回执 `output/ode-normal-n1024-active-resource-observation-01.json`，SHA-256 `265c114c009fc9de5ad3393f0e99ed671f3dfd371eb1a2013aa8f8f1a60029ae`。
+
 2026-11-25 21:29 JST 从原终态重新对账常规 ODE、1,024 保留步、CPU RWM 的开发费用。该组已完成 34 次完整调用和 5 次独立预测探测，累计已知 worker 墙钟为 180,010.166 秒（50.003 小时）。本次新增窗口 4、8、16 的终态哈希和耗时均与各自独立审计回执一致。窗口 32 已启动，余下 25 次完整调用和 4 次独立探测未启动。运行中费用、独立审计和后续调用仍为未定；已知墙钟仅适用于该组。回执 `output/ode-normal-n1024-cpu-rwm-calibration-cost-snapshot-04.json`，SHA-256 `47a69279e5e6b9b1c48cc895be5ab0c37fd97e7668a4bf2d8ba26edf1d251c34`。
 
 2026-11-23 03:12 JST 已从本机 Windows 11 读取物理卷、内存、CPU、显示设备和驱动。工作目录在 D 卷，NTFS，总容量 2,000,381,014,016 字节，观测空闲 1,366,619,246,592 字节。RTX 5080 驱动 616.56，设备总显存 16,303 MiB，查询时空闲 14,547 MiB。后者是设备瞬时余量。单任务分配、保留和峰值须从实际运行回执核验。C、D 卷完整数值、机器版本和原命令保存在 `output/prospective-capacity-observation-01/native-observation.json`，SHA-256 `83ba78eecc2c030fa2d73d91e027b7e40f3ed2bb7e4aeef7ddd37e077ef041cc`。
