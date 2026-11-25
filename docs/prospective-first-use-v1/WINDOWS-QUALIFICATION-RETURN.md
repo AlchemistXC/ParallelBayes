@@ -176,6 +176,8 @@ W64 的独立增量位于 `D:/workspace/ParallelBayes/output/prospective-ode-fir
 
 2026-11-26 01:31 JST，按已排队回传提交 `41e564369955e2b5abf6a77869ccf7eee6ae5bd8` 的清单选择逻辑核对原生 ODE Job 日志。仍在追加的 `ownership.ndjson` 当时为 3,724,015,499 字节，路径在 `ode` 组出现一次。终态回传使用 1 MiB 复制缓冲和不超过 1 GiB 的分块。相同源码及测试执行 20 通过、0 失败、0 跳过，含原地分块、缺块拒绝及恢复零新增写入。JUnit SHA-256 为 `cc60ff62c3caae7d12bd3cc6142ad62f3ac0705dea40f5de63ea2612ecfbfeaf`。本次仅检查路径覆盖与分块行为，活动日志的完整哈希和正式归档待 Job 结束。回执 `output/qualification-owned-log-transfer-inventory-observation-01.json`，SHA-256 `ad48f5efbedfdb5ede247795dba4dc10c63f14ca851678ed89fdc152d5d85395`。
 
+第五份窗口 64 增量位于 `D:/workspace/ParallelBayes/output/prospective-ode-fifth-calibration-w64-return-01`。23 个成员包含封存轨迹、求解日志、R 往返、五窗配对汇总及只读过程记录。单块 29,978,740 字节，SHA-256 `83f29065d1f54ac70cfbe2e25ea575487e9648b934c9e4eca67ca4f0416b01ee`，传输清单 SHA-256 `4e4c2244f3e3fddf6a19d49ca15000c47dde5c572bc2c5770fd998aec738f65f`。Windows 本地重复接收新增 0 字节，24 个文件的大小、哈希和修改时间一致。已包含原生 Job 运行中观察的回执，仍在增长的外层完整登记日志留在 Windows 原目录。Mac 重放使用第五份基线增量中的实际数组，待执行。
+
 `scripts/prospective_plan/issue_windows_qualification.py` 使用同一原生主机锁，重新核对实际 880 项的原始资产、31 批独立全路径回放、R 重建、24 次演练、长链 NUTS、24 项性能剖析与三份最长预算预测比较。明确留证的编译失败可以与同输入的有效 eager 路径并存。预测超出预设倍数的结果原样保留。签发文件绑定原始台账 SHA-256，容量确认另用 `prospective_capacity.py`。
 
 在所有原生任务结束且 R 重建完成后，以新的 `windows_qualification.json` 路径运行：
