@@ -1,5 +1,7 @@
 # Windows 实测容量账
 
+2026-11-26 12:58 JST，按原终态核对常规 ODE、1,024 保留步、CPU RWM 的 42 次完整调用及 6 次独立预测，已知 worker 墙钟合计 234,976.188 秒（65.271 小时）。第七份的独立预测正在运行，18 次完整调用和 2 次独立预测未启动。独立审计、在途调用及后续配置费用仍为未定。逐输入机时、终态及回执哈希见 `output/ode-normal-n1024-cpu-rwm-calibration-cost-snapshot-06.json`，SHA-256 `b5ae211e6e5eaf30027d6b0900c8c89a45f492b055ede929f4ff0584cc8127da`。
+
 2026-11-26 04:28 JST，对账常规 ODE、1,024 保留步、CPU RWM 的 36 次完整调用与 5 次独立预测探测，实付 worker 墙钟合计 204,889.660 秒（56.914 小时）。第六份输入的独立预测已启动，余下 24 次完整调用和 3 次独立预测未启动。未结束的 worker 费用、独立审计和后续调用保持未定。五份已完成校准的逐输入费用与原回执一致。回执 `output/ode-normal-n1024-cpu-rwm-calibration-cost-snapshot-05.json`，SHA-256 `b4ce2e0bc3561025b3d180128570acab9bca4611c93ab527c15ee40d47b7a520`。
 
 2026-11-26 01:08 JST，常规 ODE、1,024 保留步校准的原生 Job 仍在运行 CPU RWM 窗口 64。按打开文件的 EOF 观测，仍在追加的 Job 原始登记日志已写入 3,698,891,915 字节（约 3.45 GiB）。活跃文件的目录枚举长度曾滞后。只读回执绑定最近 124 条完整登记的字节范围及 SHA-256；该范围的进程集合轮询 RSS 观测峰为 564,105,216 字节，Windows Job 的 `PeakJobMemoryUsed` 原计数为 1,448,181,760 字节，D 卷空闲约 1.20 TiB。该计数与 RSS、显存及实际成功提交峰值各自有不同含义。日志总大小、完整哈希和所有运行期峰值仍待 Job 结束后核对。回执 `output/ode-normal-n1024-active-resource-observation-01.json`，SHA-256 `265c114c009fc9de5ad3393f0e99ed671f3dfd371eb1a2013aa8f8f1a60029ae`。

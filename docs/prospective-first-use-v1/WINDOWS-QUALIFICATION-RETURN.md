@@ -188,6 +188,8 @@ W64 的独立增量位于 `D:/workspace/ParallelBayes/output/prospective-ode-fir
 
 第六份窗口 32 增量位于 `D:/workspace/ParallelBayes/output/prospective-ode-sixth-calibration-w32-return-01`。18 个成员保存完整轨迹、求解日志、R 往返、实际计时和独立审计。单块 13,848,751 字节，SHA-256 `a847b86396d09df9edf16c97f83f1813af1c739357b9a79b4f6a6c9e0c83b36c`，传输清单 SHA-256 `b3e16cba2b2b5fdd2c2c8fda50bb8f79e19d8fc174489dfe3f0889ee28559d19`。Windows 本地接收校验通过，重复接收新增 0 字节，含接收清单的 19 个文件保持大小、哈希和修改时间一致。Mac 待用第六份基线包的实际数组独立重放。
 
+第六份窗口 64 增量位于 `D:/workspace/ParallelBayes/output/prospective-ode-sixth-calibration-w64-return-01`。20 个成员保存封存轨迹、求解日志、R 往返、独立审计、五窗汇总及该组已知实付费用。单块 24,710,428 字节，SHA-256 `47b11185865f4118dc1d79b819b111cf9a264b60e4dd63e56dfbbe8a9c147507`，传输清单 SHA-256 `9f06f5776e0a686d4596b961790affb2590988a484acd646d1b547d75dfd2ada`。Windows 本地接收逐件通过，重复接收新增 0 字节，包含清单的 21 个文件大小、哈希和修改时间一致。Mac 独立重放待执行，使用第六份顺序基线增量的实际数组。
+
 `scripts/prospective_plan/issue_windows_qualification.py` 使用同一原生主机锁，重新核对实际 880 项的原始资产、31 批独立全路径回放、R 重建、24 次演练、长链 NUTS、24 项性能剖析与三份最长预算预测比较。明确留证的编译失败可以与同输入的有效 eager 路径并存。预测超出预设倍数的结果原样保留。签发文件绑定原始台账 SHA-256，容量确认另用 `prospective_capacity.py`。
 
 在所有原生任务结束且 R 重建完成后，以新的 `windows_qualification.json` 路径运行：
