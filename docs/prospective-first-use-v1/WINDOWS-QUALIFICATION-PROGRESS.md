@@ -30,7 +30,9 @@
 
 `output/qualification-runtime-observation-01.json` 保存了 18 项启动登记的实机核对，SHA-256 `edf65de5fba291c2e74a735c870ada7d8c0d1bc5c8f996ca12c617aaa4260d5c`。12 个活动控制器均匹配登记的 PID、创建时间和命令。存在的执行检出逐一匹配其固定提交。记录覆盖当前原生辅助 Job、后续执行控制器及等待的诊断和回传控制器。未发现正式留出派发。
 
-20:19 JST 再次读取 Windows 进程。ODE、最长预算、性能剖析、对账、R 重建以及两个私有回传控制器共七个存活，均匹配 PID、创建时间、命令和启动脚本哈希。已存在的四个固定执行检出逐一核对了 HEAD，后继等待关系与启动脚本一致。正式采样驱动的原生查询结果为 0。回执 `output/qualification-controller-chain-observation-03.json` 的 SHA-256 为 `e60330564768c0055cef9a7085ce7d1554f57cabf995a774278d137a38be515`。
+20:19 JST 再次读取 Windows 进程。ODE、最长预算、性能剖析、对账、R 重建以及两个私有回传控制器共七个存活，均匹配 PID、创建时间、命令和启动脚本哈希。已存在的四个固定执行检出逐一核对了 HEAD，后继等待关系与启动脚本一致。正式采样驱动的原生查询结果为 0。回执 `output/qualification-controller-chain-observation-03.json` 的 SHA-256 为 `e60330564768c0055cecf9a7085ce7d1554f57cabf995a774278d137a38be515`。
+
+2026-11-27 05:40 JST，再次按 PID、创建时间、命令行和启动器哈希核对到八个原生控制器，含正在执行的 ODE、最长预算、性能剖析、对账、R 重建、两个回传控制器及资格签发控制器。四个已存在的冻结检出均干净，HEAD 与启动登记一致。05:41 JST 账本仍为 576 项完成、304 项未开始，正式留出调用为 0。原生观察回执 `output/qualification-controller-chain-observation-04.json`，SHA-256 `88ce476016bf6faa3a117a5b0529b18bbb9bcadd4ef07ef1703c6c066de2f5c2`。
 
 2026-11-26 18:46 JST 保存全量快照 `output/qualification-progress-native-09/status.json`，SHA-256 `c2b6836f1747b41abf51c1974795664b50ecf3aeb6decd3586659ffa87f4e364`。第 1–16 批共 576 项完成，包括 384 项四角、144 项中间条件及 48 项分层代理。余下 160 项 ODE 1,024 步、72 项 ODE 4,096 步及 72 项最长预算均未开始。正式留出调用为 0。已完成资格调用的账本 worker 墙钟合计 10,809.346 秒，开发校准、独立审计及调度时间另计。这份快照读取账本和原生 Job 状态，逐资产哈希仍由收尾流程核对。未计入资格分母的 ODE 开发校准正在同一共享主机上运行，原生 Job 与日志回执见 Windows 实测容量账。
 
