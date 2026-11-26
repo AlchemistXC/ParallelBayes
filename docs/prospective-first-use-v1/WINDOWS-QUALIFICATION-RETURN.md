@@ -108,6 +108,8 @@ python -B scripts/prospective_plan/replay_qualification_diagnostics.py --batch 1
 
 通过原目录终态、48 个原回传计划和补充包逐项核对了 52 次完整轨迹与 8 次独立预测的 854 条文件绑定，覆盖 11 份互不相同的实际随机数组。覆盖回执 `REPLAY-COVERAGE.json` SHA-256 为 `2b99c86eb24693f5def0065ce875e01195d8fdb3f8236b13855d8cdfe2dd4e88`。这是回传清单及原件绑定核验，Mac 独立接收和复验仍待执行。补充包保留原回传顺序，新增采样为 0。
 
+随后直接从 Windows 的三个原接收目录和补充接收目录读取并核验三份实际拟合输入、六个终态和其绑定的 78 个文件，包含补充包的全部 54 个原件。六份 R 二进制往返逐字节一致，诊断哈希与原结果一致。回执 `output/ode-normal-n1024-cpu-rwm-fit-terminal-readback-01.json`，SHA-256 `f0d72461055da4dc3cf4be3ada7010be413eecc9d76ac5ec34b39db25806d93f`。该操作未产生新采样或科学重放。
+
 第三份增量 bundle 核对 HEAD `4cfa0e9b15853a680286d282c4056ff6b4579574` 和前置 `90be584b1c99a32eba6411cf0fc12d76efdde05a`，SHA-256 为 `02f7a9e868523f459d637d3696d7e84005f1ed3cfe0fc2977911c8b56f8aa610`。包内含实际只读接收与回放命令。三份增量仍待 Mac 实际接收和复验。
 
 ### 首份 ODE 校准顺序与窗口 4 增量
