@@ -104,6 +104,10 @@ python -B scripts/prospective_plan/replay_qualification_diagnostics.py --batch 1
 
 第三份增量 `D:/workspace/ParallelBayes/output/prospective-ode-third-pair-raw-return-01` 共 23 个成员、1,773,682 字节。单块 SHA-256 为 `d54ca31198451329dda3c0296ce41789b0bc2bd0a98f39b46b702f3bb48c287e`，`path-replay.json` SHA-256 为 `19ecaee84ac4533ec695bb4ed0260fefe0611dae816386332bf4ed174b96376f`。Windows 已搬移校验两条新路径、三个独立输入的原拟合回执、`fit.json` 与首份校准预测。重复接收写入 0 字节。`DELIVERY-SHA256.json` SHA-256 为 `37597426a33f6881c63054c134c18fc56f0248ab2b84fca503140d987f27c90d`。该增量包含配对基线不可变的启动回执，随后发生的基线数据仍在原执行目录。
 
+前三份拟合的原始文件补充包位于 `D:/workspace/ParallelBayes/output/prospective-ode-fit-terminal-supplement-return-01`。已按六个拟合终态逐文件核对早期路径包中缺少的 54 个原件，包括求解日志、R 二进制、诊断及进程日志。补充计划共 55 个成员，单块 56,184,088 字节，SHA-256 `3a51142deaaa570e7fe71e9b8a3d783b5449b2f23cf208f757bf252ec5859ef8`。传输清单 SHA-256 `9256aa777564376e4074f8e9b92f11e4fdb64a9b62d711040092609fccbce720`，交付清单 SHA-256 `e9a7be0803b46a63feddb7eb44ba4ad9c985246cae81e4e069e17b428cc5e7a4`。Windows 独立接收核验通过，重复接收新增 0 字节。接收命令见补充包的 `READ-ME-FIRST.md`，首份校准预测还需原清单第 4 包的实际输入。
+
+通过原目录终态、48 个原回传计划和补充包逐项核对了 52 次完整轨迹与 8 次独立预测的 854 条文件绑定，覆盖 11 份互不相同的实际随机数组。覆盖回执 `REPLAY-COVERAGE.json` SHA-256 为 `2b99c86eb24693f5def0065ce875e01195d8fdb3f8236b13855d8cdfe2dd4e88`。这是回传清单及原件绑定核验，Mac 独立接收和复验仍待执行。补充包保留原回传顺序，新增采样为 0。
+
 第三份增量 bundle 核对 HEAD `4cfa0e9b15853a680286d282c4056ff6b4579574` 和前置 `90be584b1c99a32eba6411cf0fc12d76efdde05a`，SHA-256 为 `02f7a9e868523f459d637d3696d7e84005f1ed3cfe0fc2977911c8b56f8aa610`。包内含实际只读接收与回放命令。三份增量仍待 Mac 实际接收和复验。
 
 ### 首份 ODE 校准顺序与窗口 4 增量
