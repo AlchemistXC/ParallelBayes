@@ -1,5 +1,9 @@
 # Windows 实测容量账
 
+2026-11-27 15:08 JST，对账常规 ODE、1,024 保留步、CPU RWM 的 59 次已封存完整调用与 9 次独立预测，已知 worker 墙钟为 327,462.757 秒（90.962 小时）。第九份已封存调用合计 21,108.278 秒，原生 Job 已接续本配置最后一个窗口 64。该在途调用、独立审计与之后配置的费用保持未定。逐输入费用回执 `output/ode-normal-n1024-cpu-rwm-calibration-cost-snapshot-09-w32.json` 的 SHA-256 为 `138f8f069d169fdf8cbdb283296f53c7cce83de8bf72e6dbd6fc4e58501cb005`。
+
+2026-11-27 13:54 JST，核对窗口 32 所在原生 Job 的实时文件末尾为 6,204,302,266 字节，较 10:57 JST 增加 203,289,624 字节。已绑定的旧字节范围哈希不变。最近 128 条完整观察中的进程集合轮询 RSS 峰为 795,627,520 字节，D 卷空闲 1,319,091,978,240 字节。整份运行期日志的最终大小和哈希待 Job 结束后取得。回执 `output/ode-normal-n1024-active-resource-observation-05.json` 的 SHA-256 为 `78b08a22f4c1813ef81fa9f6c4e8dd2a62fb484869c165acdbdd1bcb2373153f`。
+
 2026-11-27 11:00 JST，对账常规 ODE、1,024 保留步、CPU RWM 的 56 次已封存完整调用和 9 次独立预测，已知 worker 墙钟为 311,694.860 秒（86.582 小时）。第九份已封存的预测、顺序基线和窗口 4 合计 5,340.381 秒。10:54 JST 已确认窗口 8 的原生 Job 仍在运行，另有 3 次完整调用未启动。在途调用、独立审计和后续配置费用保持未定。逐输入、终态及审计回执哈希见 `output/ode-normal-n1024-cpu-rwm-calibration-cost-snapshot-09-w4.json`，SHA-256 `c7fa2fe6ad9d91cebb573d334d82100b38894bfdbfffbf69773c7be7f1e93d11`。
 
 2026-11-27 10:57 JST，同一原生 Job 的日志 EOF 为 6,001,012,642 字节，较 02:31 JST 增加 578,893,704 字节，原回执绑定的字节区间哈希不变。最近 128 条完整观察中，进程集合轮询 RSS 峰为 776,478,720 字节。D 卷空闲 1,319,352,238,080 字节。仍在追加的日志完整哈希和最终大小待 Job 关闭后核对。回执 `output/ode-normal-n1024-active-resource-observation-04.json`，SHA-256 `1c7fad028d64d35b1b56a0bec5be6d9bb99955c9acc6f7bed6fdc4fd99508974`。
