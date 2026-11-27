@@ -234,6 +234,8 @@ W64 的独立增量位于 `D:/workspace/ParallelBayes/output/prospective-ode-fir
 
 2026-11-27 12:52 JST 关闭的第九份常规 ODE、1,024 保留步、CPU RWM 的窗口 16 增量保存在 `D:/workspace/ParallelBayes/output/prospective-ode-ninth-calibration-w16-return-01`。转交清单 SHA-256 为 `8ccf20a3b24443761689e15b7d71846754176e4f994d5e0ed10e8044ecc76544`。单块 10,351,825 字节，SHA-256 为 `8cecbd48561a8b8707a09eb73fcadfe870a7a492e2efe93f91b926f4fb93ec0c`。含原任务目录、审计回执、累计费用账、既有证据覆盖与原生控制器回执。Windows 独立目录已核对 21 个原始成员，重复接收新增写入 0 字节，文件大小、哈希与修改时间不变。首次打包预检沿用了第八份成本账哈希，失败时尚未创建目标目录。改用本次已核对的成本账哈希后完成打包，采样原件保持不变。Mac 独立重放仍待接收，正式留出采样为 0。
 
+窗口 32 在途期间核对了后续两个控制器的冻结来源。最长链第 26–31 批的六组输入绑定对应 72 项，全部尚未启动。低成本高斯保留了 1,024 保留步原预测和加入 8 条实际 4,096 步轨迹的更新预测，两版均已绑定原独立审计。高成本高斯的 1,024 步来源第 4、7 批已封存，其新增锚点尚未启动。快速 ODE 的两版预测等待指定 ODE 批次。回执 `output/qualification-longest-queued-plan-observation-01.json` 的 SHA-256 为 `67b92e79838a14ab726e78afc3233aea2126a35b38a2b28f964ab90b718a590b`。另逐项核对了 profiler 的 24 项原计划和六份输入、eager 与 Inductor 配对及已登记编译环境。profiler 尚未启动，回执 `output/profiler-qualification-queued-plan-observation-01.json` 的 SHA-256 为 `15643901894ff7218e99381a0ee856a8718db38963a11ce1f34abdde7997fbd1`。本次新增采样为 0。
+
 `scripts/prospective_plan/issue_windows_qualification.py` 使用同一原生主机锁，重新核对实际 880 项的原始资产、31 批独立全路径回放、R 重建、24 次演练、长链 NUTS、24 项性能剖析与三份最长预算预测比较。明确留证的编译失败可以与同输入的有效 eager 路径并存。预测超出预设倍数的结果原样保留。签发文件绑定原始台账 SHA-256，容量确认另用 `prospective_capacity.py`。
 
 在所有原生任务结束且 R 重建完成后，以新的 `windows_qualification.json` 路径运行：
