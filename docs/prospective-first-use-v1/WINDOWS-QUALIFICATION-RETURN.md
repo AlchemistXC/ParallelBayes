@@ -228,6 +228,10 @@ W64 的独立增量位于 `D:/workspace/ParallelBayes/output/prospective-ode-fir
 
 另用 66 个原始调用终态逐件核对了从初版到第九份窗口 8 的 13 份 CPU RWM 历史成本账。此前缺少的三份原件与核验回执合为四成员补充包 `D:/workspace/ParallelBayes/output/prospective-ode-cpu-rwm-cost-history-supplement-return-01`。转交清单 SHA-256 为 `627ab2e7f2674ab6f6c047414f2963196013be1df874dcf381d7ec20330329c4`，单块 63,128 字节，SHA-256 为 `baee63f9a6c37d44e9add111afc634a268d09757229eb393876e91526a7eb715`。Windows 独立接收及零新增写入复核通过，原件均保留。第一版尚无终态的输入汇总显示为零，第二版修正为未定，逐调用记录和已知费用总和相同。本补充由 `D:/workspace/ParallelBayes/output/prospective-ode-return-catalog-33/CATALOG.json` 引用，索引 SHA-256 为 `04086fb8ae6010f88b24901018b98f4e9025e41a93bdeeca55f7b11b1eaa2263`。Mac 接收待执行。
 
+对窗口 8 封存时点的常规 ODE（CPU RWM、1,024 保留步）逐项复核。回传索引覆盖 57 条已核验的轨迹调用、9 次预测及 12 份实际输入，1,005 个终态及其资产与 48 个输入成员均能定位到原分块。9 次原预测的落盘时间早于对应顺序基线命令启动。路径核验使用原 SciPy 回执，Windows 未重复采样。回执 `output/ode-proxy-normal-n1024-cpu-rwm-closed-return-coverage-through-c9w8-01.json` 的 SHA-256 为 `d78279fd61aa6c84d5dba50d4853b00365d4beafb134a10709532b47c230b492`，Mac 独立重放待执行。
+
+2026-11-27 11:47 JST 复核八个已登记控制器的原生进程句柄创建时间、命令行、启动器哈希及四个冻结检出。第九份窗口 16 仍属原 Job，观察时有 5 个活跃进程。已收账 576 项，第 17 批 16 项尚未启动。固定执行源码要求先结束常规 ODE 1,024 保留步的 CPU/CUDA × RWM/MALA 开发校准及独立审计，再由原控制器放行第 17 批。回执 `output/qualification-controller-chain-observation-05.json` 的 SHA-256 为 `13892b830754c4e5f4c23eb930840dd36f09af7558ce17aed81625f2f9a5b29f`。本次新增采样和正式留出采样均为 0。
+
 `scripts/prospective_plan/issue_windows_qualification.py` 使用同一原生主机锁，重新核对实际 880 项的原始资产、31 批独立全路径回放、R 重建、24 次演练、长链 NUTS、24 项性能剖析与三份最长预算预测比较。明确留证的编译失败可以与同输入的有效 eager 路径并存。预测超出预设倍数的结果原样保留。签发文件绑定原始台账 SHA-256，容量确认另用 `prospective_capacity.py`。
 
 在所有原生任务结束且 R 重建完成后，以新的 `windows_qualification.json` 路径运行：
