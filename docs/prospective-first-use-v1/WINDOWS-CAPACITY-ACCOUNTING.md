@@ -1,5 +1,15 @@
 # Windows 实测容量账
 
+2026-11-27 15:50 JST，使用只读脚本 `scripts/prospective_plan/ode_calibration_progress.py` 对原生 ODE 开发校准的全部 16 组对账。960 次完整调用中，59 次完成、1 次原生活跃、900 次未启动。144 次独立预测中，9 次完成、135 次未启动。逐件读取终态并核对其输入清单哈希，共已知 worker 墙钟 327,462.757 秒，运行中及单列审计费用保持未定。原生进程的工作路径、输入、设备、核和窗口均对应第九份窗口 64。脚本读取原生 Job 并记录终态文件哈希，新增采样为 0。回执 `output/ode-calibration-snapshot-observation-02.json` 的 SHA-256 为 `734cc78c9c852fe3552cb465c3a2fb20f9ec65f038ce475a6d3647779c1e6ee5`。
+
+在交付检出运行以下只读入口。每次使用新的快照路径。
+
+~~~powershell
+& D:/workspace/ParallelBayes/.venv-win-torch/Scripts/python.exe -B scripts/prospective_plan/ode_calibration_progress.py --campaign output/ode-proxy-qualification-campaign-01 --snapshot output/ode-calibration-snapshot-observation-NEW.json --observe-native-jobs
+~~~
+
+原生 Python 的两套进度对账用例共 7 项通过、0 失败、0 跳过。测试与实际 Job 观察分别留证。JUnit `output/ode-calibration-progress-tests-02/tests.xml` 的 SHA-256 为 `5d8ab315f95435b1b9d3478f1387ab5eacf5b8914084a9b38e44f666f4221705`。
+
 2026-11-27 15:08 JST，对账常规 ODE、1,024 保留步、CPU RWM 的 59 次已封存完整调用与 9 次独立预测，已知 worker 墙钟为 327,462.757 秒（90.962 小时）。第九份已封存调用合计 21,108.278 秒，原生 Job 已接续本配置最后一个窗口 64。该在途调用、独立审计与之后配置的费用保持未定。逐输入费用回执 `output/ode-normal-n1024-cpu-rwm-calibration-cost-snapshot-09-w32.json` 的 SHA-256 为 `138f8f069d169fdf8cbdb283296f53c7cce83de8bf72e6dbd6fc4e58501cb005`。
 
 2026-11-27 13:54 JST，核对窗口 32 所在原生 Job 的实时文件末尾为 6,204,302,266 字节，较 10:57 JST 增加 203,289,624 字节。已绑定的旧字节范围哈希不变。最近 128 条完整观察中的进程集合轮询 RSS 峰为 795,627,520 字节，D 卷空闲 1,319,091,978,240 字节。整份运行期日志的最终大小和哈希待 Job 结束后取得。回执 `output/ode-normal-n1024-active-resource-observation-05.json` 的 SHA-256 为 `78b08a22f4c1813ef81fa9f6c4e8dd2a62fb484869c165acdbdd1bcb2373153f`。
