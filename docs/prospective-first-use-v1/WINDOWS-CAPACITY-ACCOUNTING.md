@@ -1,5 +1,9 @@
 # Windows 实测容量账
 
+2026-11-27 19:17 JST 再对账常规 ODE、1,024 保留步、CPU RWM 的 60 次完整终态和 9 次独立预测。这组已知实付 worker 墙钟合计 342,350.931 秒（95.097 小时），其中第九份 35,996.452 秒。单列审计、包含其他配置的 Job 总墙钟和后继配置费用保持未定。原费用快照 `output/ode-normal-n1024-cpu-rwm-calibration-cost-snapshot-09-complete.json` 的 SHA-256 为 `bd2bed0bee0c111bacf3d7511786889ad07881c7703666fc335e996020bca26f`。
+
+17:22 JST 的工作盘余量为 1,318,792,445,952 字节。资源登记新增 239,726,223 字节，原检查区间哈希不变。最近 128 条记录的进程集合轮询 RSS 峰为 880,066,560 字节。回执 `output/ode-normal-n1024-active-resource-observation-06.json` 的 SHA-256 为 `9a4fdb860544c94d43fd0c5bb2cbb12d0eb8747b0834d539aaef029d253df236`。
+
 2026-11-27 15:50 JST，使用只读脚本 `scripts/prospective_plan/ode_calibration_progress.py` 对原生 ODE 开发校准的全部 16 组对账。960 次完整调用中，59 次完成、1 次原生活跃、900 次未启动。144 次独立预测中，9 次完成、135 次未启动。逐件读取终态并核对其输入清单哈希，共已知 worker 墙钟 327,462.757 秒，运行中及单列审计费用保持未定。原生进程的工作路径、输入、设备、核和窗口均对应第九份窗口 64。脚本读取原生 Job 并记录终态文件哈希，新增采样为 0。回执 `output/ode-calibration-snapshot-observation-02.json` 的 SHA-256 为 `734cc78c9c852fe3552cb465c3a2fb20f9ec65f038ce475a6d3647779c1e6ee5`。
 
 在交付检出运行以下只读入口。每次使用新的快照路径。

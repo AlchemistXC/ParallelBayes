@@ -276,6 +276,10 @@ W64 worker 费用 13,161.682 秒，包括探测 504.558 秒、采样 12,466.787 
 
 对账 59 次完整调用和 9 次独立预测。已知 worker 墙钟 327,462.757 秒（90.962 小时）。原生 Job 已接续这组配置的最后一个窗口 64。在途调用、单列审计和后续配置费用保持未定。费用回执 `output/ode-normal-n1024-cpu-rwm-calibration-cost-snapshot-09-w32.json` 的 SHA-256 为 `138f8f069d169fdf8cbdb283296f53c7cce83de8bf72e6dbd6fc4e58501cb005`。正式留出采样为 0。
 
+2026-11-27 19:17 JST，第九份常规 ODE、1,024 保留步、CPU RWM 窗口 64 写入终态。四条链各 1,536 步通过已保存的独立 SciPy DOP853 路径核验，接受事件及拒绝自环均零失配，保留 1,835 次拒绝。归一化最大配对路径差为 2.44193e-07。worker 墙钟 14,888.175 秒，含重复探测 563.763 秒、采样 14,133.192 秒和 R 交付 189.310 秒。采样求解 1,240 组，241 组到达细化预算 160。顺序与窗口 64 的 worker 墙钟比为 0.161，计入另付独立预测后为 0.155。19:10 JST 已观察 1,217 个采样求解组，终态后复核 28,162,275 字节前缀未变，SHA-256 为 `863fe119cca0b015381f32d9409720aef3c177bfa3714f0c9ca089227e095869`。终态回执 `output/ode-proxy-normal-n1024-cpu-rwm-ninth-calibration-w64-closed-01.json` 的 SHA-256 为 `afc15d6e63ef80bfe707796cfc9007962a08ec5fb0fcca6f5b079cda5641e60b`。
+
+该配置的 60 次完整调用已到终态，60 次完成、0 次失败，9 次独立预测已封存。九份校准输入与三份拟合输入的实际随机数组互不重合，已保存的五窗记录与原校准版本逐项对齐。秩为 9，开发域最大对数高估阈值为 0.387135。原生观察随后确认同一个 Job 接续 `cpu-mala/fit-1-sequential`。全组回执 `output/ode-proxy-normal-n1024-cpu-rwm-ninth-calibration-all-windows-01.json` SHA-256 为 `e6557cb32bd80f82a97833038f304a3a4c1b451e46270d7ad5813e1d4c4c7e59`。原 `records.json` 的 SHA-256 为 `1b479e537d6ac8af89b98b4ac532f403dfad4a050f2073dc0eff19c7d414a96a`，原 `calibration.json` 的 SHA-256 为 `eba2c041e633537dd3586488e72d1b479b8717303310d0c24136168782b3e6de`。正式留出采样为 0。
+
 ## 原校准的中断恢复边界
 
 ### 当前批次的开发校准依赖
