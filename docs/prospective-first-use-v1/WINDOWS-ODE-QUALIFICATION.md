@@ -280,6 +280,8 @@ W64 worker 费用 13,161.682 秒，包括探测 504.558 秒、采样 12,466.787 
 
 该配置的 60 次完整调用已到终态，60 次完成、0 次失败，9 次独立预测已封存。九份校准输入与三份拟合输入的实际随机数组互不重合，已保存的五窗记录与原校准版本逐项对齐。秩为 9，开发域最大对数高估阈值为 0.387135。原生观察随后确认同一个 Job 接续 `cpu-mala/fit-1-sequential`。全组回执 `output/ode-proxy-normal-n1024-cpu-rwm-ninth-calibration-all-windows-01.json` SHA-256 为 `e6557cb32bd80f82a97833038f304a3a4c1b451e46270d7ad5813e1d4c4c7e59`。原 `records.json` 的 SHA-256 为 `1b479e537d6ac8af89b98b4ac532f403dfad4a050f2073dc0eff19c7d414a96a`，原 `calibration.json` 的 SHA-256 为 `eba2c041e633537dd3586488e72d1b479b8717303310d0c24136168782b3e6de`。正式留出采样为 0。
 
+2026-11-27 19:59 JST，常规 ODE、1,024 保留步的 CPU MALA 第一份顺序拟合已写入终态。完整 worker 墙钟 2,430.106 秒。四条链各 1,536 步通过原独立 SciPy DOP853 路径核验，接受事件和拒绝自环零失配，保留 15 次拒绝。采样 2,227.453 秒，R 转换与诊断 195.854 秒，原 R 二进制往返哈希一致。实际随机数组与既有第一份拟合输入一致。已核对运行期 1,762,572 字节日志前缀保持一致。原生 Job 已接续同输入的 CPU MALA 窗口 32。回执 `output/ode-proxy-normal-n1024-cpu-mala-fit-1-sequential-closed-01.json` SHA-256 为 `51d419bb92eee78e49c858213777488f78ba5ddb8ac3225464b4e4bef576d92a`。正式留出采样为 0。
+
 ## 原校准的中断恢复边界
 
 ### 当前批次的开发校准依赖
