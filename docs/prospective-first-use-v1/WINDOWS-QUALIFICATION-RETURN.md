@@ -226,6 +226,8 @@ W64 的独立增量位于 `D:/workspace/ParallelBayes/output/prospective-ode-fir
 
 2026-11-27 11:32 JST 关闭的第九份常规 ODE、1,024 保留步、CPU RWM 的窗口 8 增量保存在 `D:/workspace/ParallelBayes/output/prospective-ode-ninth-calibration-w8-return-01`。转交清单 SHA-256 为 `c598ab848f96c88c5ead61ee9807812bfe1e947288df9b2c213b16e77384ec2a`。单块 7,410,674 字节，SHA-256 为 `114ec63221072605b842b378150007d4978869fb96046c2e137197b4a4923216`。含原任务目录、审计回执、两份已核对的成本账和资源记录。Windows 独立目录已核对 21 个原始成员，重复接收新增写入 0 字节，文件大小、哈希与修改时间不变。Mac 独立重放仍待接收，正式留出采样为 0。
 
+另用 66 个原始调用终态逐件核对了从初版到第九份窗口 8 的 13 份 CPU RWM 历史成本账。此前缺少的三份原件与核验回执合为四成员补充包 `D:/workspace/ParallelBayes/output/prospective-ode-cpu-rwm-cost-history-supplement-return-01`。转交清单 SHA-256 为 `627ab2e7f2674ab6f6c047414f2963196013be1df874dcf381d7ec20330329c4`，单块 63,128 字节，SHA-256 为 `baee63f9a6c37d44e9add111afc634a268d09757229eb393876e91526a7eb715`。Windows 独立接收及零新增写入复核通过，原件均保留。第一版尚无终态的输入汇总显示为零，第二版修正为未定，逐调用记录和已知费用总和相同。本补充由 `D:/workspace/ParallelBayes/output/prospective-ode-return-catalog-33/CATALOG.json` 引用，索引 SHA-256 为 `04086fb8ae6010f88b24901018b98f4e9025e41a93bdeeca55f7b11b1eaa2263`。Mac 接收待执行。
+
 `scripts/prospective_plan/issue_windows_qualification.py` 使用同一原生主机锁，重新核对实际 880 项的原始资产、31 批独立全路径回放、R 重建、24 次演练、长链 NUTS、24 项性能剖析与三份最长预算预测比较。明确留证的编译失败可以与同输入的有效 eager 路径并存。预测超出预设倍数的结果原样保留。签发文件绑定原始台账 SHA-256，容量确认另用 `prospective_capacity.py`。
 
 在所有原生任务结束且 R 重建完成后，以新的 `windows_qualification.json` 路径运行：
