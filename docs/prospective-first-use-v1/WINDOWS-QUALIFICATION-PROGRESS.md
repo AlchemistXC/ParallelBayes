@@ -40,6 +40,8 @@
 
 14:22 JST，启动最长预算和 profiler 恢复队列，适配器提交 `1f03b5d3dd27e4be96bad5b050e133c21ed6a4ef`。两阶段沿用原冻结意图、执行检出、输入路径与共享锁；旧控制器启动记录仍保留。队列已用原生进程核对 ODE 恢复驱动的 PID、创建时间及命令，并等待该驱动实际退出。最长预算须先核对 ODE 第 25 批的资格和独立回放 Job 终态；profiler 另须核对最长预算正常退出及第 31 批终态。实际等待回执 `output/qualification-successors-recovery-01/ode-wait.json`，SHA-256 `d1d8c4998b27d5a53431217c69bf54f16dad950793c32cf1a809e2e11cb429e3`，观察时两阶段均未派发。两项新夹具与两项原收尾回归共 4 通过、0 失败、0 跳过，JUnit `output/q-successor-fixture-02.xml`，SHA-256 `9812578ddd779f2583a732b4fab38c9e0230e60b2044c51e8346865511cec0d9`。首次收集的括号语法错误留在 `output/q-successor-fixture-01.xml`。收尾、全量 R 重建、回传与资格签发仍待后继结果。
 
+14:26 JST 完成第 57 包后的中断与恢复增量，位置为主工作区 `output/prospective-ode-w32-recovery-return-01`。包含 33 个成员、一个 11,568,785 字节的数据块，块 SHA-256 `cdb607a981db4186f58e163ca129102c5fa2753b44511f9bdb4eecf1e28673ae`，总清单 SHA-256 `d371a835494da106df4afdd68a90821194f566e66180bf84fb268593451748ef`。Windows 独立目录逐件验收并核对新旧工作命令及同批输入校验和，重复接收新增 0 字节。Mac 接收独立待办。原 Job 的 6,813,378,166 字节观察流留在 Windows 原件目录，由最终静止状态的 `ode-recovery` 增量规划回传。该清单变更的 6 项回归通过，JUnit SHA-256 `99f371a2b661ea19486b6dde7f04813398db2de88698e044bd87e72d2feabe69`。新窗口仍在计算，路径终态尚未产生。
+
 ## 搬移后重建 R 诊断
 
 对一批已经关闭的资格结果，先用 `replay_early_gaussian.py` 做独立路径与接受事件回放。随后用接收机实际的 Rscript 和 posterior 库重算保留样本诊断。以下示例为第 2 批，两个分析输出路径均须新建。
