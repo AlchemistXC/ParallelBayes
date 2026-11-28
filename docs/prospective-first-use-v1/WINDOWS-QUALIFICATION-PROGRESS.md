@@ -38,6 +38,8 @@
 
 2026-11-28 14:17 JST，从用户中断的 CPU/MALA 窗口 32 恢复开发校准。已有资格账本保持 576 完成、304 未开始，正式留出调用为 0。新 Job 已确认实际运行，原尝试及日志已保全。恢复方式、冻结哈希及原生观察见 [Windows ODE 资格验证](WINDOWS-ODE-QUALIFICATION.md)。
 
+14:22 JST，启动最长预算和 profiler 恢复队列，适配器提交 `1f03b5d3dd27e4be96bad5b050e133c21ed6a4ef`。两阶段沿用原冻结意图、执行检出、输入路径与共享锁；旧控制器启动记录仍保留。队列已用原生进程核对 ODE 恢复驱动的 PID、创建时间及命令，并等待该驱动实际退出。最长预算须先核对 ODE 第 25 批的资格和独立回放 Job 终态；profiler 另须核对最长预算正常退出及第 31 批终态。实际等待回执 `output/qualification-successors-recovery-01/ode-wait.json`，SHA-256 `d1d8c4998b27d5a53431217c69bf54f16dad950793c32cf1a809e2e11cb429e3`，观察时两阶段均未派发。两项新夹具与两项原收尾回归共 4 通过、0 失败、0 跳过，JUnit `output/q-successor-fixture-02.xml`，SHA-256 `9812578ddd779f2583a732b4fab38c9e0230e60b2044c51e8346865511cec0d9`。首次收集的括号语法错误留在 `output/q-successor-fixture-01.xml`。收尾、全量 R 重建、回传与资格签发仍待后继结果。
+
 ## 搬移后重建 R 诊断
 
 对一批已经关闭的资格结果，先用 `replay_early_gaussian.py` 做独立路径与接受事件回放。随后用接收机实际的 Rscript 和 posterior 库重算保留样本诊断。以下示例为第 2 批，两个分析输出路径均须新建。
