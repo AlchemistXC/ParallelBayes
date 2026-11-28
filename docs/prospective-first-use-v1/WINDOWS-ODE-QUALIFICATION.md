@@ -297,3 +297,9 @@ W64 worker 费用 13,161.682 秒，包括探测 504.558 秒、采样 12,466.787 
 只读回执 `output/ode-proxy-calibration-continuity-observation-01.json` 绑定固定执行树的 10 个校准源文件、19 份资格输入的原冻结清单、首份开发拟合输入的全部文件、其窗口 32 尝试及已经关闭的配对顺序路径。SHA-256 为 `5c0eb3f7b35e07ae64f8c7f053056c6a366e9daac38ed6241746f1481747d922`。当时 Windows Job 仍有活动成员，窗口尝试和外层校准均未写终态。
 
 固定源码的 `windows_ode_campaign.py --resume` 只在原身份匹配时接受已有目录。复用一阶段需要控制器的命令回执、同源提交、成功退出码、完整原生 Job 终态和相同哈希。已有拟合目录需要 `terminal.json` 与全部资产哈希。仅有求解日志或 worker 输出时要先保全并分类，原 CLI 会在缺少外层回执时停止。核对旧驱动和全部所属 Job 均实际结束后，才可根据实际中断位置选择恢复方式。命令行与路径保存在上述只读回执和原启动日志；此处的运行中核对未测试断电后的恢复。
+
+2026-11-28 14:16 JST，按用户授权恢复常速 ODE、预算 1024、CPU/MALA 的第一份拟合输入和窗口 32。恢复适配器提交为 `1349b2dbf18275023e8906445dc7c421a7b8c548`，执行树仍固定在干净的 `6e0cb2b31548d22130f10d883075d9d0962431d2`。因中断处没有尝试终态或可用的窗口内检查点，新尝试从窗口起点计算。新旧工作命令和输入绑定逐项相同，冻结输入清单 SHA256 为 `54e53a94814efecebafd053dbb8f68dcb4556651c41f1bb89a74c441bf0211c1`。完整 Python 包清单用 `pip freeze --all` 核对，`pip check` 通过，Windows 原 R 4.6.1 加载原库 `posterior` 1.7.0 通过。
+
+原尝试、原管理 Job 的全量观察日志及外层 stdout/stderr 在同卷移至 `output/ode-proxy-w32-interrupted-originals-01`，保全清单 `preserved.json` 的 SHA256 为 `f0b6fe843166e881ed44248c6138c4376b61607f517174ce39f2ed1790a2df76`。原尝试记为用户中断且未封口，耗时未知。保全前校验 70 份已封口校准终态及其成员，派发后再次核对这 70 份终态哈希，均一致。文件搬移夹具通过原件搬移、重复核对、双份冲突拒绝、篡改拒绝四项检查。
+
+原生观察回执 `output/ode-proxy-w32-recovery-01/native-resume-observation-01.json`（SHA256 `216d2b20e87dad720657896df4f470c7ebca1bd57c08d6225bdddb5c4298509c`）确认原 Job 已不存在，新 Job `Local\ParallelBayes-596578b63a7644aba8ea68c3e668b790` 有 5 个活动成员。随后确认新求解日志正在写入，窗口尚未封口。资格账本仍为 576 已完成、304 未开始，见同目录 `qualification-frame-at-resume.json`（SHA256 `452ad5a9fd44c2ce88fa2e2f973085f0cf4e6c392d3f6c70e25076dd59201b05`）。正式留出调用为 0。
