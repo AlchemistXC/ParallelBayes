@@ -1,5 +1,9 @@
 # Windows 实测容量账
 
+2026-11-28 14:32 JST，恢复后的 CPU/MALA 窗口 32 原生 Job 有 5 个活动进程。从最新 128 条完整登记重算的进程集合轮询 RSS 峰为 942,612,480 字节。D 卷读到 1,318,275,932,160 字节可用。原始字节区间及 SHA-256 见 `output/ode-proxy-w32-recovery-01/resource-live-01.json`（文件 SHA-256 `1137c7ab777fe633720ff21ea1effc1c1489845fb31ed642312b8c576017012e`）。新部分容量评估 `capacity-assessment-live-01.json` 的 SHA-256 为 `dc995c2d199b84542d7c6d6bb41d73ec5901181ad770795a5e592c3332405079`，状态仍为 `pending`。本次只更新实际盘余量观测，四项额度及完整保守用量仍待确认。窗口耗时继续留空。
+
+同轮实际 ODE 校准账本的 960 次完整调用中，61 完成、1 原生活跃、898 未启动；144 次预测中 9 完成、135 未启动。两类已知 worker 费用合计 344,781.037 秒，继续与外层 Job 和独立审计分开计账。回执 `output/ode-proxy-w32-recovery-01/calibration-native-snapshot-01.json`，SHA-256 `942c94b0e5f360491c066e090c2f065477b1d2ee7cb2efee80086ca78819d998`。正式留出调用为 0。
+
 2026-11-27 19:17 JST 再对账常规 ODE、1,024 保留步、CPU RWM 的 60 次完整终态和 9 次独立预测。这组已知实付 worker 墙钟合计 342,350.931 秒（95.097 小时），其中第九份 35,996.452 秒。单列审计、包含其他配置的 Job 总墙钟和后继配置费用保持未定。原费用快照 `output/ode-normal-n1024-cpu-rwm-calibration-cost-snapshot-09-complete.json` 的 SHA-256 为 `bd2bed0bee0c111bacf3d7511786889ad07881c7703666fc335e996020bca26f`。
 
 17:22 JST 的工作盘余量为 1,318,792,445,952 字节。资源登记新增 239,726,223 字节，原检查区间哈希不变。最近 128 条记录的进程集合轮询 RSS 峰为 880,066,560 字节。回执 `output/ode-normal-n1024-active-resource-observation-06.json` 的 SHA-256 为 `9a4fdb860544c94d43fd0c5bb2cbb12d0eb8747b0834d539aaef029d253df236`。
