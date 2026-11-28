@@ -63,11 +63,19 @@ RUNNERS = ('run-gaussian-corner-three-after-second.ps1', 'run-gaussian-auxiliary
            'run-qualification-bounded-return.ps1')
 TEST_FILES = ('tests.xml', 'command.json', 'exit.json', 'stdout.log', 'stderr.log', 'archived-transport-readback.json')
 EARLIER = ('step4-moved-replay-01/', 'gaussian-corner-02-results-01/')
+ODE_RECOVERY = (
+    'prospective-native-user-stop-20261127-230148-2745', 'ode-proxy-w32-interrupted-originals-01',
+    'ode-proxy-w32-recovery-01', 'qualification-successors-launch-evidence-01',
+    'qualification-successors-recovery-01', 'q-successor-fixture-01.xml', 'q-successor-fixture-02.xml',
+)
 
 
 def inventory(source):
-    selected = {name: [member for member in members if (source / member).exists()] for name, members in GROUPS.items()}
-    missing = {name: sorted(set(members) - set(selected[name])) for name, members in GROUPS.items()}
+    groups = dict(GROUPS)
+    if any((source / member).exists() for member in ODE_RECOVERY):
+        groups['ode-recovery'] = ODE_RECOVERY
+    selected = {name: [member for member in members if (source / member).exists()] for name, members in groups.items()}
+    missing = {name: sorted(set(members) - set(selected[name])) for name, members in groups.items()}
     busy = selected['accounting']
     intake = source / 'gaussian-corner-03-execution-01'
     if intake.is_dir():

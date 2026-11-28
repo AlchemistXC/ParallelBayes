@@ -55,6 +55,20 @@ def test_transfer_refuses_ledger_changed_since_original_closeout(tmp_path):
         closed_artifacts(tmp_path, close, status)
 
 
+def test_ode_interruption_keeps_original_job_log_in_separate_increment(tmp_path):
+    assert 'ode-recovery' not in inventory(tmp_path)
+    original = tmp_path / 'ode-proxy-w32-interrupted-originals-01'
+    log = original / 'development-calibration/ownership.ndjson'
+    log.parent.mkdir(parents=True)
+    log.write_bytes(b'original native observations')
+    resumed = tmp_path / 'ode-proxy-w32-recovery-01'
+    resumed.mkdir()
+    plan = inventory(tmp_path)
+    assert plan['ode-recovery']['members'] == [original.name, resumed.name]
+    assert 'qualification-successors-recovery-01' in plan['ode-recovery']['missing']
+    assert all(original.name not in group['members'] for key, group in plan.items() if key != 'ode-recovery')
+
+
 def test_incomplete_quiescent_pack_keeps_missing_evidence_and_detached_source(tmp_path, monkeypatch):
     repository = tmp_path / 'repository'
     repository.mkdir()
