@@ -42,6 +42,8 @@
 
 14:26 JST 完成第 57 包后的中断与恢复增量，位置为主工作区 `output/prospective-ode-w32-recovery-return-01`。包含 33 个成员、一个 11,568,785 字节的数据块，块 SHA-256 `cdb607a981db4186f58e163ca129102c5fa2753b44511f9bdb4eecf1e28673ae`，总清单 SHA-256 `d371a835494da106df4afdd68a90821194f566e66180bf84fb268593451748ef`。Windows 独立目录逐件验收并核对新旧工作命令及同批输入校验和，重复接收新增 0 字节。Mac 接收独立待办。原 Job 的 6,813,378,166 字节观察流留在 Windows 原件目录，由最终静止状态的 `ode-recovery` 增量规划回传。该清单变更的 6 项回归通过，JUnit SHA-256 `99f371a2b661ea19486b6dde7f04813398db2de88698e044bd87e72d2feabe69`。新窗口仍在计算，路径终态尚未产生。
 
+14:30 JST 启动收尾续接控制器，源码提交 `fce7675a1960f756fe1e164a832cad330a740f79`。已核对它实际等待最长预算与 profiler 的原生队列 PID 30744，接续控制器 PID 31032。主工作区 `output/prospective-qualification-closeout-recovery-01/science-wait.json` 的 SHA-256 为 `6611c1c69d0be8b58050c13b17e5d2580f12771e6478e44c0e8a61f2b7cbcd1f`。流程在核实两个阶段的实际退出码、最后一批资格、独立回放及 profiler 审计 Job 终态后，才按原入口对账、导出第二角、重建 R 诊断、建立有界回传清单并调用资格签发检查。实际观察时收尾尚未启动。收尾、回传和受管续接回归 8 通过、0 失败、0 跳过，`output/q-closeout-fixture-01.xml` SHA-256 `111352a430ea276185fb19253fb9b97c90df738aa48f32605b4949bece2883e0`。资格签发须等待实际科学结果，容量签发须另核四项保守用量及已确认额度。
+
 ## 搬移后重建 R 诊断
 
 对一批已经关闭的资格结果，先用 `replay_early_gaussian.py` 做独立路径与接受事件回放。随后用接收机实际的 Rscript 和 posterior 库重算保留样本诊断。以下示例为第 2 批，两个分析输出路径均须新建。
