@@ -258,6 +258,8 @@ W64 的独立增量位于 `D:/workspace/ParallelBayes/output/prospective-ode-fir
 
 第 65 包 `D:/workspace/ParallelBayes/output/prospective-ode-cpu-mala-cal1-w64-return-01` 包含窗口 64 的完整原件、实际冻结输入、独立审计和第一份 CPU/MALA 校准六臂对账，总计 23 个成员。一个数据块 30,133,903 字节，SHA-256 `bb40c49b4b91f64f4c11c89a9fc79735ce7942180cf58b41648466a97937fc6b`，传输清单 SHA-256 `ad4346cd56530ce31438cbdb99b451c090bd78d70f985daf2051c39416f33376`，总校验清单 SHA-256 `ef4080fd5d4e5a659512a49e0ebd38c48d5dc50fddcefbf51a01bfee09d4c3a3`。Windows 独立目录已逐件核验，含清单的 24 个文件在重复接收前后大小、修改时间与哈希一致，新增 0 字节。第 40 版索引 SHA-256 `9daf3fc4786168e769e2a5a6b010c88a11a7186fe7d5475c906d128cf47f1073`，Mac 接收和重放待执行。
 
+第 66 包 `D:/workspace/ParallelBayes/output/prospective-ode-cpu-mala-cal2-baseline-return-01` 保存 CPU/MALA 第二份开发校准的基线前预测、实际输入、顺序基线、独立审计和原生接续回执，共 30 个成员。单块 6,408,905 字节，SHA-256 `dc7760dc240e9cda4521580a348c1f5121f9c4da7d6b7e3b1b12f44c27a86834`，传输清单 SHA-256 `382f5035de18aceb2df118a7d67d88708014f9aa69c5e0394ffb93c295b2fe53`，总校验清单 SHA-256 `3a61ad2885e5da56f88379140e82a7e74fd7962f185fcd1e648830b1ab8922cc`。Windows 独立目录核验通过，含接收清单的 31 个文件在重复接收前后大小、修改时间与哈希一致，新增 0 字节。第 41 版索引 SHA-256 `2462e40d14bcd65404a621cf5d9c76e9a56bafc71e54836cc5db623970db2939`，Mac 接收和基线重放待执行。
+
 `scripts/prospective_plan/issue_windows_qualification.py` 使用同一原生主机锁，重新核对实际 880 项的原始资产、31 批独立全路径回放、R 重建、24 次演练、长链 NUTS、24 项性能剖析与三份最长预算预测比较。明确留证的编译失败可以与同输入的有效 eager 路径并存。预测超出预设倍数的结果原样保留。签发文件绑定原始台账 SHA-256，容量确认另用 `prospective_capacity.py`。
 
 在所有原生任务结束且 R 重建完成后，以新的 `windows_qualification.json` 路径运行：
