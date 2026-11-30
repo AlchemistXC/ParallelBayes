@@ -64,6 +64,10 @@
 
 02:51 JST，第二份窗口 8 的恢复尝试已越过原中断位置。逐组比较原始日志全部 578 组完整记录，涉及 46,341 次细化评估。忽略逐波耗时后，全部 578 组一致，另已写入 27 组新记录。原生 Job 当时有 5 个活动进程。回执 `output/ode-proxy-w32-recovery-01/calibration-2-w8-pause-prefix-crossing-20261201-01.json` 的 SHA-256 为 `bf87b5fd20db64ad757e1a320d0a82221da88aad96ba59c17d78641ee78ba3cb`。完整轨迹与接受事件等待独立审计。正式留出采样为 0。
 
+2026-12-01 06:33 JST，CPU/MALA 第二份开发校准的窗口 8 恢复尝试封口。四链各 1,536 步，独立 SciPy DOP853 审计的接受事件和拒绝自环均零失配，最大归一化误差 0.0253543。同实际输入的顺序基线和窗口各保留 8 次拒绝，直接比较接受事件零失配，坐标最大绝对差 5.3834e-10。恢复尝试 worker 墙钟 15,606.050 秒，顺序基线 2,428.226 秒，该配对耗时比 6.43。中断尝试的 worker 墙钟及独立审计成本仍为未知。已核验 16 项终态资产，封口回执 `output/ode-proxy-w32-recovery-01/calibration-2-w8-resumed-closed-20261201-01.json` 的 SHA-256 为 `6bdc5f3c041fd08adff7cd7be07c1ce8acfac747d7c762f7946e1f0a47e82ec0`。
+
+同一原生 Job 接续窗口 16。06:33 JST 对账为完整校准 75/960 完成、1 活跃、884 未启动，预测 11/144 完成、133 未启动。窗口 16 启动回执 `output/ode-proxy-w32-recovery-01/calibration-2-w16-native-start-20261201-01.json` 的 SHA-256 为 `65450f582dc126cc9c95441eda41b094a6fa8e641f53df2dab87deaa3a18ba88`。06:37 JST 原生 Job 有 5 个活动进程，窗口 worker 的 CPU 时间仍在增长。资格验证 576/880，正式留出调用 0。
+
 ## 搬移后重建 R 诊断
 
 对一批已经关闭的资格结果，先用 `replay_early_gaussian.py` 做独立路径与接受事件回放。随后用接收机实际的 Rscript 和 posterior 库重算保留样本诊断。以下示例为第 2 批，两个分析输出路径均须新建。
