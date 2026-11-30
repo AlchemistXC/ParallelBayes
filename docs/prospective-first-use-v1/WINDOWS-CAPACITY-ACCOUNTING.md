@@ -1,5 +1,9 @@
 # Windows 实测容量账
 
+2026-12-01 07:43 JST，第二份 CPU/MALA 开发校准窗口 16 的原生 Job 有 5 个活动进程。已封口的 75 次完整校准和 11 次预测，分别记录 worker 墙钟 549,910.960 秒和 8,009.808 秒，合计 154.978 小时。窗口 16、原中断尝试以及独立审计的 worker 或审计费用继续单列为未知。最近 128 条完整 Job 观察的进程集合 RSS 轮询峰为 949,174,272 字节，内核原始峰值 commit 计数为 1,546,907,648 字节。D 卷当时可用 1,311,726,501,888 字节。这些是当前 CPU 任务的观察，不能代替完整工作盘、单任务 RAM/VRAM 或额度核验。
+
+回执 `output/ode-proxy-w32-recovery-01/resource-live-03.json` 的 SHA-256 为 `1e048a73f62802a6433edec79ce7057cabc497f3d74e06331340089e1ecd6a33`。同目录 `resource-live-03-ownership-excerpt.ndjson` 保存原登记字节区间 [388895188, 389437406)，共 542,218 字节，SHA-256 `73e628766a2ebbd48cefbfd46304f9c906950316dedb28c0221c3dadd8131d8f`。容量工具从 `capacity-input-live-03.json` 更新物理观测绑定，`capacity-assessment-live-03.json` 的 SHA-256 为 `5a435a630a2937f7510f9ad0ed47bd14f0afdfed2ade6b31146f3581a0e13155`，状态 `pending`。正式留出采样为 0。
+
 2026-11-30 12:46 JST，CPU/MALA 第一份开发校准窗口 64 的原生 Job 有 5 个活动进程。已封口的 71 次 ODE 完整校准和 10 次预测合计记录 worker 墙钟 138.656 小时，运行中费用和独立审计费用保持未定。最近 128 条完整观察的进程集合轮询 RSS 峰为 914,579,456 字节，Job 原始峰值 commit 计数为 1,560,039,424 字节。D 卷即时可用 1,312,971,706,368 字节。轮询峰值只覆盖观测范围，盘余量只记录物理状态。回执 `output/ode-proxy-w32-recovery-01/resource-live-02.json` 的 SHA-256 为 `ed9ee81f443268eb77435759c0957275a5ee9fc0ea82b0fcc9f863af0935e1fc`。新容量评估 `capacity-assessment-live-02.json` 的 SHA-256 为 `c1abffff63c1e90e4adaf1faaad0e6d2059fcd43b1e773880320586334c9c3ee`，仍为 `pending`。四项完整保守用量与确认额度尚待完成，正式留出采样为 0。
 
 2026-11-28 14:32 JST，恢复后的 CPU/MALA 窗口 32 原生 Job 有 5 个活动进程。从最新 128 条完整登记重算的进程集合轮询 RSS 峰为 942,612,480 字节。D 卷读到 1,318,275,932,160 字节可用。原始字节区间及 SHA-256 见 `output/ode-proxy-w32-recovery-01/resource-live-01.json`（文件 SHA-256 `1137c7ab777fe633720ff21ea1effc1c1489845fb31ed642312b8c576017012e`）。新部分容量评估 `capacity-assessment-live-01.json` 的 SHA-256 为 `dc995c2d199b84542d7c6d6bb41d73ec5901181ad770795a5e592c3332405079`，状态仍为 `pending`。本次只更新实际盘余量观测，四项额度及完整保守用量仍待确认。窗口耗时继续留空。
