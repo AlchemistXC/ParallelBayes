@@ -62,6 +62,8 @@
 
 2026-12-01 02:12 JST 按用户要求恢复第二份窗口 8。原窗口无可恢复的窗口内检查点，新尝试从该窗口起点执行。原科学检出 `6e0cb2b31548d22130f10d883075d9d0962431d2`、实际输入、原生环境、共享锁和任务命令通过一致性核对。恢复适配器提交 `78e899f4a20292b34c872bb933fdc7cce5d016c2` 独立于科学检出。原中断尝试、旧 Job 与外层启动记录同卷移入 `output/ode-proxy-cal2-w8-interrupted-originals-01`，`preserved.json` SHA-256 为 `497a2d2b5aef59ab0b4606b9b4c71b4a4c98b8a581f6850ae74f91fa5c340f94`。其中旧 Job 观察日志 3,708,156,152 字节，SHA-256 `ce9b9471a01664b16071ec64a1d9c3fd85117fab3c8357088f5f5aa630f0dc44`。恢复后再核对 85 条已封口校准和预测终态，哈希一致。原生恢复回执 `output/ode-proxy-w32-recovery-01/calibration-2-w8-native-resume-20261201-01.json` 的 SHA-256 为 `ee54b328e1f90b2cbdbca7527b6d68c2b4ee8fa563671bff96c050d952b96640`。最长预算、性能剖析和收尾控制器已恢复等待，仍按原资格门槛接续。正式留出采样为 0。
 
+02:51 JST，第二份窗口 8 的恢复尝试已越过原中断位置。逐组比较原始日志全部 578 组完整记录，涉及 46,341 次细化评估。忽略逐波耗时后，全部 578 组一致，另已写入 27 组新记录。原生 Job 当时有 5 个活动进程。回执 `output/ode-proxy-w32-recovery-01/calibration-2-w8-pause-prefix-crossing-20261201-01.json` 的 SHA-256 为 `bf87b5fd20db64ad757e1a320d0a82221da88aad96ba59c17d78641ee78ba3cb`。完整轨迹与接受事件等待独立审计。正式留出采样为 0。
+
 ## 搬移后重建 R 诊断
 
 对一批已经关闭的资格结果，先用 `replay_early_gaussian.py` 做独立路径与接受事件回放。随后用接收机实际的 Rscript 和 posterior 库重算保留样本诊断。以下示例为第 2 批，两个分析输出路径均须新建。
