@@ -250,6 +250,8 @@ W64 的独立增量位于 `D:/workspace/ParallelBayes/output/prospective-ode-fir
 
 03:19 JST，CPU/MALA 第一份校准窗口 16 完成，四链各 1,536 步独立 SciPy 核验通过。接受事件及拒绝自环零失配，保留 12 次拒绝。窗口已知 worker 墙钟 18,420.372 秒，为同输入顺序运行 2,389.458 秒的约 7.71 倍。正式留出采样为 0。原生 Job 已开始同输入窗口 32，观察时 70/960 次完整校准和 10/144 次预测完成。回传增量 `D:/workspace/ParallelBayes/output/prospective-ode-cpu-mala-cal1-w16-return-01` 含完整日志、冻结实际数组和回放入口，独立 Windows 目录核对 24 个成员、重复接收新增 0 字节。块 20,307,135 字节，SHA-256 `cb0592c5a305942d0f32669731c29aba0f0f11c3c54322e4562fae7b85674a66`，清单 SHA-256 `121a602ab6135c9ef1489f18f19e34135618203c418289b3a0dabed64d8530c6`。Mac 接收和重放待执行。
 
+09:26 JST 封口的 CPU/MALA 第一份校准窗口 32 增量位于 `D:/workspace/ParallelBayes/output/prospective-ode-cpu-mala-cal1-w32-return-01`。完整同输入顺序基线与窗口 32 轨迹、接受数组、冻结输入、求解日志、R 往返、独立审计及原生回执共 39 个成员。单块 27,688,361 字节，SHA-256 `31b5f979b982a07c6755d7858603da42253aa23d705501e0acced95544a511c6`。传输清单 SHA-256 `86a6775df6a39e9e0de768c7155e71db5f30b9f2e433ed2655f31321e67df315`，总校验清单 SHA-256 `30d077001363b2c4821ad69dc8a61064d42317fb26f42d5195ebff14ca48a27d`。Windows 独立目录逐件核验，重复接收新增 0 字节，含接收清单的 40 个文件大小、修改时间及哈希一致。随包说明包含两条路径的 Mac 重放命令，实际 Mac 接收与重放待执行。
+
 `scripts/prospective_plan/issue_windows_qualification.py` 使用同一原生主机锁，重新核对实际 880 项的原始资产、31 批独立全路径回放、R 重建、24 次演练、长链 NUTS、24 项性能剖析与三份最长预算预测比较。明确留证的编译失败可以与同输入的有效 eager 路径并存。预测超出预设倍数的结果原样保留。签发文件绑定原始台账 SHA-256，容量确认另用 `prospective_capacity.py`。
 
 在所有原生任务结束且 R 重建完成后，以新的 `windows_qualification.json` 路径运行：
