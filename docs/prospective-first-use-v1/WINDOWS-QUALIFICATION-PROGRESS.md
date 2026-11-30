@@ -58,6 +58,10 @@
 
 21:31 JST，第二份 CPU/MALA 开发校准窗口 4 已封口通过。四链各 1,536 步，独立 SciPy DOP853 审计的接受事件与拒绝自环均零失配。窗口与同输入顺序基线各保留 8 次拒绝，直接比较接受事件零失配，对数坐标最大绝对差为 8.216e-15。窗口 worker 墙钟 11,079.949 秒，约为同输入顺序基线的 4.56 倍。原生 Job 已接续窗口 8。窗口 4 回执 `output/ode-proxy-w32-recovery-01/calibration-2-w4-closed-01.json` 的 SHA-256 为 `9acaa06a745f4bb21b48aa954fbee3879b8fa461d822b3c6523022c8ab6190f9`。窗口 8 启动对账 SHA-256 `300b0ed2b1a6932f843159241e6cad078879e857c2dbf0ba30f4bd6fccaf37fc`，记录 74/960 次完整调用完成、1 原生活跃、885 未启动，11/144 次预测完成。资格验证 576/880，正式留出调用 0。
 
+2026-11-30 22:08 JST 按用户要求暂停。第二份 CPU/MALA 校准的窗口 8 未封口，旧原生 Job 已消失，三层派发与收尾进程均已退出。原尝试留有 8 个文件，完整校准 74 次完成、1 次中断，预测 11 次完成，资格 576/880。停止回执 `output/prospective-native-user-stop-20261130-220741/native-stop-verification.json` 的 SHA-256 为 `f83ee18c638851bd7fa8c0f3473ccba940c40be2c9f474ac0a454c2dfd6f2a72`。
+
+2026-12-01 02:12 JST 按用户要求恢复第二份窗口 8。原窗口无可恢复的窗口内检查点，新尝试从该窗口起点执行。原科学检出 `6e0cb2b31548d22130f10d883075d9d0962431d2`、实际输入、原生环境、共享锁和任务命令通过一致性核对。恢复适配器提交 `78e899f4a20292b34c872bb933fdc7cce5d016c2` 独立于科学检出。原中断尝试、旧 Job 与外层启动记录同卷移入 `output/ode-proxy-cal2-w8-interrupted-originals-01`，`preserved.json` SHA-256 为 `497a2d2b5aef59ab0b4606b9b4c71b4a4c98b8a581f6850ae74f91fa5c340f94`。其中旧 Job 观察日志 3,708,156,152 字节，SHA-256 `ce9b9471a01664b16071ec64a1d9c3fd85117fab3c8357088f5f5aa630f0dc44`。恢复后再核对 85 条已封口校准和预测终态，哈希一致。原生恢复回执 `output/ode-proxy-w32-recovery-01/calibration-2-w8-native-resume-20261201-01.json` 的 SHA-256 为 `ee54b328e1f90b2cbdbca7527b6d68c2b4ee8fa563671bff96c050d952b96640`。最长预算、性能剖析和收尾控制器已恢复等待，仍按原资格门槛接续。正式留出采样为 0。
+
 ## 搬移后重建 R 诊断
 
 对一批已经关闭的资格结果，先用 `replay_early_gaussian.py` 做独立路径与接受事件回放。随后用接收机实际的 Rscript 和 posterior 库重算保留样本诊断。以下示例为第 2 批，两个分析输出路径均须新建。
