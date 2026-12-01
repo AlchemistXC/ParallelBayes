@@ -78,6 +78,10 @@
 
 2026-12-01 20:18 JST，核对 CPU/MALA 前两份开发输入的基线前预测与已封口实测。两份预测均绑定同一已存拟合和各自实际随机数组，预测及预测终态写盘时间均早于对应基线启动。两份预览都选择顺序执行，五个窗口的预测均低于顺序基线。第一份五个窗口和第二份四个已封口窗口，共九个配对的实测速度比也均低于 1。第二份窗口 64 的实测继续留空。两份完整短探测与基线的已知 worker 墙钟分别为 4,048.472 和 4,083.347 秒，独立审计与原中断尝试费用另列为未知。逐窗口预测、实测、接受事件与证据哈希记录于 `output/ode-proxy-w32-recovery-01/cpu-mala-first-two-prediction-reconciliation-01.json`，SHA-256 `ad97b28b3f35f998089f085c501cd28c349a75c06954440f4910aa5564fed0ac`。只有两份开发输入可供这次核对，每个配置的九份完整开发输入校准仍待完成。新增采样和正式留出调用均为 0。
 
+2026-12-01 21:43 JST，按用户请求暂停第二份 CPU/MALA 常规 ODE 校准的窗口 64。旧原生 Job 终态活跃进程数为 0，退出码 `0xE029`，窗口未封口。暂停回执 `output/prospective-native-user-stop-20261201-214340/native-stop-verification.json` 的 SHA-256 为 `a7166561f464defdc14e81aea9448c334beea00a8ad4cbf297f4b46897d6d843`。原部分结果、完整进程观察记录和等待链回执保存在 `output/ode-proxy-cal2-w64-interrupted-originals-01`。保全清单的 SHA-256 为 `1e90b8c3f351a5e593fb3af6c7b4bff05bb49b1f80d0e3ac59d3b6b2e5c6b02f`。旧窗口的 worker 墙钟未定，外层 Job 的观测费用单列。
+
+23:58 JST，使用冻结源码 `6e0cb2b31548d22130f10d883075d9d0962431d2`、既有环境和同一实际数组从窗口 64 起点恢复。恢复适配器提交为 `a57f0762d6c3b4281bb0a3b754e64f0036ef7225`。23:59 JST 原生观察确认旧 Job 已销毁，新 Job `Local\ParallelBayes-f820e14ef1ad4a9fb3da1fe01b5dea77` 拥有窗口 64 的工作进程，新旧尝试的输入绑定及命令一致。77 份完整校准与 11 份预测的终态文件哈希未变，既有 576 项主资格结果沿用，正式留出采样为 0。恢复回执 `output/ode-proxy-w32-recovery-01/calibration-2-w64-native-resume-01.json` 的 SHA-256 为 `b9040b6d23cbe1e534877e3146a2881acdb02e0a1aa77d860e0dae21cf05c7f1`。后续长任务、性能剖面与诊断收尾保持原顺序等待。
+
 ## 搬移后重建 R 诊断
 
 对一批已经关闭的资格结果，先用 `replay_early_gaussian.py` 做独立路径与接受事件回放。随后用接收机实际的 Rscript 和 posterior 库重算保留样本诊断。以下示例为第 2 批，两个分析输出路径均须新建。
