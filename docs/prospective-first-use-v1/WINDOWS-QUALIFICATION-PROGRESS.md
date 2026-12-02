@@ -90,6 +90,8 @@
 
 2026-12-03 补查 12 月 2 日中断的 Windows System 日志。User32 事件 1074 在 08:29:04.0009 JST 记录 `MoUsoCoreWorker.exe` 请求计划重启，原因码 `0x80020010`。原生 Job 约 0.73 秒后退出，随后系统关机并在 08:29:39.500 JST 启动。现有记录未确认触发该请求的具体更新包。冻结 Python 当前报告 Windows 构建 26300，最初预检为 26200。前后两次内核启动事件均报告 26100.9974，现有证据无法确定用户态构建号何时变化。RTX 5080 的 NVIDIA 驱动 616.56 与首轮预检一致。分析计时时保留该环境观测。可回传回执 `output/ode-proxy-cal3-prediction-interruption-system-evidence-01/shareable-receipt.json` 的 SHA-256 为 `8f0bf8c222a89c16d615e67dcd32089d7a4b0b4280f26ff65e81cffe770e7c03`。
 
+2026-12-03 00:47 JST，第 3 份常规 ODE CPU/MALA 校准的基线前预测通过并封口。恢复前后原中断日志的 344 条完整求解记录数值字段一致，顺序和窗口 8 短探测文件哈希均一致。前缀核验 `output/ode-proxy-w32-recovery-01/calibration-3-prediction-complete-interrupted-prefix-01.json` 的 SHA-256 为 `2a012a30962d6ce3e25ec1a1fd6ad9c3c9b978143149223d0f7c5bb1846a45cf`。新预测 worker 墙钟为 1,840.597 秒，旧中断尝试时间未定。策略在同实际输入的顺序基线启动前选择顺序执行，五个窗口的预测速度比为 0.210、0.171、0.138、0.111、0.089，实测配对仍待执行。预测终态和第 3 份基线意图均绑定原输入。原生 Job 已接续第 3 份顺序基线，观察到两个同命令的受管 Python 进程。封口回执 `output/ode-proxy-w32-recovery-01/calibration-3-prediction-closed-20261203-01.json` 的 SHA-256 为 `acb3e026467e61ce68808c667e6b17ae64f079a9f58b6ba9b41a65f7e46059b6`。主资格验证 576/880，完整 ODE 校准 78/960 完成、1 活跃、881 未启动，预测 12/144 完成。正式留出采样为 0。
+
 ## 搬移后重建 R 诊断
 
 对一批已经关闭的资格结果，先用 `replay_early_gaussian.py` 做独立路径与接受事件回放。随后用接收机实际的 Rscript 和 posterior 库重算保留样本诊断。以下示例为第 2 批，两个分析输出路径均须新建。
