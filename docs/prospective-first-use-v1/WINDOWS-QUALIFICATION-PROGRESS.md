@@ -94,6 +94,8 @@
 
 2026-12-03 补齐前两份开发输入的预测与实测对账，并加入第 3 份已封口的基线前预测。三份预测均选择顺序执行。前两份各五个窗口共十个同输入配对，实测窗口速度比为 0.0823–0.2245，各输入内五个窗口的预测排序与实测排序一致。十个配对来自两份实际输入。第 3 份顺序基线仍处于原生执行状态，实测比和费用留空。每个配置九份开发输入的校准仍待完成。新回执 `output/ode-proxy-w32-recovery-01/cpu-mala-first-three-prediction-reconciliation-01.json` 的 SHA-256 为 `63770f10307bd8e6b9ed59e31985d76bf70b92deb661852fd95558cb8b51e84b`。新增采样和正式留出采样均为 0。
 
+2026-12-03 01:30 JST，第 3 份常规 ODE CPU/MALA 顺序基线完成。独立 SciPy DOP853 审计核对四链各 1,536 步，接受事件和拒绝自环零失配，保留 17 次拒绝，最大归一化误差 0.003464。只读逐件复核 13 个终态资产，R 往返二进制同哈希，八个路径坐标与 `iteration × chain × variable = 1024 × 4 × 10` 中相应坐标逐值一致。基线 worker 墙钟 2,458.480 秒，先行预测 1,840.597 秒，另计独立审计的墙钟未定。基线回执 `output/ode-proxy-w32-recovery-01/calibration-3-sequential-readonly-closure-01.json` 的 SHA-256 为 `ad49f10931dcc751faa8d0aa5d1ffce4f0eb51c41c2e02687e581e3481e58e46`。同一原生 Job 接续使用原实际数组的窗口 4，实机回执 `calibration-3-w4-native-start-proof-20261203-01.json` 的 SHA-256 为 `d8c9b44d5e4fdf0b9fe750cc348d2a95c0be80c87a2c083c5c2a9f14d7ddcd2a`。完整 ODE 校准 79/960 完成、1 活跃、880 未启动，预测 12/144，主资格验证 576/880。正式留出采样为 0。
+
 ## 搬移后重建 R 诊断
 
 对一批已经关闭的资格结果，先用 `replay_early_gaussian.py` 做独立路径与接受事件回放。随后用接收机实际的 Rscript 和 posterior 库重算保留样本诊断。以下示例为第 2 批，两个分析输出路径均须新建。
