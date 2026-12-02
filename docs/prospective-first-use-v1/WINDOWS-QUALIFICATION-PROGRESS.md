@@ -88,6 +88,8 @@
 
 2026-12-03 00:16 JST，从第 3 份预测起点使用同一实际输入恢复。科学源码仍为 `6e0cb2b31548d22130f10d883075d9d0962431d2`，恢复适配器提交 `639d2b993f1cdae0d83df786fb9b3c9065cfd729`。中断尝试及原 Job 日志保全于 `output/ode-proxy-cal3-prediction-interrupted-originals-01`，保全清单 SHA-256 为 `cb0a83372bda910620e22770641ff5cdc2f8c8a3d3b335237063fd951a82648d`。首次启动被原阶段失败回执拦住，派发数为 0，拒绝原件和旧回执另存 `output/ode-proxy-cal3-prediction-prelaunch-refusal-01`，保全清单 SHA-256 为 `2c4a842a99a14202ee2b2537d04b3cd24de9c705c4df7c2e05e77a0df2e38f42`。复核后新 Job `Local\ParallelBayes-038cedf4389643fb92af1e283552f3d2` 使用同一命令、冻结输入与共享锁，封口 89 项校准和预测结果哈希未变。原生恢复回执 `output/ode-proxy-w32-recovery-01/calibration-3-prediction-native-resume-01.json` 的 SHA-256 为 `1cb845563fed54316ddc892b34747a44023cc3e6fbcdd12ad1a59896830aa867`。主资格验证 576/880，完整 ODE 校准 78/960，预测 11/144。后续控制器已恢复等待。正式留出调用为 0。
 
+2026-12-03 补查 12 月 2 日中断的 Windows System 日志。User32 事件 1074 在 08:29:04.0009 JST 记录 `MoUsoCoreWorker.exe` 请求计划重启，原因码 `0x80020010`。原生 Job 约 0.73 秒后退出，随后系统关机并在 08:29:39.500 JST 启动。现有记录未确认触发该请求的具体更新包。冻结 Python 当前报告 Windows 构建 26300，最初预检为 26200。前后两次内核启动事件均报告 26100.9974，现有证据无法确定用户态构建号何时变化。RTX 5080 的 NVIDIA 驱动 616.56 与首轮预检一致。分析计时时保留该环境观测。可回传回执 `output/ode-proxy-cal3-prediction-interruption-system-evidence-01/shareable-receipt.json` 的 SHA-256 为 `8f0bf8c222a89c16d615e67dcd32089d7a4b0b4280f26ff65e81cffe770e7c03`。
+
 ## 搬移后重建 R 诊断
 
 对一批已经关闭的资格结果，先用 `replay_early_gaussian.py` 做独立路径与接受事件回放。随后用接收机实际的 Rscript 和 posterior 库重算保留样本诊断。以下示例为第 2 批，两个分析输出路径均须新建。
