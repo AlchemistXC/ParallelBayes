@@ -82,6 +82,12 @@
 
 23:58 JST，使用冻结源码 `6e0cb2b31548d22130f10d883075d9d0962431d2`、既有环境和同一实际数组从窗口 64 起点恢复。恢复适配器提交为 `a57f0762d6c3b4281bb0a3b754e64f0036ef7225`。23:59 JST 原生观察确认旧 Job 已销毁，新 Job `Local\ParallelBayes-f820e14ef1ad4a9fb3da1fe01b5dea77` 拥有窗口 64 的工作进程，新旧尝试的输入绑定及命令一致。77 份完整校准与 11 份预测的终态文件哈希未变，既有 576 项主资格结果沿用，正式留出采样为 0。恢复回执 `output/ode-proxy-w32-recovery-01/calibration-2-w64-native-resume-01.json` 的 SHA-256 为 `b9040b6d23cbe1e534877e3146a2881acdb02e0a1aa77d860e0dae21cf05c7f1`。后续长任务、性能剖面与诊断收尾保持原顺序等待。
 
+2026-12-02 08:12 JST，第二份常规 ODE CPU/MALA 校准的窗口 64 封口。独立 SciPy DOP853 核验覆盖四链各 1,536 步，接受事件及拒绝自环均零失配，保留 8 次拒绝。同实际输入的顺序基线与窗口接受事件一致，坐标最大绝对差 6.5813e-10。窗口 worker 墙钟 29,497.988 秒，约为顺序基线 2,428.226 秒的 12.15 倍。该输入五个窗口的配对耗时比为 4.56、6.43、7.41、9.38、12.15。中断的窗口尝试及独立审计费用继续标为未定。五窗口封口回执 `output/ode-proxy-w32-recovery-01/calibration-2-w64-closed-20261203-01.json` 的 SHA-256 为 `fd077e16d371600a07b264074156b6d823175d8902e6633c8b42ca5d5acc938e`。
+
+同一 Job 继而启动第 3 份预测。08:29 JST，Job 以 `0x40010004` 退出，原因未核实；该预测未封口。21:05 JST 按用户暂停请求核对真实进程，旧 Job 已不存在，后续控制器均已退出。核验回执 `output/prospective-native-user-stop-20261202-210518/native-stop-verification.json` 的 SHA-256 为 `a5f189f25a8e60825a4376ad2a00b8623a51dd0e4d68e2681881cab051bf2479`。
+
+2026-12-03 00:16 JST，从第 3 份预测起点使用同一实际输入恢复。科学源码仍为 `6e0cb2b31548d22130f10d883075d9d0962431d2`，恢复适配器提交 `639d2b993f1cdae0d83df786fb9b3c9065cfd729`。中断尝试及原 Job 日志保全于 `output/ode-proxy-cal3-prediction-interrupted-originals-01`，保全清单 SHA-256 为 `cb0a83372bda910620e22770641ff5cdc2f8c8a3d3b335237063fd951a82648d`。首次启动被原阶段失败回执拦住，派发数为 0，拒绝原件和旧回执另存 `output/ode-proxy-cal3-prediction-prelaunch-refusal-01`，保全清单 SHA-256 为 `2c4a842a99a14202ee2b2537d04b3cd24de9c705c4df7c2e05e77a0df2e38f42`。复核后新 Job `Local\ParallelBayes-038cedf4389643fb92af1e283552f3d2` 使用同一命令、冻结输入与共享锁，封口 89 项校准和预测结果哈希未变。原生恢复回执 `output/ode-proxy-w32-recovery-01/calibration-3-prediction-native-resume-01.json` 的 SHA-256 为 `1cb845563fed54316ddc892b34747a44023cc3e6fbcdd12ad1a59896830aa867`。主资格验证 576/880，完整 ODE 校准 78/960，预测 11/144。后续控制器已恢复等待。正式留出调用为 0。
+
 ## 搬移后重建 R 诊断
 
 对一批已经关闭的资格结果，先用 `replay_early_gaussian.py` 做独立路径与接受事件回放。随后用接收机实际的 Rscript 和 posterior 库重算保留样本诊断。以下示例为第 2 批，两个分析输出路径均须新建。
