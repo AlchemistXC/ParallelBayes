@@ -112,6 +112,10 @@
 
 同一原生 Job 使用原冻结输入接续窗口 32。已核对两个同命令 Python 进程均属于该 Job。接续回执 `output/ode-proxy-w32-recovery-01/calibration-3-w32-native-start-proof-20261203-01.json` 的 SHA-256 为 `13df9c64c4dfa6ef6ceff38b4e760365013f5883069c6e8ff91d0d23d15017af`。完整 ODE 校准 82/960 完成、1 活跃、877 未启动，预测 12/144 完成，主资格验证 576/880。正式留出采样为 0。
 
+2026-12-03 15:08 JST，第 3 份常规 ODE CPU/MALA 窗口 32 完成短探测，在同一原生 Job 内进入四链各 1,536 步的完整轨迹，迭代上限为 2,048。三个短探测数组与该输入原基线前预测保存件逐件同哈希。策略建议仍为顺序执行，窗口 32 是预定校准臂。完整轨迹入口回执 `output/ode-proxy-w32-recovery-01/calibration-3-w32-full-trajectory-start-01.json` 的 SHA-256 为 `db2fb4ef3682595ef3b577f30a2bd74de00b50d8d05d091cea2ffd45a00117ef`。窗口尚未封口，正式留出采样为 0。
+
+同输入预测对账已纳入第 3 份的窗口 8 和 16。按顺序基线除以窗口的 worker 墙钟，两个窗口的实测速度比分别为 0.1534 和 0.1257，基线前预测分别为 0.1709 和 0.1383。当前 13 个窗口配对来自三份开发输入，前两份各五个窗口全部封口。第 3 份窗口 32 和 64 的完成时间仍未定。对账 `output/ode-proxy-w32-recovery-01/cpu-mala-first-three-prediction-reconciliation-03.json` 的 SHA-256 为 `61612abbae4935d37c9189328c723434313090b18243ca6c67a84d2597cd0646`。
+
 ## 搬移后重建 R 诊断
 
 对一批已经关闭的资格结果，先用 `replay_early_gaussian.py` 做独立路径与接受事件回放。随后用接收机实际的 Rscript 和 posterior 库重算保留样本诊断。以下示例为第 2 批，两个分析输出路径均须新建。
