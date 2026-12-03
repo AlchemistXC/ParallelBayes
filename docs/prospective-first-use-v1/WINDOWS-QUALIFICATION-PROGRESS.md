@@ -104,6 +104,8 @@
 
 05:11 JST，第 3 份 CPU/MALA 窗口 8 完成短探测并进入完整轨迹，原生 Job 中实际调用为 quasi-DEER、四链各 1,536 步、窗口 8、原迭代预算。三份短探测数组与同输入原基线前预测保存件逐件同哈希。决策仍给出顺序建议，窗口 8 是预定实测对照。完整阶段回执 `output/ode-proxy-w32-recovery-01/calibration-3-w8-full-trajectory-start-01.json` 的 SHA-256 为 `01ee0671be87e734b8fcb9f37babab195f16233d31f4a0cd894f58326c51722b`。该窗口尚未封口，正式留出采样为 0。
 
+2026-12-03 09:10 JST，第 3 份常规 ODE CPU/MALA 窗口 8 封口。工作进程 09:08 JST 以 0 正常退出。独立 SciPy DOP853 审计覆盖四链各 1,536 步，接受事件及拒绝自环零失配，保留 17 次拒绝。同输入顺序基线直接比较接受事件零失配，最大绝对坐标差 3.6752e-10。R 往返与 `1024 × 4 × 10` 数组次序核验通过。窗口 worker 墙钟 16,029.040 秒，为顺序基线 2,458.480 秒的 6.52 倍。独立审计的额外费用仍未定。封口回执 `output/ode-proxy-w32-recovery-01/calibration-3-w8-readonly-closure-01.json` 的 SHA-256 为 `870ca22fd15630d728e7baf4ebc29a653607c6e54252b9179eed5b1f9681b7bd`。同一原生 Job 接续窗口 16，使用原冻结实际输入。接续回执 `calibration-3-w16-native-start-proof-20261203-01.json` 的 SHA-256 为 `7379a49dfab5e77211582056bcf5ad98254cbb765789c05643d01a6a1bff3639`。完整 ODE 校准 81/960 完成、1 活跃、878 未启动，预测 12/144，主资格验证 576/880。正式留出采样为 0。
+
 ## 搬移后重建 R 诊断
 
 对一批已经关闭的资格结果，先用 `replay_early_gaussian.py` 做独立路径与接受事件回放。随后用接收机实际的 Rscript 和 posterior 库重算保留样本诊断。以下示例为第 2 批，两个分析输出路径均须新建。
