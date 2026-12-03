@@ -124,6 +124,8 @@
 
 第 3 份输入窗口 32 的预先预测速度比为 0.1111，同输入实测为 0.09790。现有 14 个窗口配对来自三份开发输入，其中两份已封口全部五个窗口。第 3 份窗口 64 的实测仍留空。对账 `output/ode-proxy-w32-recovery-01/cpu-mala-first-three-prediction-reconciliation-04.json` 的 SHA-256 为 `8004a62face8b2b207424622208269ca9ded6130302d6234068a6796b506646f`。
 
+2026-12-03 22:14 JST，第 3 份常规 ODE CPU/MALA 窗口 64 完成短探测，同一原生 Job 开始四链各 1,536 步的完整轨迹，迭代上限 2,048。三个短探测数组与该输入基线前预测保存件逐件同哈希。策略仍建议顺序执行，窗口 64 是预定校准臂。完整轨迹入口回执 `output/ode-proxy-w32-recovery-01/calibration-3-w64-full-trajectory-start-01.json` SHA-256 为 `ece2a73689fe845d49ae95ab8d379b3bf05680f951018e9fca999c4c75aa0676`。保全 128 条同一 Job 连续资源观测，进程集合的采样 RSS 峰值为 615,358,464 字节，D 卷当时可用 1,308,058,566,656 字节。资源回执 `output/ode-proxy-w32-recovery-01/calibration-3-w64-full-resource-01/receipt.json` SHA-256 为 `976005da66330cf214e5aeeaade0b2fa062795ec1e80e7b4eaa6eeaa0d999709`。窗口尚未封口，正式留出采样为 0。
+
 ## 搬移后重建 R 诊断
 
 对一批已经关闭的资格结果，先用 `replay_early_gaussian.py` 做独立路径与接受事件回放。随后用接收机实际的 Rscript 和 posterior 库重算保留样本诊断。以下示例为第 2 批，两个分析输出路径均须新建。
