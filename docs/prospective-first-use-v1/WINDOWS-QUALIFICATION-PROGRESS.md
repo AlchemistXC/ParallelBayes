@@ -116,6 +116,8 @@
 
 同输入预测对账已纳入第 3 份的窗口 8 和 16。按顺序基线除以窗口的 worker 墙钟，两个窗口的实测速度比分别为 0.1534 和 0.1257，基线前预测分别为 0.1709 和 0.1383。当前 13 个窗口配对来自三份开发输入，前两份各五个窗口全部封口。第 3 份窗口 32 和 64 的完成时间仍未定。对账 `output/ode-proxy-w32-recovery-01/cpu-mala-first-three-prediction-reconciliation-03.json` 的 SHA-256 为 `61612abbae4935d37c9189328c723434313090b18243ca6c67a84d2597cd0646`。
 
+窗口 32 完整轨迹执行期间，从原生 Job 观察日志保全 128 个连续样本，并复核已记录的求解日志前缀和决策文件哈希。进程集合的轮询 RSS 峰值为 947,945,472 字节，D 卷当时可用 1,308,635,410,432 字节。Job 内核提交量的高水位覆盖该 Job 的全部既往任务。此窗口在 CPU 上执行，CUDA 显存留空。回执 `output/ode-proxy-w32-recovery-01/calibration-3-w32-full-resource-01/receipt.json` 的 SHA-256 为 `be274a1f8c32a493e9b4c02acb1fe2968f89e1b14188343cbd711d27e55760a0`。
+
 ## 搬移后重建 R 诊断
 
 对一批已经关闭的资格结果，先用 `replay_early_gaussian.py` 做独立路径与接受事件回放。随后用接收机实际的 Rscript 和 posterior 库重算保留样本诊断。以下示例为第 2 批，两个分析输出路径均须新建。
