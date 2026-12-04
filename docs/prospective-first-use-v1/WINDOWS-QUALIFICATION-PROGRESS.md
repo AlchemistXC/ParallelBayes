@@ -156,6 +156,8 @@
 
 同一原生 Job 使用相同冻结输入接续窗口 32。接续回执 SHA-256 为 `dc33409a5a651d3dd422e1f7fad301b68a869dca4984f54d6b48438f13a8c509`。完整 ODE 校准 88/960 完成、1 活跃、871 未启动，基线前预测 13/144 完成，主资格验证 576/880，正式留出采样为 0。
 
+2026-12-04 20:41 JST，第 4 份常规 ODE CPU/MALA 窗口 32 在同一原生 Job 中完成短探测并进入完整轨迹，四链各 1,536 步，迭代上限 2,048。三个短探测数组与该输入基线前预测保存件逐件同哈希。策略建议顺序执行，窗口 32 是预定实测臂。轨迹入口回执 `output/ode-proxy-w32-recovery-01/calibration-4-w32-full-trajectory-start-01.json` SHA-256 为 `9a0f1c2ec565be9210185e66575d10bf9e433dadff81aeb9797b77b3cbd7cfa3`。保全 128 条原生资源观测，进程集合的轮询 RSS 峰值为 907,444,224 字节，D 卷当时可用 1,306,193,526,784 字节。资源回执 `output/ode-proxy-w32-recovery-01/calibration-4-w32-full-resource-01/receipt.json` SHA-256 为 `33aed94be3a194e6240535a45d1cf4b69963ed654295bf4f9193795a6233070a`。窗口尚未封口，正式留出采样为 0。
+
 ## 搬移后重建 R 诊断
 
 对一批已经关闭的资格结果，先用 `replay_early_gaussian.py` 做独立路径与接受事件回放。随后用接收机实际的 Rscript 和 posterior 库重算保留样本诊断。以下示例为第 2 批，两个分析输出路径均须新建。
