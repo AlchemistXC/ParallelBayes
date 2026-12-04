@@ -158,6 +158,10 @@
 
 2026-12-04 20:41 JST，第 4 份常规 ODE CPU/MALA 窗口 32 在同一原生 Job 中完成短探测并进入完整轨迹，四链各 1,536 步，迭代上限 2,048。三个短探测数组与该输入基线前预测保存件逐件同哈希。策略建议顺序执行，窗口 32 是预定实测臂。轨迹入口回执 `output/ode-proxy-w32-recovery-01/calibration-4-w32-full-trajectory-start-01.json` SHA-256 为 `9a0f1c2ec565be9210185e66575d10bf9e433dadff81aeb9797b77b3cbd7cfa3`。保全 128 条原生资源观测，进程集合的轮询 RSS 峰值为 907,444,224 字节，D 卷当时可用 1,306,193,526,784 字节。资源回执 `output/ode-proxy-w32-recovery-01/calibration-4-w32-full-resource-01/receipt.json` SHA-256 为 `33aed94be3a194e6240535a45d1cf4b69963ed654295bf4f9193795a6233070a`。窗口尚未封口，正式留出采样为 0。
 
+2026-12-05 03:18 JST，第 4 份常规 ODE CPU/MALA 窗口 32 封口。工作进程 03:16:54 JST 以 0 退出，独立 SciPy DOP853 审计随后完成。四链各 1,536 步的接受事件和拒绝自环均零失配，保留 14 次拒绝，最大归一化误差 0.02689。与同输入顺序基线直接比较接受事件零失配，坐标最大绝对差 5.6828e-10。已核验 16 个终态资产，R 往返和 `1024 × 4 × 10` 次序通过。窗口 worker 墙钟 25,429.416 秒，为顺序基线的 10.63 倍，实测速度比 0.09404，预先预测为 0.1152。无回退，独立审计费用未定。封口回执 `output/ode-proxy-w32-recovery-01/calibration-4-w32-readonly-closure-01.json` SHA-256 为 `3426051e65dc1e85198da8a774132c0003b94ccc4830209b5f4a616dab969719`。
+
+同一原生 Job 使用相同冻结输入接续窗口 64。已核实两个同命令 Python 进程均由原生 Job 管理。接续回执 `output/ode-proxy-w32-recovery-01/calibration-4-w64-native-start-proof-01.json` SHA-256 为 `fcd13abee5178b8815320109037dc66d2051a02256f2c17855f7c03f8afa4ce1`。完整 ODE 校准 89/960 完成、1 活跃、870 未启动，基线前预测 13/144 完成，主资格验证 576/880，正式留出采样为 0。
+
 ## 搬移后重建 R 诊断
 
 对一批已经关闭的资格结果，先用 `replay_early_gaussian.py` 做独立路径与接受事件回放。随后用接收机实际的 Rscript 和 posterior 库重算保留样本诊断。以下示例为第 2 批，两个分析输出路径均须新建。
