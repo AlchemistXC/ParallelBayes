@@ -358,6 +358,8 @@ python -B scripts/windows/compact_transfer.py verify --manifest "$pack/cal4-pred
 
 清单位于 `D:/workspace/ParallelBayes/output/prospective-ode-interrupted-job-logs-plan-01/INTERRUPTED-JOB-LOGS.json`，SHA-256 为 `69d311a57c73d2daa3837bb8022e7be2528ff72b6eb03204bf795dd3036e84dc`。8 个成员共 12,500,351,043 字节、187 块，上限 64 MiB。已实际生成并校验 67,108,864 字节的第 0 块，SHA-256 为 `2907fe96128a496b67c3309dca33b44a1a31e771fcc327f8fcd115d8f6526334`。计划回执 `PLAN-RECEIPT.json` 的 SHA-256 为 `5569e10207cc6431454c959a227ab7afd3a23fed85a453891a2118dbdd4c4fca`。其余 186 块按随包说明生成。Mac 接收时按块号顺序组装，并复核已保全日志的完整哈希。
 
+随后用同一清单实际生成了第 149 块，读取窗口 32 原日志中从 4,312,261,578 字节开始的区间。块大小为 67,108,864 字节，SHA-256 为 `a2c5529051eeaa1979612a1a84f727433a625719df9de532a17f900bf0eba5d0`。首条命令在落盘后因打印字段重名退出，已用独立命令从磁盘核验现有块和清单。块及回读回执位于 `D:/workspace/ParallelBayes/output/prospective-ode-interrupted-job-log-large-offset-check-01`，回读回执 `EXAMPLE-VERIFICATION.json` 的 SHA-256 为 `a49e868f5114cfeade0b1f8fffd62afa2071d3980090e5311afd370ad99aa319`。Mac 端仍按计划块序接收。
+
 ### Mac 传输预检
 
 将各包目录按索引中的目录名放在同一个本地目录。用当前回传源码检出执行，`pack_root` 指向各包的父目录，`index` 指向所收到的第 89 版 `RECEPTION-INDEX.json`，回执使用新路径。
