@@ -1,5 +1,11 @@
 # Windows 实测容量账
 
+2026-12-05 17:00 JST，第 5 份常规 ODE CPU/MALA 窗口 8 进入完整轨迹。保全 128 条原生 Job 观察，进程集合轮询 RSS 峰为 942,620,672 字节，D 卷当时可用 1,304,371,064,832 字节。资源回执 `output/ode-proxy-w32-recovery-01/calibration-5-w8-full-resource-01/receipt.json` 的 SHA-256 为 `d1b3a0c6a40d85e6f53b6f7d3876703fc8bff7c7226a2d276d44d8385b988d8c`。
+
+从原件逐项复核 106 个已封存终态。92 次完整调用记录工作进程墙钟 844,422.632 秒，14 次预测记录 13,294.539 秒，两类合计 238.255 小时。第 5 份预测、顺序基线及窗口 4 已封存的工作进程耗时为 16,433.789 秒。窗口 8、附加审计和外层 Job 耗时另计，当前均未定。费用回执 `output/ode-proxy-w32-recovery-01/calibration-5-w8-entry-cost-01.json` 的 SHA-256 为 `df5c608fac8faf62f179db90814532de2340c91f689b36f8f1cfacd1a87c104a`。
+
+原容量工具复算结果为 `pending`。输入 `calibration-5-w8-capacity-input-01.json` 的 SHA-256 为 `98b785d0eef61ada4728fc7d13ef460bdad3589b23c6f76c4fc47220d38355e6`，评估 `calibration-5-w8-capacity-assessment-01.json` 的 SHA-256 为 `f933034fff9320e0467d2668a7f04b2b6078ffdb3edbd008cc2823de03ad8316`。完整保守用量和确认额度仍待核验。正式留出采样为 0。
+
 2026-12-05 13:30 JST，第 5 份常规 ODE CPU/MALA 窗口 4 已进入完整轨迹。保全 128 条原生 Job 观察，进程集合的轮询 RSS 峰为 1,142,198,272 字节，D 卷当时可用 1,304,816,488,448 字节。资源回执 `output/ode-proxy-w32-recovery-01/calibration-5-w4-full-resource-01/receipt.json` SHA-256 为 `446f2fed6e331c484fc1f98e09746347832a651ef3310e431e1f3e486f3444f5`。该窗口仍在运行，显存与最终耗时字段保持空值。
 
 重新逐份核对 105 个已封口终态。91 次完整调用记录 832,187.557 秒，14 次独立预测记录 13,294.539 秒，工作进程墙钟合计 234.856 小时。第 5 份已封口预测与基线合计 4,198.714 秒。在途窗口、中断前尝试、外层 Job、独立审计及后续配置费用另计，当前均未定。费用回执 `output/ode-proxy-w32-recovery-01/calibration-5-w4-entry-cost-01.json` SHA-256 为 `ee6e0ec91564582fb2b563ae2058e16aa68a2a1b8e6a446d4042b52a6d27c4ca`。
