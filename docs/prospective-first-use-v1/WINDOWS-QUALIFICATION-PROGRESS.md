@@ -188,6 +188,12 @@
 
 2026-12-05 17:00 JST，第 5 份 CPU/MALA ODE 窗口 8 已进入同一原生 Job 的完整轨迹。已核对第 9 次调用，四链各 1,536 步，`quasi_deer` 窗口 8，迭代上限 2,048。三份短探测数组与基线前预测的保存件逐件同哈希。持久化策略仍建议顺序执行，窗口 8 按计划实测。入口回执 `output/ode-proxy-w32-recovery-01/calibration-5-w8-full-trajectory-start-01.json` 的 SHA-256 为 `1c0c451a4ed64ab10dc351d809798390f08ecdae6852b0efccde21846573ee82`，覆盖原求解日志最初 1,646,195 字节。窗口仍在运行，完整校准保持 92/960，正式留出采样为 0。
 
+2026-12-05 18:54 JST 按用户请求暂停。原 Windows Job 终态活跃进程为 0，退出码为 `0xE029`。窗口 8 未封存，窗口 16 未启动。暂停回执 `D:/workspace/ParallelBayes/output/prospective-native-user-stop-20261205-185448/native-stop-verification.json` 的 SHA-256 为 `91db36f8d0496ad082468bca1a5179c5c0d0e17a9869a6a612bb19fe1bb487a0`。
+
+2026-12-06 06:10 JST 按用户请求从第 5 份窗口 8 恢复。原尝试的 8 个文件、调度和收尾回执、完整原 Job 观察流均在同卷保全于 `output/ode-proxy-cal5-w8-interrupted-originals-01`。保全清单 SHA-256 为 `ada658ed079af671cd24bf0f40e6837efc02c4584151c6685c46247901d312e2`，4,674,031,762 字节原观察流 SHA-256 为 `7882e42f1777c75d5775fcbfece5142f1458006d14a18433d37735e7e4a25444`。中断点无可续接的轨迹检查点，新 Job 从头重算这一未封存项，沿用清单 SHA-256 `ae2d884d230ea0329e8199ffdbf52f0a332b329964785ef2632fd40e5675f68f` 绑定的实际数组。106 份已封存校准与预测终态全部复核一致，主资格仍为 576/880。原定后续和收尾协调器已恢复等待。新 Job 回执 `calibration-5-w8-resumed-native-start-proof-20261206-01.json` 的 SHA-256 为 `d2a162a25edb71efe44c87c4cd71a22ee1cc5add8bc8e267ae5c0112d96ab8fc`，正式留出采样为 0。
+
+06:12 JST，主资格 576/880（65.45%），ODE 完整校准 92/960（9.58%），基线前预测 14/144（9.72%）。前四份同配置窗口 8 实测工作进程耗时 14,816–16,029 秒。以本份已完成窗口 4 的实际时间和前四份窗口间耗时比换算为 17,030–17,315 秒。两种估法仅用于本窗口的粗略等待时间。按目前两类 ODE 校准的封存平均耗时和全天串行运行机械外推，剩余校准约 2,247 小时，不含未执行的主资格、剖析、独立审计、停机及预算变化。估算回执 `calibration-5-w8-resume-estimate-20261206-01.json` 的 SHA-256 为 `7fbdb1a8bcdeb280fe096f1142c185ce1a0649cce686b1e8961904a65e424e91`。
+
 ## 搬移后重建 R 诊断
 
 对一批已经关闭的资格结果，先用 `replay_early_gaussian.py` 做独立路径与接受事件回放。随后用接收机实际的 Rscript 和 posterior 库重算保留样本诊断。以下示例为第 2 批，两个分析输出路径均须新建。
