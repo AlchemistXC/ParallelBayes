@@ -352,6 +352,21 @@ python -B scripts/windows/compact_transfer.py verify --manifest "$pack/cal4-pred
 
 使用第 88 版接收索引检查了 91 个包，其中 90 份具有随包说明。31 份说明可与总校验清单直接绑定，31 份含字面清单哈希，30 份逐项列出分块。核对结果沿用上文给出的第 81 包命令更正和未编号拟合前置包接收说明。审计回执 `D:/workspace/ParallelBayes/output/prospective-ode-return-88-guide-audit-01/READ-ME-AUDIT.json` 的 SHA-256 为 `62b6d6c68b6e4405a60bfc50db281f4b1d41c4612997d0de1066c861392d8511`。
 
+### Mac 传输预检
+
+将各包目录按索引中的目录名放在同一个本地目录。用当前回传源码检出执行，`pack_root` 指向各包的父目录，`index` 指向所收到的第 89 版 `RECEPTION-INDEX.json`，回执使用新路径。
+
+```sh
+python3.12 -B scripts/prospective_plan/verify_return_index.py \
+  --root "$pack_root" --index "$index" \
+  --index-sha256 7c20b73e7b1f9afb24fed5d75f9b629d372c9d7e1330e5c40768f6a8b524d884 \
+  --receipt transfer-audit-89.json
+```
+
+Windows 已用该命令对应的原生 Python 入口重新读取 92 份清单、95 个分块的全部 1,307,529,065 字节和 61 个 Git bundle。已核对每个分块的大小与 SHA-256、各 bundle 的 SHA-256 和声明的 Git ref，以及 2,008 条原始成员路径的大小与哈希一致性。传输预检直接读取分块，产生一份 JSON 回执。接收和独立科学重放按各包说明执行。
+
+复核结果保存在 `D:/workspace/ParallelBayes/output/prospective-ode-return-89-portable-verification-02/TRANSFER-AUDIT.json`，SHA-256 为 `0bc84b36f5f3a38a0f5eedad39c0e9947d5996456bd781fd6f497545f0994efe`。传输相关 21 项测试通过，JUnit `tests.xml` SHA-256 为 `43406029c304719e3bf8fd5937439a85ce343dd0511138e2d66bb6b51049df9e`。本次预检新增采样数为 0。
+
 `scripts/prospective_plan/issue_windows_qualification.py` 使用同一原生主机锁，重新核对实际 880 项的原始资产、31 批独立全路径回放、R 重建、24 次演练、长链 NUTS、24 项性能剖析与三份最长预算预测比较。明确留证的编译失败可以与同输入的有效 eager 路径并存。预测超出预设倍数的结果原样保留。签发文件绑定原始台账 SHA-256，容量确认另用 `prospective_capacity.py`。
 
 在所有原生任务结束且 R 重建完成后，以新的 `windows_qualification.json` 路径运行：
