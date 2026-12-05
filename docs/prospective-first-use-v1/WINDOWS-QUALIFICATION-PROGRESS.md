@@ -176,6 +176,10 @@
 
 第 5 份基线运行时保全了 128 条原生 Job 资源记录。更正后的回执为 `output/ode-proxy-w32-recovery-01/calibration-5-sequential-full-resource-02/receipt.json`，SHA-256 为 `c6f726e8f5e130b16c7f7a639048087492481f81b415983c94d94ea224bd945b`。其轮询进程集合 RSS 峰值为 766,865,408 字节，D 卷可用 1,304,912,793,600 字节。原回执对首条求解记录的字节长度取错变量，已原样保全于 `calibration-5-sequential-full-resource-01/receipt.json`，SHA-256 为 `1e8e542295fc32b68a9fa0596a4987260fd5eb397f200660a54602c485d552f8`。两份回执均绑定实际 Job，原求解日志未修改。
 
+2026-12-05 12:59 JST，第 5 份顺序基线工作进程以 0 退出。13:01 独立 SciPy DOP853 路径审计完成。四链各 1,536 步，21 次拒绝均保留原状态，接受事件和拒绝自环失配均为 0。最大归一化误差为 `0.004027`，核对 13 份终态资产及 R 往返，数组次序为 `1024 × 4 × 10`。工作进程墙钟 2,443.104 秒，附加独立审计费用仍未定。回执 `output/ode-proxy-w32-recovery-01/calibration-5-sequential-readonly-closure-01.json` 的 SHA-256 为 `c58133a5393734c71968c8cc88299e584918e2849a1d8cb046735d438882f83b`。
+
+同一原生 Job 已接续第 5 份窗口 4。输入文件及实际数组哈希与顺序基线一致，拟合哈希与基线前预测一致。观察脚本首次误读第 4 份回执，保存拒绝后以正确回执完成核对。拒绝记录 `calibration-5-w4-handoff-observer-refusal-01.json` 的 SHA-256 为 `d276b560655bfd347815ae26b2f427764bc0b808ffe2eb0112b44e202576ba5a`。接续回执 `calibration-5-w4-native-start-proof-01.json` 的 SHA-256 为 `8c36a1ca5f5a99cefe424f199c3a81ff67bda0740a8313b67d6649b889f6f9c8`。13:02 观察到短探测正在计算。完整校准 91/960 封存、1 活跃、868 未启动。基线前预测 14/144 封存。主资格保持 576/880，正式留出采样为 0。
+
 ## 搬移后重建 R 诊断
 
 对一批已经关闭的资格结果，先用 `replay_early_gaussian.py` 做独立路径与接受事件回放。随后用接收机实际的 Rscript 和 posterior 库重算保留样本诊断。以下示例为第 2 批，两个分析输出路径均须新建。
