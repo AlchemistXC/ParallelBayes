@@ -352,6 +352,12 @@ python -B scripts/windows/compact_transfer.py verify --manifest "$pack/cal4-pred
 
 使用第 88 版接收索引检查了 91 个包，其中 90 份具有随包说明。31 份说明可与总校验清单直接绑定，31 份含字面清单哈希，30 份逐项列出分块。核对结果沿用上文给出的第 81 包命令更正和未编号拟合前置包接收说明。审计回执 `D:/workspace/ParallelBayes/output/prospective-ode-return-88-guide-audit-01/READ-ME-AUDIT.json` 的 SHA-256 为 `62b6d6c68b6e4405a60bfc50db281f4b1d41c4612997d0de1066c861392d8511`。
 
+### 历史中断 Job 原始日志
+
+已为四份已停止的 Windows Job 全量观察日志及各自保全回执生成独立按需分块计划。第 89 版索引登记的三份之外，此次也包含最早保全的窗口 32 原始观察流。四份日志共 12,500,277,121 字节，已全部对照原保全 SHA-256 重新读取核验，计划前后原文件大小与修改时间一致。
+
+清单位于 `D:/workspace/ParallelBayes/output/prospective-ode-interrupted-job-logs-plan-01/INTERRUPTED-JOB-LOGS.json`，SHA-256 为 `69d311a57c73d2daa3837bb8022e7be2528ff72b6eb03204bf795dd3036e84dc`。8 个成员共 12,500,351,043 字节、187 块，上限 64 MiB。已实际生成并校验 67,108,864 字节的第 0 块，SHA-256 为 `2907fe96128a496b67c3309dca33b44a1a31e771fcc327f8fcd115d8f6526334`。计划回执 `PLAN-RECEIPT.json` 的 SHA-256 为 `5569e10207cc6431454c959a227ab7afd3a23fed85a453891a2118dbdd4c4fca`。其余 186 块按随包说明生成。Mac 接收时按块号顺序组装，并复核已保全日志的完整哈希。
+
 ### Mac 传输预检
 
 将各包目录按索引中的目录名放在同一个本地目录。用当前回传源码检出执行，`pack_root` 指向各包的父目录，`index` 指向所收到的第 89 版 `RECEPTION-INDEX.json`，回执使用新路径。
