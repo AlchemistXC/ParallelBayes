@@ -340,6 +340,12 @@ python -B scripts/windows/compact_transfer.py verify --manifest "$pack/cal4-pred
 
 合并索引 `D:/workspace/ParallelBayes/output/prospective-ode-return-87-reception-index-01/RECEPTION-INDEX.json` 的 SHA-256 为 `fe91039091df77dc8104cf1d922170c3184b9d17ab0f6cc2e91eef7ebf231772`。87 个编号包和三个未编号包共 2,199 条成员记录、1,975 个不同路径，93 个分块共 1,298,825,112 字节。重复路径的大小与哈希一致。已重核第 87 包的分块、清单与本机接收回执，并复核第 59 包的重放源码 bundle。另核对 90 个包的随包说明路径和命令引用。第 81 包使用上文更正的命令，未编号的拟合回执前置包使用本节开头的接收说明。
 
+第 87 包的索引与源码交接回执位于 `D:/workspace/ParallelBayes/output/prospective-ode-return-87-source-receipt-01`。增量 Git bundle 为 66,607 字节，SHA-256 `ac5765a79cd713a8a31c36dc5580210e87563dc8ee3b46d2bedf9bfb629e526a`，HEAD 为 `e1c9e9daf9c04ed14c2586c0a9d085bf4f668ab4`，前置是第 59 包的 `a389c25bdb97c4d516f4da9fbb88157a07df6cec`。Windows 的 `git bundle verify` 已通过。回执目录的 `SHA256SUMS` 文件 SHA-256 为 `24d453de27e847bedb3be66741cc1e33242be60c4fc0cdfa008151b9f7ce2277`。
+
+第 88 包 `D:/workspace/ParallelBayes/output/prospective-ode-cpu-mala-cal5-prediction-closed-return-01` 保存第 5 份实际冻结输入、三个短探测数组、基线前决策、求解日志及顺序基线接续。18 个成员，单块 2,984,845 字节，SHA-256 为 `d58102f57f5c8342fd56067db95ebcf19bfd6c77797412ca6635d2fe6511ed34`。传输清单 SHA-256 为 `6dac22b11a8be16e1bdbba28ac6896f7cff579d08e697662d3529248bf31af54`，接收清单 SHA-256 为 `45ab3fdf5cd8a2606f98ff8b054fa0141aa24591f01fdec81dceb0e5b2ce54a1`。第 63 版续页 SHA-256 为 `45d3bbd9b537515dd2ed3d933b73fb633ac99ea1d5c045c167536c7677f121f4`。Windows 短路径接收逐件通过，重复接收新增 0 字节，18 个成员的哈希与修改时间未变。与第 87 包共用的四个实际输入成员同哈希。Mac 独立接收待执行。
+
+合并索引 `D:/workspace/ParallelBayes/output/prospective-ode-return-88-reception-index-01/RECEPTION-INDEX.json` 的 SHA-256 为 `8066e0869b70d79d853f5fe3959f3ec031ed4158c9294537331fe8d8e9f07a10`。88 个编号包和三个未编号包共 2,217 条成员记录、1,986 个不同路径，94 个分块共 1,301,809,957 字节。重复路径的大小和哈希一致。已重核第 88 包的分块、清单与本机接收回执，并复核第 59 包的重放源码 bundle。
+
 `scripts/prospective_plan/issue_windows_qualification.py` 使用同一原生主机锁，重新核对实际 880 项的原始资产、31 批独立全路径回放、R 重建、24 次演练、长链 NUTS、24 项性能剖析与三份最长预算预测比较。明确留证的编译失败可以与同输入的有效 eager 路径并存。预测超出预设倍数的结果原样保留。签发文件绑定原始台账 SHA-256，容量确认另用 `prospective_capacity.py`。
 
 在所有原生任务结束且 R 重建完成后，以新的 `windows_qualification.json` 路径运行：
