@@ -328,6 +328,10 @@ W64 的独立增量位于 `D:/workspace/ParallelBayes/output/prospective-ode-fir
 
 合并索引 `D:/workspace/ParallelBayes/output/prospective-ode-return-86-reception-index-01/RECEPTION-INDEX.json` 的 SHA-256 为 `c7f2bfc4d3dce55885850965356e707f5d31a5c0a5c439aae78846802bc4437b`。86 个编号包和三个未编号包共 2,166 条成员记录、1,951 个不同路径，92 个分块共 1,265,321,577 字节。重复路径的大小与哈希一致。已重核第 86 包的分块、清单与本机接收回执，并复核第 59 包的重放源码 bundle。
 
+第 87 包 `D:/workspace/ParallelBayes/output/prospective-ode-cpu-mala-cal4-w64-closed-return-01` 保存第 4 份窗口 64 的完整四链轨迹、实际输入、独立审计、R 往返、资源观察、前四份预测配对汇总及第 5 份输入和预测启动。33 个成员，单块 33,503,535 字节，SHA-256 `1835eff642b5f075a6e4d4d82dc3233fd0b84c5ed426c031fe0849702dc2ef4c`。传输清单 SHA-256 `1a88665d23b4dba2712133cd1088065fce5b3d29dbab41ab2f0ce7a77e3fbd46`，总校验清单 SHA-256 `28c6f2e18df4ea2f20a50ea407e3c22b172a0618b04b85fdb6a915f0f88385c1`。第 62 版续页 SHA-256 为 `1a80315e40a919db9bb8aa585e6c3eee6072fe4a86102b7635c6369ae8924a13`。Windows 短路径接收逐件通过，重复接收新增 0 字节，33 个成员的哈希及修改时间未变。与第 86 包共用的第 4 份实际输入同哈希。Mac 独立重放待执行。
+
+合并索引 `D:/workspace/ParallelBayes/output/prospective-ode-return-87-reception-index-01/RECEPTION-INDEX.json` 的 SHA-256 为 `fe91039091df77dc8104cf1d922170c3184b9d17ab0f6cc2e91eef7ebf231772`。87 个编号包和三个未编号包共 2,199 条成员记录、1,975 个不同路径，93 个分块共 1,298,825,112 字节。重复路径的大小与哈希一致。已重核第 87 包的分块、清单与本机接收回执，并复核第 59 包的重放源码 bundle。
+
 `scripts/prospective_plan/issue_windows_qualification.py` 使用同一原生主机锁，重新核对实际 880 项的原始资产、31 批独立全路径回放、R 重建、24 次演练、长链 NUTS、24 项性能剖析与三份最长预算预测比较。明确留证的编译失败可以与同输入的有效 eager 路径并存。预测超出预设倍数的结果原样保留。签发文件绑定原始台账 SHA-256，容量确认另用 `prospective_capacity.py`。
 
 在所有原生任务结束且 R 重建完成后，以新的 `windows_qualification.json` 路径运行：
