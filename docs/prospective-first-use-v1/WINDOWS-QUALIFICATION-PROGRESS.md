@@ -174,6 +174,8 @@
 
 12:19 JST，已在同一原生 Job 核实第 5 份顺序基线进入四链各 1,536 步的完整轨迹。开发校准完整路径 90/960 完成、1 活跃、869 未启动，基线前预测 14/144 完成、130 未启动。主资格台账 576/880 已完成，正式留出采样为 0。
 
+第 5 份基线运行时保全了 128 条原生 Job 资源记录。更正后的回执为 `output/ode-proxy-w32-recovery-01/calibration-5-sequential-full-resource-02/receipt.json`，SHA-256 为 `c6f726e8f5e130b16c7f7a639048087492481f81b415983c94d94ea224bd945b`。其轮询进程集合 RSS 峰值为 766,865,408 字节，D 卷可用 1,304,912,793,600 字节。原回执对首条求解记录的字节长度取错变量，已原样保全于 `calibration-5-sequential-full-resource-01/receipt.json`，SHA-256 为 `1e8e542295fc32b68a9fa0596a4987260fd5eb397f200660a54602c485d552f8`。两份回执均绑定实际 Job，原求解日志未修改。
+
 ## 搬移后重建 R 诊断
 
 对一批已经关闭的资格结果，先用 `replay_early_gaussian.py` 做独立路径与接受事件回放。随后用接收机实际的 Rscript 和 posterior 库重算保留样本诊断。以下示例为第 2 批，两个分析输出路径均须新建。
