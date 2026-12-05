@@ -180,6 +180,8 @@
 
 同一原生 Job 已接续第 5 份窗口 4。输入文件及实际数组哈希与顺序基线一致，拟合哈希与基线前预测一致。观察脚本首次误读第 4 份回执，保存拒绝后以正确回执完成核对。拒绝记录 `calibration-5-w4-handoff-observer-refusal-01.json` 的 SHA-256 为 `d276b560655bfd347815ae26b2f427764bc0b808ffe2eb0112b44e202576ba5a`。接续回执 `calibration-5-w4-native-start-proof-01.json` 的 SHA-256 为 `8c36a1ca5f5a99cefe424f199c3a81ff67bda0740a8313b67d6649b889f6f9c8`。13:02 观察到短探测正在计算。完整校准 91/960 封存、1 活跃、868 未启动。基线前预测 14/144 封存。主资格保持 576/880，正式留出采样为 0。
 
+2026-12-05 13:30 JST，第 5 份 CPU/MALA ODE 窗口 4 在同一原生 Job 完成短探测并进入完整轨迹。已读到第 9 次调用，四链各 1,536 步，`quasi_deer` 窗口 4、迭代上限 2,048。该窗口的三份短探测数组与第 5 份基线前预测保存件逐件同哈希。持久化策略仍建议顺序执行，本窗口按计划实测。入口回执 `output/ode-proxy-w32-recovery-01/calibration-5-w4-full-trajectory-start-01.json` SHA-256 为 `50edccd31b1ddff60bf6c2b7da6e5915c791b39f842ac8cbd621e09d7798d11a`，绑定原求解日志最初 1,644,970 字节。窗口尚未封口，主资格维持 576/880，正式留出采样为 0。
+
 ## 搬移后重建 R 诊断
 
 对一批已经关闭的资格结果，先用 `replay_early_gaussian.py` 做独立路径与接受事件回放。随后用接收机实际的 Rscript 和 posterior 库重算保留样本诊断。以下示例为第 2 批，两个分析输出路径均须新建。
