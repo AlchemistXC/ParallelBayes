@@ -200,6 +200,12 @@
 
 同预算常规 CPU/RWM 前两份的三臂已知耗时换算为首批 6 条约 6.8 小时、全 12 条约 13.7 小时。已有原生短测中 CUDA/RWM 对 CPU/RWM 的采样时间比为 3.50–4.28，短测窗口为 2。按 4.3 倍仅作排期情景，首批约 29.1 小时、全部约 58.9 小时，独立审计及归档另计。首批长链设备实测用于更新排期。算账回执 `D:/workspace/ParallelBayes/output/prospective-ode-hold-after-cal5-w8-20261206-01/calibration-scope-estimate.json` SHA-256 为 `897ce68fb8c299828b103c22a5e90187f0b6eba653be7f34aa79a239275fcfbd`。提案新增采样任务为 0。
 
+2026-12-06 10:46 JST，第 5 份窗口 8 工作进程以 0 退出。10:48 确认独立 SciPy DOP853 路径审计已封存。该次工作进程墙钟 16,568.195 秒，为同输入顺序基线的 6.782 倍。四链各 1,536 步，21 次拒绝均保留自环，独立审计及同输入顺序对照的接受事件均零失配，坐标最大绝对差为 `2.189e-10`。R 数组次序为 `1024 × 4 × 10`。闭合回执 `calibration-5-w8-readonly-closure-01.json` 的 SHA-256 为 `122fafd8b2ddee0d5b842d8d84fc8128ca35add4cebeccc08cc660b9ab026415`。
+
+停点按原冻结入口的预期路径生效。窗口 16 目录只含行政标记，实际采样启动为 0。原生 Job 已不存在，最长链与收尾等待进程均已退出。边界回执 `D:/workspace/ParallelBayes/output/prospective-ode-hold-after-cal5-w8-20261206-01/boundary-complete.json` 的 SHA-256 为 `d2cc19578670d2a6b8e725f1418fad92f9e249fa84980ba73b711c7706629715`。完整校准为 93/960，基线前预测为 14/144。通用快照将窗口 16 行政目录列入一个未封存目录，科学状态仍为未执行，因此共有 867 条完整轨迹未执行。主资格保持 576/880，正式留出采样为 0。
+
+恢复窗口已进入四链完整轨迹的回执 SHA-256 为 `b107e6666fa8da3099ce6e2e3a3670061170219fef9e70cc41e952737078d639`。对照原中断及恢复日志的 2,514 个完整求解记录，去除逐轮计时后差异为 0。原中断前缀对照回执 `retained-interruption-prefix-comparison.json` 的 SHA-256 为 `b2ae6d468db7f0e77d568c58ace030ad692997397f0a4d969f1441cc280acc62`。
+
 ## 搬移后重建 R 诊断
 
 对一批已经关闭的资格结果，先用 `replay_early_gaussian.py` 做独立路径与接受事件回放。随后用接收机实际的 Rscript 和 posterior 库重算保留样本诊断。以下示例为第 2 批，两个分析输出路径均须新建。

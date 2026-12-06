@@ -358,6 +358,10 @@ python -B scripts/windows/compact_transfer.py verify --manifest "$pack/cal4-pred
 
 合并索引 `D:/workspace/ParallelBayes/output/prospective-ode-return-90-reception-index-01/RECEPTION-INDEX.json` 的 SHA-256 为 `789ba5747a496aeec24c520d5f8640e0fb6647b7cd47d72f27d5266da7a6feb3`。90 个编号包及三个未编号包共 2,276 条成员记录、2,034 个不同路径，96 个分块共 1,323,072,937 字节。重复路径的大小和哈希一致。已复核第 90 包分块、清单、Windows 接收回执和第 59 包的重放源码 bundle。
 
+第 91 包 `D:/workspace/ParallelBayes/output/prospective-ode-cpu-mala-cal5-w8-closed-hold-namespaced-01` 保存窗口 8 的完整四链轨迹、冻结输入、原部分轨迹、独立审计和边界停点。39 个成员，单块 26,415,389 字节，SHA-256 为 `24d8a2ea24dd837eec8319131242630461e8127f80dcb4cf8a1ae1712c9261a1`。传输清单 SHA-256 为 `3c5a8d3d5151e77aa80fbb360ec2ddb9ffe4466d9c8f47e24f4bca48f2515a10`，接收清单 SHA-256 为 `066026d619d4c49569c99b9a9cdb3a3d1fa2b79788eb8dc8fc96f89851427128`。第 66 版续页 SHA-256 为 `a595cf4f719f50f29a29ffc1a4957d135b5b85ff70d1c0c768bc6ea7124ea8b4`。Windows 已逐件核验，重复接收新增 0 字节。
+
+原版本回传使用和第 90 包相同的意图路径，合并器拒绝了两个不同尝试的同名内容。保留原包与失败记录，恢复尝试改为独立接收路径。首次以硬链接准备源文件遇到 Windows 访问拒绝，随后用已校验的复制完成独立接收路径，源结果未改动。已验证合并索引 `D:/workspace/ParallelBayes/output/prospective-ode-return-91-reception-index-01/RECEPTION-INDEX.json` SHA-256 为 `2f9e03c543dda9c590384c18c0a5eeca0ec717de0049fc5cc9dcaa5ad6a59ea4`，包括 2,315 条成员记录、2,069 个独立路径，97 块共 1,349,488,326 字节。重新读块和源码包后的回执 SHA-256 为 `6bedaebf11f0e68a4af9513d28310c833ed3b94f51c57e1508fc645ce530a7cc`。Mac 接收与独立重放待执行。
+
 ### 历史中断 Job 原始日志
 
 已为四份已停止的 Windows Job 全量观察日志及各自保全回执生成独立按需分块计划。第 89 版索引登记的三份之外，此次也包含最早保全的窗口 32 原始观察流。四份日志共 12,500,277,121 字节，已全部对照原保全 SHA-256 重新读取核验，计划前后原文件大小与修改时间一致。
