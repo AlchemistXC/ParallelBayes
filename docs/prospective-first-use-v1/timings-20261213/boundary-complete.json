@@ -1,0 +1,38 @@
+{
+  "observed": "2026-12-06T10:48:12.307860+09:00",
+  "identity": "prospective-first-use-v1",
+  "source_commit": "6e0cb2b31548d22130f10d883075d9d0962431d2",
+  "boundary_armed_sha256": "9e6e35d88e4c177e260b3019b162643edd37b5fec1a14af7aa0af0efbb5c83a4",
+  "resumed_job": {
+    "state": "absent",
+    "job_name": "Local\\ParallelBayes-0e74afbc9afa4f84998b5de81d123088",
+    "proof": "OpenJobObjectW ERROR_FILE_NOT_FOUND; owned noninherited last-handle kill policy"
+  },
+  "runner_exit": 1,
+  "owner_exit_code": 1,
+  "owner_finished_sha256": "886be8cc52500abe2d7c692b237a0dcf2521a78900f2a44ee2017f9992a8e95e",
+  "worker_status": "completed",
+  "worker_terminal_sha256": "9dc474de73c9796a9844bff3e24c3dc28a8d9c8b949b362015789bc00a6b0da1",
+  "worker_seconds": 16568.194659600034,
+  "independent_audit": {
+    "passed": true,
+    "max_normalized_error": 0.015334329682479504,
+    "acceptance_mismatches": 0,
+    "rejected": 21,
+    "rejection_self_transition_mismatches": 0,
+    "solver_valid": true,
+    "checked_warmup_and_retained": 1536,
+    "reference": "SciPy DOP853 forward sensitivities",
+    "formal_held_out_calls": 0,
+    "new_sampler_calls": 0
+  },
+  "boundary_applied_by_frozen_worker": true,
+  "new_window16_sampling_calls": 0,
+  "successor_and_closeout_ended": true,
+  "unchanged_actual_input_sha256": {
+    "probe.npz": "aac32998b372e8f2087c880ce744716be1d0e64f0c91d1021273a95a6c711752",
+    "tape.npz": "6d887afebcee9300786aac37b81a081e5bc01d19f3896c6cbf2c811891e2c9c3",
+    "target.npz": "9af4fb7c9f89f4bf6082810508461f181e7fa0f9dc5f11ee84e352f18bc420e9"
+  },
+  "formal_held_out_calls": 0
+}

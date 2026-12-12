@@ -46,3 +46,9 @@ benchmark/analysis/outputs/manuscript-review-v5/** -text whitespace=-blank-at-eo
 figures/manuscript-v5/**/*.svg text eol=lf whitespace=-blank-at-eol
 manuscript/software-v5/*.generated.tex text eol=lf whitespace=-blank-at-eof
 execution/submission-v5-rc1/acceptance/** -text whitespace=-blank-at-eol,-blank-at-eof
+
+# Preserve the licensed Adobe mapping resource byte for byte.
+scripts/delivery/resources/Adobe-GB1-UCS2 -text whitespace=-blank-at-eol
+
+# Pinned Windows timing inputs must preserve byte identity in native checkouts.
+docs/prospective-first-use-v1/timings-20261213/* -text whitespace=-blank-at-eol,-blank-at-eof
