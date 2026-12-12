@@ -1,0 +1,119 @@
+{
+  "observed": "2026-12-06T06:25:33.005923+09:00",
+  "identity": "prospective-first-use-v1",
+  "status": "resource-scope proposal, not authorized or executed",
+  "scientific_assignment": "a separate reduced development protocol is required",
+  "user_hold_receipt_sha256": "9e6e35d88e4c177e260b3019b162643edd37b5fec1a14af7aa0af0efbb5c83a4",
+  "candidate": {
+    "models": [
+      "ode_normal",
+      "ode_fast"
+    ],
+    "device": "cuda",
+    "kernel": "rwm",
+    "retained": 1024,
+    "discard": 512,
+    "chains": 4,
+    "new_prespecified_independent_input_indices": [
+      1,
+      2
+    ],
+    "arms": [
+      "sequential",
+      "w8",
+      "w32"
+    ],
+    "new_full_trajectories": 12,
+    "new_fit": 0,
+    "new_prediction_probes": 0,
+    "first_stage_full_trajectories": 6,
+    "second_stage_full_trajectories": 6,
+    "output_claim": "Descriptive fixed-executor qualification only",
+    "formal_held_out_calls": 0
+  },
+  "cpu_normal_rwm_matched_reference": [
+    {
+      "input": 1,
+      "arms": {
+        "sequential": {
+          "worker_seconds": 2360.6413841000176,
+          "terminal_sha256": "16744135b0fc576f5d3cfcafe9735679b1ae791d341447674ae4c8b2eb70c13a"
+        },
+        "w8": {
+          "worker_seconds": 2843.4735586000024,
+          "terminal_sha256": "e9f707a56f7fd3ab447441a9d07240be8ffd3f84aa811e417779f81d1c952567"
+        },
+        "w32": {
+          "worker_seconds": 6993.920720399998,
+          "terminal_sha256": "b9f61981a742e5287cca83b1a1fa6ceab63eb1df3f10061acf4b64de6cb4ecd9"
+        }
+      },
+      "total_seconds": 12198.035663100018
+    },
+    {
+      "input": 2,
+      "arms": {
+        "sequential": {
+          "worker_seconds": 2367.482083700015,
+          "terminal_sha256": "9869f15a5abeff0eb73b0c64fb809cc7cb34022e2dd3a79fe48646f2abfe3da8"
+        },
+        "w8": {
+          "worker_seconds": 2870.5513321000035,
+          "terminal_sha256": "b638c7062b19906e22aeaf6a7b8087e4312d405b8aa15d55cf064d03c8eca5a1"
+        },
+        "w32": {
+          "worker_seconds": 7229.707212799985,
+          "terminal_sha256": "380cfd71910e64b372f501a71e5c26943182c8c32cf16a8e90acdaeafe7544ea"
+        }
+      },
+      "total_seconds": 12467.740628600004
+    }
+  ],
+  "windows_native_short_smoke": {
+    "cpu": {
+      "receipt_sha256": "9e1023f1ca40599e513b8bae82cbebaa1b9e9a8d61d5abffd5f27da29808f050",
+      "sample_seconds": {
+        "normal": {
+          "rwm-sequential": 2.9419209999905434,
+          "rwm-w2": 2.884451200021431
+        },
+        "fast": {
+          "rwm-sequential": 2.8796988999820314,
+          "rwm-w2": 2.877206999983173
+        }
+      }
+    },
+    "cuda": {
+      "receipt_sha256": "c8fcb7587d127dfab16a02c6af3f3efc4b227335005c103d9840bf855e92d36f",
+      "sample_seconds": {
+        "normal": {
+          "rwm-sequential": 10.892072899994673,
+          "rwm-w2": 11.580598800006555
+        },
+        "fast": {
+          "rwm-sequential": 10.078962900006445,
+          "rwm-w2": 12.303037900011986
+        }
+      }
+    }
+  },
+  "short_smoke_ratio_range": [
+    3.500005816604415,
+    4.276035022882935
+  ],
+  "timing_sensitivity": {
+    "first_stage_reference_hours": 6.77668647950001,
+    "all_reference_hours": 13.703209050944457,
+    "first_stage_if_4_3x": 29.13975186185004,
+    "all_if_4_3x": 58.92379891906116,
+    "scope": "Planning scenarios, not measured full-length CUDA runtime, confidence bounds or a cutoff"
+  },
+  "old_coverage": {
+    "complete_cpu_rwm_normal_full": 60,
+    "complete_cpu_mala_normal_full_before_current": 32,
+    "old_full_remaining_after_current_if_completed": 867,
+    "old_probe_remaining": 130
+  },
+  "further_sampling_calls_executed": 0,
+  "formal_held_out_calls": 0
+}
