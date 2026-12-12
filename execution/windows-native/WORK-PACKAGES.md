@@ -230,3 +230,9 @@ Prepare前首次witness启动失败：7bbc39d的Job API在with NUL退出后才�
 报告docs/WINDOWS-FORMAL-ADAPTER-VALIDATION.md，小型证据execution/windows-native/formal-adapter-validation-v1。Git保留执行源/兼容差异与报告；大原件另附tar和源码bundle。当前仅有限v2验收，交回Mac独立接收；未启动正式网格，不关闭正式统计、论文及总研究门槛。
 
 交付后继：原生验收开发分支已推送；13个主包/伴随包/校验/源码资产已追加原Windows草稿并逐项核对远端size/digest。旧27附件、draft及原target保持不变。伴随包windows-native-20261007T134451Z.tar，43284480字节，SHA256 82a830104c39d9bfddb24d5f9783ab650a4a3b98ed3dc174355c933aff882337，247成员通过。上传核验小回执已保留；最终交付源码bundle另附，不替换原bundle。没有新增采样或向已封存包写入记录。
+
+## 2026-12-13 · prospective-first-use-v2.1 第一阶段移交
+
+分支 `codex/first-use-v2-design`，决策 `a9449e9`，Windows 交付源码与修订网格 `b066e237737a2c2ef2504af53793a6431fd12a8d`。Mac 离线检出测试 122 项通过，合成演练复核 108/108 通过。新身份的 Windows 启动数为零。下一步只执行原生 Windows 的 90 次步长开发和 24 次提前资格，在复核单价前保持停点。历史暂停任务保持原状。
+
+[命令、环境、失配和校验值](../../docs/prospective-first-use-v2.1/MAC-ACCEPTANCE.md) · [任务与机时](../../docs/prospective-first-use-v2.1/TIME.md) · [Windows 操作说明](../../handoff/prospective-first-use-v2.1/README.md)

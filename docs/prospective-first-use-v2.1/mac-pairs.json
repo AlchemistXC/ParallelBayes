@@ -1,0 +1,86 @@
+{
+  "q-g64-cpu-mala-w32": {
+    "passed": true,
+    "sequential_rounds": 1536,
+    "tape": "98cb6b395dc97bf06b4ef6ab932f45e11d15b48467aafd4dbdf2644225f4bf59",
+    "target": "afb9c81ae19ff1396b5dd7d1a71b01aef8f4bad6caced59ca97917e8f65fe0bb",
+    "window_rounds": 913
+  },
+  "q-g64-cpu-mala-w64": {
+    "passed": true,
+    "sequential_rounds": 1536,
+    "tape": "98cb6b395dc97bf06b4ef6ab932f45e11d15b48467aafd4dbdf2644225f4bf59",
+    "target": "afb9c81ae19ff1396b5dd7d1a71b01aef8f4bad6caced59ca97917e8f65fe0bb",
+    "window_rounds": 629
+  },
+  "q-g64-cpu-rwm-w32": {
+    "passed": true,
+    "sequential_rounds": 1536,
+    "tape": "98cb6b395dc97bf06b4ef6ab932f45e11d15b48467aafd4dbdf2644225f4bf59",
+    "target": "afb9c81ae19ff1396b5dd7d1a71b01aef8f4bad6caced59ca97917e8f65fe0bb",
+    "window_rounds": 163
+  },
+  "q-g64-cpu-rwm-w64": {
+    "passed": true,
+    "sequential_rounds": 1536,
+    "tape": "98cb6b395dc97bf06b4ef6ab932f45e11d15b48467aafd4dbdf2644225f4bf59",
+    "target": "afb9c81ae19ff1396b5dd7d1a71b01aef8f4bad6caced59ca97917e8f65fe0bb",
+    "window_rounds": 149
+  },
+  "q-logistic_check-cpu-mala-w32": {
+    "passed": true,
+    "sequential_rounds": 1536,
+    "tape": "286643394d5c7e52fbd2e2483f0eec6b3f56fd539981826a68916140a2f2e8a9",
+    "target": "0d85d5092fd97d70ecd8d100ff9b016f4eec5fc48284446cba7919596544865d",
+    "window_rounds": 1179
+  },
+  "q-logistic_check-cpu-mala-w64": {
+    "passed": true,
+    "sequential_rounds": 1536,
+    "tape": "286643394d5c7e52fbd2e2483f0eec6b3f56fd539981826a68916140a2f2e8a9",
+    "target": "0d85d5092fd97d70ecd8d100ff9b016f4eec5fc48284446cba7919596544865d",
+    "window_rounds": 972
+  },
+  "q-logistic_check-cpu-rwm-w32": {
+    "passed": true,
+    "sequential_rounds": 1536,
+    "tape": "286643394d5c7e52fbd2e2483f0eec6b3f56fd539981826a68916140a2f2e8a9",
+    "target": "0d85d5092fd97d70ecd8d100ff9b016f4eec5fc48284446cba7919596544865d",
+    "window_rounds": 124
+  },
+  "q-logistic_check-cpu-rwm-w64": {
+    "passed": true,
+    "sequential_rounds": 1536,
+    "tape": "286643394d5c7e52fbd2e2483f0eec6b3f56fd539981826a68916140a2f2e8a9",
+    "target": "0d85d5092fd97d70ecd8d100ff9b016f4eec5fc48284446cba7919596544865d",
+    "window_rounds": 111
+  },
+  "test-wells-mala-w32": {
+    "passed": true,
+    "sequential_rounds": 1536,
+    "tape": "9ab57d6add09246e928decacc3d03c5e99ff8229bea95b7465c65c5bc9113e39",
+    "target": "b229f40ac19389352774e8af183fdcff2c2f6e515a5571bcc5bb19e79a27feb2",
+    "window_rounds": 417
+  },
+  "test-wells-mala-w64": {
+    "passed": true,
+    "sequential_rounds": 1536,
+    "tape": "9ab57d6add09246e928decacc3d03c5e99ff8229bea95b7465c65c5bc9113e39",
+    "target": "b229f40ac19389352774e8af183fdcff2c2f6e515a5571bcc5bb19e79a27feb2",
+    "window_rounds": 230
+  },
+  "test-wells-rwm-w32": {
+    "passed": true,
+    "sequential_rounds": 1536,
+    "tape": "9ab57d6add09246e928decacc3d03c5e99ff8229bea95b7465c65c5bc9113e39",
+    "target": "b229f40ac19389352774e8af183fdcff2c2f6e515a5571bcc5bb19e79a27feb2",
+    "window_rounds": 231
+  },
+  "test-wells-rwm-w64": {
+    "passed": true,
+    "sequential_rounds": 1536,
+    "tape": "9ab57d6add09246e928decacc3d03c5e99ff8229bea95b7465c65c5bc9113e39",
+    "target": "b229f40ac19389352774e8af183fdcff2c2f6e515a5571bcc5bb19e79a27feb2",
+    "window_rounds": 209
+  }
+}
