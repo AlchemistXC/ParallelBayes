@@ -1,0 +1,94 @@
+{
+  "scope": "NumPy reconstruction from development generators only, no Windows files authenticated",
+  "versions": {
+    "python": "3.12.14",
+    "numpy": "2.2.6",
+    "scipy": "1.15.3"
+  },
+  "windows_execution_count": 0,
+  "additional_candidates": 0,
+  "qualification_calls": 0,
+  "formal_calls": 0,
+  "tasks": 90,
+  "transitions": 552960,
+  "rejections": 292111,
+  "logistic_rwm": {
+    "averages": {
+      "1.0": {
+        "esjd": 0.0048359809827290485,
+        "acceptance": 0.63134765625,
+        "first_half": 0.004870566132448948,
+        "second_half": 0.0048013958330091495
+      },
+      "1.6": {
+        "esjd": 0.00884171733120933,
+        "acceptance": 0.4535319010416667,
+        "first_half": 0.008989105112683755,
+        "second_half": 0.008694329549734906
+      },
+      "2.4": {
+        "esjd": 0.012149734462208881,
+        "acceptance": 0.2779947916666667,
+        "first_half": 0.012795234445277236,
+        "second_half": 0.01150423447914053
+      },
+      "3.2": {
+        "esjd": 0.012910114910942775,
+        "acceptance": 0.16707356770833334,
+        "first_half": 0.014086014864148688,
+        "second_half": 0.011734214957736864
+      },
+      "4.0": {
+        "esjd": 0.013130245914662438,
+        "acceptance": 0.10945638020833333,
+        "first_half": 0.014501124167939314,
+        "second_half": 0.011759367661385562
+      }
+    },
+    "effects": [
+      {
+        "replicate": 1,
+        "ranking": [
+          4.0,
+          2.4,
+          3.2,
+          1.6,
+          1.0
+        ],
+        "difference": 0.0007796874284061086,
+        "relative": 0.06887303480848161,
+        "winner_omitting_input": 3.2
+      },
+      {
+        "replicate": 2,
+        "ranking": [
+          3.2,
+          4.0,
+          2.4,
+          1.6,
+          1.0
+        ],
+        "difference": -0.0006900233693405942,
+        "relative": -0.05090095252992399,
+        "winner_omitting_input": 4.0
+      },
+      {
+        "replicate": 3,
+        "ranking": [
+          4.0,
+          3.2,
+          2.4,
+          1.6,
+          1.0
+        ],
+        "difference": 0.0005707289520934765,
+        "relative": 0.04119746010521941,
+        "winner_omitting_input": 4.0
+      }
+    ],
+    "mean_difference": 0.0002201310037196636,
+    "difference_se": 0.00045905760288742907,
+    "relative": 0.017051049137686514
+  },
+  "csv_sha256": "0beef3ced31ab94302f7c9dac0dc7565345fa9c5451cbe1f5a6ee87e4d91fffc"
+}

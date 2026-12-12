@@ -236,3 +236,9 @@ Prepare前首次witness启动失败：7bbc39d的Job API在with NUL退出后才�
 分支 `codex/first-use-v2-design`，决策 `a9449e9`，Windows 交付源码与修订网格 `b066e237737a2c2ef2504af53793a6431fd12a8d`。Mac 离线检出测试 122 项通过，合成演练复核 108/108 通过。新身份的 Windows 启动数为零。下一步只执行原生 Windows 的 90 次步长开发和 24 次提前资格，在复核单价前保持停点。历史暂停任务保持原状。
 
 [命令、环境、失配和校验值](../../docs/prospective-first-use-v2.1/MAC-ACCEPTANCE.md) · [任务与机时](../../docs/prospective-first-use-v2.1/TIME.md) · [Windows 操作说明](../../handoff/prospective-first-use-v2.1/README.md)
+
+## 2026-12-13 · v2.1 分层 RWM 边界复核
+
+Windows 端报告执行提交 `b938609` 在 90 项调参后按预定规则暂停。Mac 端使用同版本输入生成器和独立 NumPy 递推重建 90 项旧开发配置，共 552,960 次转移和 292,111 次拒绝。复算与所给汇总一致，原始 Windows 证据仍留在该机。未启用新增候选、资格或正式输入。追加 9 项属于待定的冻结前建议，原执行入口及分母保持不变。
+
+[复核报告与复现命令](../../docs/prospective-first-use-v2.1/boundary-review/README.md) · [逐项重建结果](../../docs/prospective-first-use-v2.1/boundary-review/reconstructed-90.csv)
