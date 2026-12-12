@@ -242,3 +242,19 @@ Prepare前首次witness启动失败：7bbc39d的Job API在with NUL退出后才�
 Windows 端报告执行提交 `b938609` 在 90 项调参后按预定规则暂停。Mac 端使用同版本输入生成器和独立 NumPy 递推重建 90 项旧开发配置，共 552,960 次转移和 292,111 次拒绝。复算与所给汇总一致，原始 Windows 证据仍留在该机。未启用新增候选、资格或正式输入。追加 9 项属于待定的冻结前建议，原执行入口及分母保持不变。
 
 [复核报告与复现命令](../../docs/prospective-first-use-v2.1/boundary-review/README.md) · [逐项重建结果](../../docs/prospective-first-use-v2.1/boundary-review/reconstructed-90.csv)
+
+## 2026-12-13 · v2.1 分层 RWM 补充开发与资格交接
+
+采用[一次性网格修订](../../docs/prospective-first-use-v2.1/GRID-01.md)。保留 Windows 原执行版本 `b93860977f7ada72cb7ab0460e83c50fa971505f`。复算依据为本地 `1857541`，Windows 分支对应 `4d68928`。后续运行的完整 Git SHA 由新身份文件记录。原开发 90 项只读，计划追加 9 项，选择通过后最多另做 24 项。尚未在 Windows 运行本次新增任务。
+
+在 Apple M6、macOS 27.2.1 arm64、Python 3.12.14、NumPy 2.2.6、SciPy 1.15.3、PyTorch 2.13.0 CPU、pytest 8.4.2 和 PowerShell 7.5.4 环境核验。以下测试通过 179 项、失败 0 项、跳过 0 项，有 18 次已有的 TorchScript 弃用警告。另用本机旧演练的 90 份保存路径检验实际数组读取与拒绝自环。新增调度、故障、封存、回传与复核测试使用模拟回执。未获取 Windows 原件或观察新增候选的实测结果。
+
+~~~sh
+PYTHONPATH=r-package/inst/python "$PY" -B -m pytest -p no:cacheprovider --tb=short -q tests/first_use_v21 tests/windows/test_torch_backend.py
+pwsh -NoProfile -NonInteractive -File handoff/prospective-first-use-v2.1/continue-grid.ps1 -PlanOnly -Python "$PY"
+"$PY" -B scripts/first_use_v21/grid_continue.py --plan
+~~~
+
+两个计划输出相同，Mac 上的 SHA-256 为 `8b26641e61b825ef13ade7abec505e88a663358eafbce7fccea22de9343e797e`。仅核对计划时无采样，非 Windows 实际启动被拒绝。续跑控制器 SHA-256 为 `1244e0a8678fd8a81fe941bfd752c096b95c2fcad420ab21f07a59466db42036`，PowerShell 入口为 `e6c75c9a58bd0e127d48394cad20323bb24e7e95806841a23ea57de5602f74d6`。
+
+[Windows 续跑提示词](../../handoff/prospective-first-use-v2.1/CODEX-PROMPT.md) · [停止条件和回传验证](../../handoff/prospective-first-use-v2.1/README.md)
