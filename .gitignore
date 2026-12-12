@@ -189,3 +189,6 @@ __pycache__/
 !/execution/submission-v5-rc1/
 !/execution/submission-v5-rc1/**
 !/execution/CURRENT-SCOPE-through-2026-10-12-v4-seal.json
+
+# Prospective study v2.1 native launcher and handoff only
+!/handoff/prospective-first-use-v2.1/

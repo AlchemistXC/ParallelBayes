@@ -45,6 +45,7 @@ def test_actual_tape_reference(name,kernel,executor):
     r=run(spec,c={k:v for k,v in c.items() if k!="device"},tape=tape)
     assert r["status"]=="completed",r
     assert r["audit"]["acceptance_mismatches"]==[0,0]
+    assert r["audit"]["rejection_self_transition_mismatches"]==[0,0]
     assert max(r["audit"]["max_abs_path_error"])<1e-7
     assert r["diagnostics"]["tensor_device"].startswith(DEVICE)
     assert r["diagnostics"]["confirmed"]==38
@@ -77,7 +78,7 @@ def test_acceptance_boundary_and_self_loop(kernel,executor):
     assert r["status"]=="completed",r
     assert not r["accept"][0,0] and r["accept"][0,1]
     q=np.concatenate((np.zeros((1,1)),r["unconstrained"][0]))
-    np.testing.assert_allclose(q[1:][~r["accept"][0]],q[:-1][~r["accept"][0]],atol=1e-9)
+    np.testing.assert_array_equal(q[1:][~r["accept"][0]],q[:-1][~r["accept"][0]])
 
 
 @pytest.mark.parametrize("accepted",[True,False])
