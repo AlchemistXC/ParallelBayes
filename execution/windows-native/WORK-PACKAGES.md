@@ -258,3 +258,25 @@ pwsh -NoProfile -NonInteractive -File handoff/prospective-first-use-v2.1/continu
 两个计划输出相同，Mac 上的 SHA-256 为 `8b26641e61b825ef13ade7abec505e88a663358eafbce7fccea22de9343e797e`。仅核对计划时无采样，非 Windows 实际启动被拒绝。续跑控制器 SHA-256 为 `1244e0a8678fd8a81fe941bfd752c096b95c2fcad420ab21f07a59466db42036`，PowerShell 入口为 `e6c75c9a58bd0e127d48394cad20323bb24e7e95806841a23ea57de5602f74d6`。
 
 [Windows 续跑提示词](../../handoff/prospective-first-use-v2.1/CODEX-PROMPT.md) · [停止条件和回传验证](../../handoff/prospective-first-use-v2.1/README.md)
+
+## 2026-12-13 · v2.1 首次 CUDA 资格故障复核
+
+Windows 报告来自 `d029c384b3d13f29b89542de9c4c4e018ce4fe25`。105 个任务完成，首次 CUDA 资格在采样前失败，17 项未启动。保留原选择和 1.90 秒失败成本。此次决策只开放 [CUDA-01](../../docs/prospective-first-use-v2.1/CUDA-01.md) 下 18 个资格任务。完整时应有 123 项成功和 124 份回执，额外中断另计。原始 Windows 文件仍在该机。
+
+本地开发基线为 `37cb4e8`。Mac Apple M6、macOS 27.2.1 arm64、Python 3.12.14、NumPy 2.2.6、SciPy 1.15.3、PyTorch 2.13.0 CPU、pytest 8.4.2、PowerShell 7.5.4。下列测试 190 项通过、0 失败、0 跳过，既有 TorchScript 弃用警告 18 条。使用真实 PyTorch 参数解析、隔离驱动调用和模拟文件检验旧错误、索引修复、失败资格、18 项调度、暂停恢复、账目、私有包和重放。PowerShell 计划与 Python 一致，旧计划仍一致，非 Windows 运行按预期被拒绝。未在 Mac 启动新的实验采样或测试实际 CUDA 显存。
+
+~~~sh
+PYTHONPATH=r-package/inst/python "$PY" -B -m pytest -p no:cacheprovider --tb=short -q tests/first_use_v21 tests/windows/test_torch_backend.py
+pwsh -NoProfile -NonInteractive -File handoff/prospective-first-use-v2.1/continue-grid.ps1 -Python "$PY" -CudaRecovery -PlanOnly
+"$PY" -B scripts/first_use_v21/cuda_resume.py --plan
+"$PY" -B scripts/first_use_v21/cuda_budget.py
+~~~
+
+| 文件或输出 | SHA-256 |
+|---|---|
+| Mac 计划 | `b4e162e0bc6be6d70a878013253edd01ad897e420e79bfa45d5f1611fabf75b8` |
+| worker.py | `925e22cd59669c9e77bbd590cc3206363affa66cfa84739a920999d6dfebab4c` |
+| cuda_resume.py | `af571df1cf0185bd763ebfedca74ed02b9944e8378a94496b72edaacca39b204` |
+| continue-grid.ps1 | `ae92cd56072cc17a9b6ef4b3d0ba30271f285b97b2ec70a0dcef00e4f92d4ec8` |
+
+[当前 Windows 入口](../../handoff/prospective-first-use-v2.1/CODEX-PROMPT.md) · [回传与复核](../../handoff/prospective-first-use-v2.1/README.md)

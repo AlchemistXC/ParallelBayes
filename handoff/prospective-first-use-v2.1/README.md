@@ -1,53 +1,46 @@
-# 原生 Windows 第一阶段续跑
+# 原生 Windows 第一阶段 · CUDA 初始化故障恢复
 
-**当前停点为 90 项开发完成、24 项资格未启动。** 本轮先增加 9 项开发，最多再执行 24 项资格，累计 123 项后停下复核。使用[可复制的 Windows Codex 提示词](CODEX-PROMPT.md)。[边界修订](../../docs/prospective-first-use-v2.1/GRID-01.md)记录了新增系数、选择规则和预算。
+**当前停点为 105 项完成、1 项初始化失败、17 项未启动。** 最新入口为 `continue-grid.ps1 -CudaRecovery`。使用[可复制提示词](CODEX-PROMPT.md)，按[恢复方案](../../docs/prospective-first-use-v2.1/CUDA-01.md)操作。原有 [90 项停点的启动说明](https://github.com/AlchemistXC/ParallelBayes/blob/d029c384b3d13f29b89542de9c4c4e018ce4fe25/handoff/prospective-first-use-v2.1/README.md)仅用于历史核对。
 
 ## 启动与暂停
 
-首次检出使用公开仓库。保留原来的 `D:\PB21\v21` 和原报告目录。若已有续跑记录，跳过检出步骤，按同一身份恢复。禁止在原目录更新代码或重跑旧入口。
+保留原检出、两个停点及报告。仅首次在新目录检出。原生 64 位 Windows PowerShell 在每条命令成功后再执行下一条。已有恢复结果时先核对身份，始终固定原提交和原环境。
 
 ~~~powershell
-git clone --branch codex/first-use-v21-windows --single-branch https://github.com/AlchemistXC/ParallelBayes.git D:\PB21\v21-grid1
-Set-Location D:\PB21\v21-grid1
+git clone --branch codex/first-use-v21-windows --single-branch https://github.com/AlchemistXC/ParallelBayes.git D:\PB21\v21-cuda1
+Set-Location D:\PB21\v21-cuda1
 git status -sb
 git rev-parse HEAD
 git ls-remote --exit-code --heads origin refs/heads/codex/first-use-v21-windows
+.\handoff\prospective-first-use-v2.1\continue-grid.ps1 -CudaRecovery -PlanOnly
 ~~~
 
-首次启动核对本地与远端 SHA 一致。逐条执行并检查退出码。原 Python 与 Rscript 不在默认位置时，用已核对的绝对路径传入 -Python 和 -Rscript。原 R 库路径由脚本临时设置。命令只在原生 Windows 11 工作站上实际调度。
+首次启动核对本地和远端 SHA。原 Python 与 Rscript 路径不同于默认值时，核实后使用相同的 `-Python` 和 `-Rscript` 绝对路径。两次均带 `-CudaRecovery`。清单只含 18 个任务，顺序为 G64 CUDA、分层 CPU、分层 CUDA 各 6 项。首项是 G64 CUDA RWM W64。
 
 ~~~powershell
-.\handoff\prospective-first-use-v2.1\continue-grid.ps1 -PlanOnly
+.\handoff\prospective-first-use-v2.1\continue-grid.ps1 -CudaRecovery
 ~~~
 
-核对 33 个唯一新任务，包含 9 项追加和 24 项有条件的资格，后续调用数为零。原协议清单和样本始终从本机读取。核对通过后执行
+在另一窗口按需请求暂停，等待当前任务结束。
 
 ~~~powershell
-.\handoff\prospective-first-use-v2.1\continue-grid.ps1
+New-Item -ItemType File -Path D:\PB21\stage1-cuda1\PAUSE
 ~~~
 
-在第二个 PowerShell 窗口执行下列命令可请求在任务边界暂停。等正在执行的任务完成。保留标记直至明确决定恢复。
+确定恢复后仅将本次新建的暂停标记移到结果树外留存，再用同一条命令继续。脚本复用已核验的完成回执。未封存的中断须确认进程退出，原尝试完整保留。若已有未封存的结果文件或已记录的新失败，保存现场交回审查。
 
-~~~powershell
-New-Item -ItemType File -Path D:\PB21\stage1-grid1\PAUSE
-~~~
+## 原始证据和独立复核
 
-决定恢复后仅将新建的空暂停标记移到结果树外留存，保持同一提交、依赖、输入和结果路径，重复原续跑命令。成功回执仅复用。进程中断且没有完整回执时，先确认原作业已退出，再按新编号保留历史并重试。存在失败回执、原件差异、非预期文件或选择停点时保留证据，等候复核。原检出的暂停标记始终保留。
+新目录 `D:\PB21\stage1-cuda1` 中的 `prior` 完整复制第一轮网格结果，`stop` 存放第二次停点报告与清单。保留原任务的失败回执，新身份下的重试写入 `runs`，二者路径不同。禁止在旧目录重试。完成后复核 123 项成功与 1 项失败的分母、16 个配对、未封存尝试和更新预算。脚本创建并校验本地 `D:\PB21\stage1-cuda1-private.zip`，既有包只核验，不覆盖。后续 10,456 项继续待审。
 
-## 结果和独立复核
-
-结果写入 D:\PB21\stage1-grid1。original 目录是原 90 项的逐字节副本，boundary 保存三份停点材料，runs 只含追加与资格。完成时核对 REVIEW.md、summary.json 和 SHA256.json，并在本机自动生成并验证 D:\PB21\stage1-grid1-private.zip。中断包和已有包均不能覆盖。原始结果与私有包只通过私下渠道传递。
-
-在同一源码版本的 Mac 上，先对照 Windows 报出的 ZIP SHA-256，校验包，再将其解压到全新目录。解压应保留 original/.writer 等隐藏文件。使用含 NumPy、SciPy、PyTorch 的 Python 3.12 和已安装 posterior、jsonlite 的本机 Rscript。报告路径须在解压目录外且尚不存在。
+私下回传后，Mac 使用与新执行提交相同的检出。Python 3.12 环境应含 NumPy、SciPy 和 PyTorch，可信 Rscript 环境应含 posterior 和 jsonlite。先核对 ZIP 的 SHA-256 和包内文件，成功后解压到全新目录，保留所有隐藏文件。新复核报告路径必须位于解压目录外。
 
 ~~~sh
 shasum -a 256 "$PRIVATE_ZIP"
 "$PY" -B scripts/first_use_v21/grid_return.py "$PRIVATE_ZIP"
-# 校验成功并在独立目录解压后继续
+# 验证成功并独立解压后执行
 "$PY" -B scripts/first_use_v21/grid_return.py "$PRIVATE_ZIP" --check-root "$EXTRACTED"
-"$PY" -B scripts/first_use_v21/grid_recheck.py --root "$EXTRACTED" --output "$NEW_REPORT" --rscript "$RS"
+"$PY" -B scripts/first_use_v21/cuda_resume.py --recheck --output "$EXTRACTED" --report "$NEW_REPORT" --rscript "$RS"
 ~~~
 
-复核重新计算 99 项的选择、16 组资格配对和机时估计，并用原始数组逐项重放 123 条四链轨迹及 R 诊断。复核不会新增采样。后续 10,456 项一直保持待审。
-
-[原 114 项启动与归档说明](https://github.com/AlchemistXC/ParallelBayes/blob/b93860977f7ada72cb7ab0460e83c50fa971505f/handoff/prospective-first-use-v2.1/README.md)仅用于核对历史。旧 start.ps1、pack_return.py 和 recheck.py 的整批入口要求原始 114 项，不能用于此次续跑。
+复核时按原始数组重放全部 123 项，重算 99 项开发选择、资格配对、R 诊断和机时。失败的初始化没有路径，单列其日志、身份与成本。

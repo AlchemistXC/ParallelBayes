@@ -249,6 +249,22 @@ def deliver(values, names, directory, rscript):
     )
 
 
+def configure_cuda():
+    """Use the only visible adapter for both the allocator and the sampler."""
+    if (
+        not torch.cuda.is_available()
+        or torch.cuda.device_count() != 1
+        or "RTX 5080" not in torch.cuda.get_device_name(0)
+    ):
+        raise RuntimeError("Requested single native RTX 5080 unavailable")
+    torch.cuda.init()
+    device = torch.device("cuda:0")
+    torch.cuda.set_per_process_memory_fraction(0.8, device)
+    if not math.isclose(torch.cuda.get_per_process_memory_fraction(device), 0.8, abs_tol=1e-7):
+        raise RuntimeError("CUDA allocator limit readback differs")
+    return device
+
+
 def execute(args, result):
     task = json.loads(args.task.read_text(encoding="utf-8"))
     valid_task(task, args.rehearsal)
@@ -257,10 +273,8 @@ def execute(args, result):
     torch.set_num_threads(1)
     torch.set_num_interop_threads(1)
     if device.type == "cuda":
-        if not torch.cuda.is_available() or "RTX 5080" not in torch.cuda.get_device_name(0):
-            raise RuntimeError("Requested native RTX 5080 unavailable")
-        torch.cuda.init()
-        torch.cuda.set_per_process_memory_fraction(0.8, device)
+        device = configure_cuda()
+        result["cuda_device"] = str(device)
         result["cuda_allocator_fraction"] = 0.8
     sync(device)
     start = time.perf_counter_ns()

@@ -1,24 +1,26 @@
 # Windows Codex 续跑提示词
 
-将下方整段复制到 Windows 端。此入口专用于已完成 90 项、尚未执行资格的分层 RWM 边界停点。
+适用于已完成 105 项并在首次 CUDA 显存限额初始化处停止的工作站。复制以下整段。
 
 ~~~text
-请在这台原生 Windows 11 x64、Ryzen 7 9800X3D、RTX 5080 上实际执行 ParallelBayes v2.1 的 logistic-rwm-grid-01 续跑，监控至完成或明确停点并用中文报告。允许从 GitHub 公开分支拉取代码，在新目录写入结果、核验、恢复和本机打包。只允许追加 9 项分层 RWM 步长，选择通过后继续原定的 24 项提前资格，最多新增 33 项。不要重跑原 90 项，不启动 v1、ODE、W1、校准、正式留出、参考链或其余 10,456 项。禁止上传原始数据、ZIP 或凭据，禁止推送 Git。
+请在本机原生 Windows 11 x64、Ryzen 7 9800X3D、RTX 5080 上实际执行 ParallelBayes v2.1 的 cuda-index-01 修复与续跑，监控至完成或明确停点，用中文汇报。只允许复用 105 项、重试一次 q-g64-cuda-rwm-w64 并完成 17 项未启动资格，最多新增 18 项。不要重新调参，不要重跑 CPU 已完成项，不启动校准、正式留出、W1、ODE、参考链及后续 10,456 项。禁止上传原始结果和私有包，禁止推送 Git。
 
-1. 保留 D:\PB21\v21 在 b93860977f7ada72cb7ab0460e83c50fa971505f 的旧检出和 output\first-use-v21-stage1 原件，保留 D:\PB21\stage1-boundary-review 的 report-zh.md、partial-files.json、tuning.csv。以上全部只读。禁止在旧检出 pull、修改 selection.json、清空 review、删除文件或运行 start.ps1。检查是否已有续跑进程或 D:\PB21\stage1-grid1 结果。运行中仅监控，已开始的任务按第 4 条处理，禁止启动第二份。存在 PAUSE 则保留并汇报。
+1. 原件只读。保留 D:\PB21\v21、D:\PB21\v21-grid1、D:\PB21\stage1-boundary-review、D:\PB21\stage1-grid1 和 D:\PB21\stage1-grid1-stop-review 的全部内容。原执行提交为 d029c384b3d13f29b89542de9c4c4e018ce4fe25。不得在旧目录拉取、修改或清除回执。检查 D:\PB21\stage1-cuda1 及相关进程。若正在运行仅监控，若有 PAUSE 则保留并汇报。已存在恢复记录时，使用 repair.json 固定的提交、环境和目录，禁止新开另一份或拉取更新。
 
-2. 从原生 64 位 PowerShell 使用 Git for Windows。首次启动时若 D:\PB21\v21-grid1 不存在，在该独立路径执行
-   git clone --branch codex/first-use-v21-windows --single-branch https://github.com/AlchemistXC/ParallelBayes.git D:\PB21\v21-grid1
-   Set-Location D:\PB21\v21-grid1
-   若新检出已存在，先核对 origin、当前分支、工作树干净及没有本地独有提交。只在未有任何续跑结果且未启动时允许 git pull --ff-only origin codex/first-use-v21-windows。逐条检查命令返回值。首次启动前核对 git rev-parse HEAD 与 git ls-remote --exit-code --heads origin refs/heads/codex/first-use-v21-windows 一致。记录完整 SHA。阅读 AGENTS.md、docs\prospective-first-use-v2.1\GRID-01.md、handoff\prospective-first-use-v2.1\README.md。不要使用 WSL、虚拟机或容器。保留原环境、系统设置和驱动。
+2. 首次运行用 Git for Windows 和原生 64 位 PowerShell 从公开分支独立检出。仅在新检出目录不存在且未有恢复结果时执行
+   git clone --branch codex/first-use-v21-windows --single-branch https://github.com/AlchemistXC/ParallelBayes.git D:\PB21\v21-cuda1
+   Set-Location D:\PB21\v21-cuda1
+   核对 origin、当前分支、git status -sb 和 git rev-parse HEAD。首次启动核对 HEAD 与 git ls-remote --exit-code --heads origin refs/heads/codex/first-use-v21-windows 相同。已有新检出但无恢复记录时，仅在来源正确、工作树干净且无独有提交时可 git pull --ff-only origin codex/first-use-v21-windows。逐条检查退出码。阅读 AGENTS.md、docs\prospective-first-use-v2.1\CUDA-01.md 和 handoff\prospective-first-use-v2.1\README.md。
 
-3. 从新检出根目录执行以下两条命令，先检查计划再运行。若原 identity.json 的 executable 或 rscript 路径和默认不同，核实是原本机受信任的可执行文件后，两条命令都显式传同一组 -Python 和 -Rscript 绝对路径。确认 SSD 至少有 8 GiB 空间，R 库 D:/Tools/R-library-4.6 可用。
-   .\handoff\prospective-first-use-v2.1\continue-grid.ps1 -PlanOnly
-   核对 identity 为 prospective-first-use-v2.1/logistic-rwm-grid-01、original_tuning=90、additional_tuning=9、early_qualification=24、total_new=33、total=123、tasks 有 33 个不同 ID、calibration=formal=ode=0、automatic_release=false。计划检查全部通过后执行
-   .\handoff\prospective-first-use-v2.1\continue-grid.ps1
-   让脚本自动核对原报告和清单、1,276 个文件、11 份输入、90 份回执、环境、选择和路径。只用原三份输入轮换测 3.6、4.4、4.8。八档合格候选中的首选两侧均有合格档位时才执行 24 项。不要直接调用 worker。跟踪到脚本停止，不设总运行时限。
+3. 保持上次的 Python、CUDA、R、R 库 D:/Tools/R-library-4.6、系统设置与驱动，禁止使用 WSL、虚拟机或容器。检查本地 SSD 余量至少 8 GiB。若上次使用了非默认解释器，核实 D:\PB21\stage1-grid1\identity.json 的 preflight.executable 和 preflight.rscript 为原受信任的本地安装，再把对应的 -Python 和 -Rscript 绝对路径显式传给以下两条命令。两次均须带 -CudaRecovery。
 
-4. 新结果仅存于 D:\PB21\stage1-grid1。重进时固定该目录 identity.json 记录的提交、环境、输入和输出，禁止拉取更新、换目录重试、删除或编辑证据。有效回执由脚本只读复用。只有明确中断、原任务已退出、无 PAUSE 且原身份及校验一致才用同一脚本恢复未封存任务。边界复核、校验差异、程序失败、资源保护、配对异常、已记录失败或 .partial 归档出现时立即停止并报告，保留现场。若已完成仅核验，不再次采样。禁止修改脚本、放宽阈值或另加候选。
+   .\handoff\prospective-first-use-v2.1\continue-grid.ps1 -CudaRecovery -PlanOnly
 
-5. 完整停止要求 summary.json 显示 stopped_for_review，90+9+24 共 123 项，16 对配对核对通过，后续零调用，automatic_release=false。脚本成功后自动生成或核对 D:\PB21\stage1-grid1-private.zip，保留在本机。报告源码 SHA、环境、三部分完成/失败/中断/未启动数与机时、八档三份 ESJD 和接受率、选定系数及原因、24 项实测与预测及比值大于 1.25 或小于 0.8 的项目、配对与路径核验、未定义诊断、内存与显存、文件数和字节、剩余机时及 158 小时额度余量、REVIEW.md、summary.json、SHA256.json 和 ZIP 的路径及 SHA-256。若提前停止，仅汇报已核实信息、触发原因和待复核文件。不要把缺失结果填零。确认采样进程退出后停止。
+   要求 identity=prospective-first-use-v2.1/cuda-index-01，reused=105，total_new=18，unstarted=17，首项为 q-g64-cuda-rwm-w64。18 项中 G64 CUDA、分层 CPU 和分层 CUDA 各 6 项。要求 calibration=formal=ode=0，automatic_release=false。通过后直接执行
+
+   .\handoff\prospective-first-use-v2.1\continue-grid.ps1 -CudaRecovery
+
+4. 保留单独进程的显存预检输出。让控制器核对 1,500 个文件、原始停止报告、输入、回执、步长锁、4 对已完成路径及采样前失败栈。只在匹配预定故障时，才允许以同一任务和输入在新版本重试。由控制器按原顺序执行，禁止手工调用 worker、扩大网格、清除失败、改变阈值或绕过核验。监控至结束，不设总时限。新失败、身份冲突、文件不符、证据或资源异常立即停下保留现场。若首步异常文本或清单格式不同，请报告原始异常、清单字段和不符项目，不得在本机放宽条件。仅明确中断且原进程已退出、无 PAUSE、无失败回执、原身份匹配时使用同一命令恢复。
+
+5. 完整停止应有 123 个完成任务、124 份回执（含一次初始化失败）、16 对路径核对和 755,712 次转移。确认 24 个成功单价与原失败耗时分别记录，工作进程总成本计入失败。脚本生成或核对 D:\PB21\stage1-cuda1-private.zip。请汇报新旧提交、实际完成/失败/中断/未启动数量、三类耗时、CUDA 设备与显存峰值、数值核验和未定义诊断、24 个实测与预测单价、超出复核线的项目、更新后的基准与压力总机时、158 小时额度差额、文件大小和 REVIEW.md、summary.json、SHA256.json、ZIP 的路径及 SHA-256。若提前停止，只报可核实的情况和停点。确认全部采样进程退出后停止。
 ~~~

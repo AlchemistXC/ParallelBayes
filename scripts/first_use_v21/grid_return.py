@@ -116,6 +116,10 @@ def _mapping(data):
 
 def _closeout(manifest, read):
     """Use the same checks for an on-disk return and its portable copy."""
+    if "repair.json" in manifest:
+        from cuda_resume import portable
+
+        return portable(manifest, read)
     required = {
         "identity.json",
         "plan.json",

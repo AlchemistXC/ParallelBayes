@@ -1,4 +1,4 @@
-# Windows PowerShell 5.1. -PlanOnly prints the new inventory on either host.
+# Use -CudaRecovery for the 105/123 stop. Windows PowerShell 5.1. -PlanOnly prints the new inventory on either host.
 # To pause after a task, create PAUSE in the new output directory.
 # Keep the original 90 tasks, the boundary report and any partial ZIP intact.
 [CmdletBinding()]
@@ -8,6 +8,7 @@ param(
     [string]$Original = 'D:\PB21\v21\output\first-use-v21-stage1',
     [string]$Boundary = 'D:\PB21\stage1-boundary-review',
     [string]$Output = 'D:\PB21\stage1-grid1',
+    [switch]$CudaRecovery,
     [switch]$PlanOnly
 )
 $ErrorActionPreference = 'Stop'
@@ -15,6 +16,13 @@ $nativeWindows = [Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).ProviderPath
 $driver = 'scripts/first_use_v21/grid_continue.py'
 $transport = 'scripts/first_use_v21/grid_return.py'
+if ($CudaRecovery) {
+    $driver = 'scripts/first_use_v21/cuda_resume.py'
+    if (-not $PSBoundParameters.ContainsKey('Original')) { $Original = 'D:\PB21\stage1-grid1' }
+    if (-not $PSBoundParameters.ContainsKey('Boundary')) { $Boundary = 'D:\PB21\stage1-grid1-stop-review' }
+    if (-not $PSBoundParameters.ContainsKey('Output')) { $Output = 'D:\PB21\stage1-cuda1' }
+}
+
 
 function Resolve-GridExecutable {
     param([string]$Path, [string]$Option)
@@ -87,6 +95,7 @@ try {
         }
         $commit = & git rev-parse --verify HEAD
         $base = 'b93860977f7ada72cb7ab0460e83c50fa971505f'
+        if ($CudaRecovery) { $base = 'd029c384b3d13f29b89542de9c4c4e018ce4fe25' }
         if ($LASTEXITCODE -ne 0 -or $commit -eq $base) { throw 'Expected a continuation commit.' }
         & git merge-base --is-ancestor $base HEAD
         if ($LASTEXITCODE -ne 0) { throw 'The checkout must include the paused Windows commit.' }

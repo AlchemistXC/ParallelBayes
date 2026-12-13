@@ -104,8 +104,8 @@ def disjoint(*paths):
                 raise ValueError("Keep original, boundary review and new results separate")
 
 
-def bind_environment(paused, fresh):
-    if paused.get("commit") != gp.BASE_COMMIT or fresh.get("commit") == gp.BASE_COMMIT:
+def bind_environment(paused, fresh, *, expected_commit=gp.BASE_COMMIT):
+    if paused.get("commit") != expected_commit or fresh.get("commit") == expected_commit:
         raise ValueError("Unexpected original or continuation commit")
     # phase1.preflight() still hashes the original worker, models, kernel, R script,
     # decision file and first-stage plan. New code is bound separately below.
@@ -147,7 +147,9 @@ def capture(root, source, boundary, fresh):
     return linked_run
 
 
-def audit_snapshot(root):
+def audit_snapshot(root, *, expected_sources=None):
+    if expected_sources is None:
+        expected_sources = {p.name: old.sha(p) for p in sorted(old.CODE.glob("grid_*.py"))}
     saved = old.read(root / "identity.json")
     expected = checked_hashes(root / "original", root / "boundary")
     bind_environment(old.read(root / "original/identity.json"), saved["preflight"])
@@ -158,8 +160,7 @@ def audit_snapshot(root):
         or saved.get("commit") != saved["preflight"]["commit"]
         or saved["plan_sha256"] != old.digest(plan)
         or saved["evidence_sha256"] != old.digest(expected)
-        or saved["continuation_source"]
-        != {p.name: old.sha(p) for p in sorted(old.CODE.glob("grid_*.py"))}
+        or saved["continuation_source"] != expected_sources
     ):
         raise ValueError("Snapshot or continuation source mismatch")
     return saved
