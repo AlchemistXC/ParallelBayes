@@ -280,3 +280,16 @@ pwsh -NoProfile -NonInteractive -File handoff/prospective-first-use-v2.1/continu
 | continue-grid.ps1 | `ae92cd56072cc17a9b6ef4b3d0ba30271f285b97b2ec70a0dcef00e4f92d4ec8` |
 
 [当前 Windows 入口](../../handoff/prospective-first-use-v2.1/CODEX-PROMPT.md) · [回传与复核](../../handoff/prospective-first-use-v2.1/README.md)
+
+## 2026-12-14 · 第一阶段报告与候选矩阵复核
+
+Windows 报告对应 `99e4361362caf888be7d8333e32af175f72d5e9b`，Mac 本地开发基线 `0e59cb9c7533ba5850d4b0cde975ff79cb6131bf`。按报告的 24 个取整单价逐行重建 10,456 项费用，基准 214.91 小时、压力 333.90 小时。按 80% 条件计入 3,506.07 秒已付成本，需预留 418.59 小时。三窗口候选仅供审议。没有修改旧协议、运行后续输入或发布私有原件。
+
+Mac Apple M6、macOS 27.2.1、Python 3.12.14、NumPy 2.2.6、SciPy 1.15.3、PyTorch 2.13.0 CPU、R 4.6.0、posterior 1.7.0、jsonlite 2.0.0。197 项回归测试通过、0 失败、0 跳过，18 条既有 TorchScript 弃用警告。R 环境以两份旧合成演练（t-logistic-rwm-1-2、q-g64-cpu-mala-w32）测试 recheck.one 重放与诊断重建。接收测试使用合成文件。Windows 私有包仍待接收，尚未在 Mac 验证本轮原始证据。
+
+~~~sh
+PYTHONPATH=r-package/inst/python "$PY" -B -m pytest -p no:cacheprovider --tb=short -q tests/first_use_v21 tests/windows/test_torch_backend.py
+"$PY" -B scripts/first_use_v21/stage1_review.py | cmp - docs/prospective-first-use-v2.1/stage1-sensitivity.json
+~~~
+
+[复核稿](../../docs/prospective-first-use-v2.1/STAGE1-REVIEW.md) · [预算明细](../../docs/prospective-first-use-v2.1/stage1-sensitivity.json) SHA-256 `5385f3d6e2a7539894b9988c7a00fcd00060cf11fe42eb30ac9da86b8172b846` · [私下接收脚本](../../scripts/first_use_v21/stage1_receive.py) SHA-256 `f563dcf0544fcdeccf5c4a2763b60014f5fc6b06662425934bc98f5eab9b6eed`。
