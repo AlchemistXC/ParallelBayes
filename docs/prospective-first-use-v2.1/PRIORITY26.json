@@ -1,0 +1,141 @@
+{
+  "budget_hours": 418.59,
+  "formal_remaining": 8128,
+  "paid_stage1_seconds": 3506.062222,
+  "planned_full_remaining": 10456,
+  "quotes": {
+    "check-g16-1024-01-cpu-mala-sequential": {
+      "attempt_bytes": 2300410,
+      "base_seconds": 7.877021,
+      "stress_seconds": 8.066984
+    },
+    "check-g16-1024-01-cpu-mala-w32": {
+      "attempt_bytes": 2300410,
+      "base_seconds": 42.390178,
+      "stress_seconds": 39.346364
+    },
+    "check-g16-1024-01-cpu-mala-w4": {
+      "attempt_bytes": 2300410,
+      "base_seconds": 92.85389,
+      "stress_seconds": 92.673794
+    },
+    "check-g16-1024-01-cpu-mala-w64": {
+      "attempt_bytes": 2300410,
+      "base_seconds": 39.4305,
+      "stress_seconds": 36.250071
+    },
+    "check-g16-1024-01-cuda-mala-sequential": {
+      "attempt_bytes": 2300410,
+      "base_seconds": 9.478281,
+      "stress_seconds": 9.569502
+    },
+    "check-g16-1024-01-cuda-mala-w32": {
+      "attempt_bytes": 2300410,
+      "base_seconds": 33.981896,
+      "stress_seconds": 31.827561
+    },
+    "check-g16-1024-01-cuda-mala-w4": {
+      "attempt_bytes": 2300410,
+      "base_seconds": 118.70713,
+      "stress_seconds": 118.811998
+    },
+    "check-g16-1024-01-cuda-mala-w64": {
+      "attempt_bytes": 2300410,
+      "base_seconds": 32.738464,
+      "stress_seconds": 29.957363
+    },
+    "check-g16-1024-02-cpu-mala-sequential": {
+      "attempt_bytes": 2300410,
+      "base_seconds": 7.877021,
+      "stress_seconds": 8.066984
+    },
+    "check-g16-1024-02-cpu-mala-w32": {
+      "attempt_bytes": 2300410,
+      "base_seconds": 42.390178,
+      "stress_seconds": 39.346364
+    },
+    "check-g16-1024-02-cpu-mala-w4": {
+      "attempt_bytes": 2300410,
+      "base_seconds": 92.85389,
+      "stress_seconds": 92.673794
+    },
+    "check-g16-1024-02-cpu-mala-w64": {
+      "attempt_bytes": 2300410,
+      "base_seconds": 39.4305,
+      "stress_seconds": 36.250071
+    },
+    "check-g16-1024-02-cuda-mala-sequential": {
+      "attempt_bytes": 2300410,
+      "base_seconds": 9.478281,
+      "stress_seconds": 9.569502
+    },
+    "check-g16-1024-02-cuda-mala-w32": {
+      "attempt_bytes": 2300410,
+      "base_seconds": 33.981896,
+      "stress_seconds": 31.827561
+    },
+    "check-g16-1024-02-cuda-mala-w4": {
+      "attempt_bytes": 2300410,
+      "base_seconds": 118.70713,
+      "stress_seconds": 118.811998
+    },
+    "check-g16-1024-02-cuda-mala-w64": {
+      "attempt_bytes": 2300410,
+      "base_seconds": 32.738464,
+      "stress_seconds": 29.957363
+    },
+    "check-g64-1024-01-cpu-mala-w4": {
+      "attempt_bytes": 7805434,
+      "base_seconds": 1139.169659,
+      "stress_seconds": 1641.758903
+    },
+    "check-g64-1024-01-cuda-mala-w4": {
+      "attempt_bytes": 7805434,
+      "base_seconds": 718.197032,
+      "stress_seconds": 737.777238
+    },
+    "check-g64-1024-02-cpu-mala-sequential": {
+      "attempt_bytes": 7805434,
+      "base_seconds": 27.028778,
+      "stress_seconds": 36.298932
+    },
+    "check-g64-1024-02-cpu-mala-w32": {
+      "attempt_bytes": 7805434,
+      "base_seconds": 1120.410382,
+      "stress_seconds": 1474.578548
+    },
+    "check-g64-1024-02-cpu-mala-w4": {
+      "attempt_bytes": 7805434,
+      "base_seconds": 1139.169659,
+      "stress_seconds": 1641.758903
+    },
+    "check-g64-1024-02-cpu-mala-w64": {
+      "attempt_bytes": 7805434,
+      "base_seconds": 1311.38925,
+      "stress_seconds": 1697.623836
+    },
+    "check-g64-1024-02-cuda-mala-sequential": {
+      "attempt_bytes": 7805434,
+      "base_seconds": 49.636155,
+      "stress_seconds": 49.997872
+    },
+    "check-g64-1024-02-cuda-mala-w32": {
+      "attempt_bytes": 7805434,
+      "base_seconds": 146.626118,
+      "stress_seconds": 160.622221
+    },
+    "check-g64-1024-02-cuda-mala-w4": {
+      "attempt_bytes": 7805434,
+      "base_seconds": 718.197032,
+      "stress_seconds": 737.777238
+    },
+    "check-g64-1024-02-cuda-mala-w64": {
+      "attempt_bytes": 7805434,
+      "base_seconds": 120.665288,
+      "stress_seconds": 135.992723
+    }
+  },
+  "remaining_base_hours": 212.89705311,
+  "remaining_stress_hours": 331.38393732,
+  "source": "5d5e705596b3c52fbbe1738b01d52e712c345ed817e4836b072261ccea6df3e6"
+}

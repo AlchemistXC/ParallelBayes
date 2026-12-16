@@ -16,8 +16,8 @@ from parallelbayes.reference import Model, numpy_reference
 
 
 # Numeric addresses are permanent, independent of a Python hash seed or run order.
-_IDS = {"g8": 11, "g128": 12, "logistic": 13, "g64": 21, "logistic_check": 22, "wells_proxy": 31}
-_GAUSSIANS = {"g8": (8, 256), "g128": (128, 256), "g64": (64, 65536)}
+_IDS = {"g8": 11, "g128": 12, "logistic": 13, "g64": 21, "logistic_check": 22, "g16": 23, "wells_proxy": 31}
+_GAUSSIANS = {"g8": (8, 256), "g128": (128, 256), "g64": (64, 65536), "g16": (16, 256)}
 _HIERARCHICAL = ("logistic", "logistic_check")
 _STREAMS = {"main": 1, "probe": 2, "test": 3}
 
@@ -47,10 +47,17 @@ def _target(model, rng):
     return dict(x=x, switched=rng.binomial(1, expit(0.3 - 0.6 * x)))
 
 
-def make_inputs(model, replicate, *, draws=1536, stream="main"):
+def make_inputs(model, replicate, *, draws=1536, stream="main", priority=False):
     """Build one four-chain block shared across devices, kernels and candidates."""
     d = _dimension(model)
-    maximum = 1 if model in ("g64", "logistic_check") else 3
+    if priority:
+        if model not in ("g16", "g64"):
+            raise ValueError("Only priority qualification models are available")
+        maximum = 2
+    else:
+        if model == "g16":
+            raise ValueError("G16 requires the phase-two qualification identity")
+        maximum = 1 if model in ("g64", "logistic_check") else 3
     if type(replicate) is not int or not 1 <= replicate <= maximum:
         raise ValueError("replicate outside the development block")
     if type(draws) is not int or not 1 <= draws <= 1536 or stream not in _STREAMS:

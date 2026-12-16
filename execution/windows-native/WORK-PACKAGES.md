@@ -307,3 +307,25 @@ PYTHONPATH=r-package/inst/python "$PY" -B -m pytest -p no:cacheprovider --tb=sho
 ~~~
 
 [全量容量复核](../../docs/prospective-first-use-v2.1/FULL-CAPACITY.md)与[计算摘要](../../docs/prospective-first-use-v2.1/full-capacity-20261217.json)，摘要 SHA-256 为 `a26bb45be2d117c3ea5fe42cd2297bba53ee649e00d89428891d8c8f4671b6c4`。推荐保留 10,456 项，Windows 实时磁盘余量需在下一批前核对。原定正式协议尚未冻结，无自动放行。
+
+### 2026-12-17 · v2.1 第二阶段首批 26 项
+
+确认保留全量方案和 418.59 小时额度。第一阶段来源 99e4361362caf888be7d8333e32af175f72d5e9b，容量依据见[全量复核](../../docs/prospective-first-use-v2.1/FULL-CAPACITY.md)。本次实现[首批资格](../../docs/prospective-first-use-v2.1/PRIORITY26.md)，Windows 交接以 [PowerShell 入口](../../handoff/prospective-first-use-v2.1/priority26.ps1)和新检出 HEAD 为准。实际 Windows 提交随 identity.json 记录。D 盘门槛 1028 GiB。先检查 16、18、26 项累计结果，停在 26 项，10,430 项待复核。第一阶段原件只读，不发布私有数据。
+
+Mac CPU 使用 Python 3.12.14、NumPy 2.2.6、SciPy 1.15.3、PyTorch 2.13.0、R 4.6.0、posterior 1.7.0、PowerShell 7.5.4。回归 210 通过、0 失败、0 跳过，18 条现有 TorchScript 弃用警告。另以测试随机流演练 8 项全长 G16、5 项短程 G64，重建 R 诊断并核验 9 对路径、50,432 次转移，接受和拒绝自环失配均为零，最大归一化误差 0.01304。旧树实物核对通过，另用替代测试流和模拟环境记录检查四份输入准备、原有 4 对路径及 26 项预测。PowerShell 只读清单与 Python 输出逐字节一致。Windows 新执行 0 项，尚无本批原生单价或 D 盘实测。
+
+~~~sh
+PYTHONPATH=r-package/inst/python "$PY" -B -m pytest -p no:cacheprovider --tb=short -q tests/first_use_v21 tests/windows/test_torch_backend.py
+R_LIBS_USER="$PWD/output/r-v21-lib" OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 "$PY" -B tests/first_use_v21/rehearse_priority.py output/priority-mac-01 --rscript "$RS"
+pwsh -NoLogo -NoProfile -NonInteractive -File handoff/prospective-first-use-v2.1/priority26.ps1 -Python "$PY" -PlanOnly > output/priority26-mac.json
+"$PY" -B scripts/first_use_v21/priority.py --plan > output/priority26-py.json
+cmp output/priority26-mac.json output/priority26-py.json
+~~~
+
+| 文件 | SHA-256 |
+|---|---|
+| PRIORITY26.json | e1c04293bc9cfb9b600bfdbb34cab3fe6435bb0c4f3be136fe40af307f2eb518 |
+| priority.py | 29ec89625ee5128bcf0fd349b492ccf80f49f1b2b3308f5a5254fdc202ac49d1 |
+| priority26.ps1 | 446dcd503956ac4fc045ef50f41831498d5add6c1ef82b4cfaaf291c37c08065 |
+| Mac 只读清单 | bffa96b70da63d15fe52610664bf52b8d0b386e22451bfb0c214c06735ca772e |
+| Mac 测试流 rehearsal.json | 28226b5d72c8e621a6f75a7fb08b33e7a7c39365eca2314c46286e4e9cdc316a |

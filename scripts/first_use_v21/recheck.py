@@ -100,7 +100,11 @@ def one(work, inputs, *, rscript=None):
         or result["stopping_reason"] != "output_standard_met"
     ):
         raise ValueError("Expected one originally successful task with no fallback")
-    if task["model"] not in ("g8", "g128", "logistic", "g64", "logistic_check", "wells_proxy"):
+    if "campaign" in task:
+        from priority_plan import validate
+
+        validate(task, portable=True)
+    elif task["model"] not in ("g8", "g128", "logistic", "g64", "logistic_check", "wells_proxy"):
         raise ValueError("Unsupported development model")
     if type(task["replicate"]) is not int or not 1 <= task["replicate"] <= 3:
         raise ValueError("Invalid replicate")
@@ -136,7 +140,7 @@ def one(work, inputs, *, rscript=None):
         if check[key] != result["audit"][key]:
             raise ValueError("Replay differs from recorded events")
     diag = read(work / "diagnostics.json")
-    window = {"sequential": 1, "w32": 32, "w64": 64}[task["arm"]]
+    window = {"sequential": 1, "w4": 4, "w32": 32, "w64": 64}[task["arm"]]
     executor = (
         "sequential" if window == 1 else "online_picard" if task["kernel"] == "rwm" else "quasi_deer"
     )

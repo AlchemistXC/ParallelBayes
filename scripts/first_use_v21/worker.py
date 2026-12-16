@@ -49,6 +49,13 @@ def save(path, value):
 
 
 def valid_task(task, rehearsal):
+    if "campaign" in task:
+        from priority_plan import validate
+
+        validate(task)
+        if (rehearsal and task["device"] != "cpu") or (not rehearsal and sys.platform != "win32"):
+            raise RuntimeError("Priority qualification requires native Windows or CPU rehearsal")
+        return
     model, dev, rep = task["model"], task["device"], task["replicate"]
     arm, kernel, step = task["arm"], task["kernel"], task["step_size"]
     if (
@@ -282,7 +289,7 @@ def execute(args, result):
         arrays = {k: source[k] for k in source.files}
     target = torch_model(model, arrays, device)
     tape = {k: arrays[k] for k in TAPE}
-    window = {"sequential": 1, "w32": 32, "w64": 64}[task["arm"]]
+    window = {"sequential": 1, "w4": 4, "w32": 32, "w64": 64}[task["arm"]]
     executor = (
         "sequential" if window == 1 else "online_picard" if task["kernel"] == "rwm" else "quasi_deer"
     )

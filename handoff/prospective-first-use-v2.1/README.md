@@ -1,46 +1,43 @@
-# 原生 Windows 第一阶段 · CUDA 初始化故障恢复
+# Windows 第二阶段 · 先做 26 项资格
 
-**当前停点为 105 项完成、1 项初始化失败、17 项未启动。** 最新入口为 `continue-grid.ps1 -CudaRecovery`。使用[可复制提示词](CODEX-PROMPT.md)，按[恢复方案](../../docs/prospective-first-use-v2.1/CUDA-01.md)操作。原有 [90 项停点的启动说明](https://github.com/AlchemistXC/ParallelBayes/blob/d029c384b3d13f29b89542de9c4c4e018ce4fe25/handoff/prospective-first-use-v2.1/README.md)仅用于历史核对。
+使用[本次一键提示词](CODEX-PROMPT.md)及[实验与容量说明](../../docs/prospective-first-use-v2.1/PRIORITY26.md)。第一阶段已完成，原始 123 项结果、124 份回执与[旧版交接](https://github.com/AlchemistXC/ParallelBayes/blob/99e4361362caf888be7d8333e32af175f72d5e9b/handoff/prospective-first-use-v2.1/README.md)留作复核。不要调用原调参或 CUDA 恢复入口。
 
-## 启动与暂停
+## 操作顺序
 
-保留原检出、两个停点及报告。仅首次在新目录检出。原生 64 位 Windows PowerShell 在每条命令成功后再执行下一条。已有恢复结果时先核对身份，始终固定原提交和原环境。
+原生 Windows 11 x64，在首次克隆前执行第一段。每步检查错误和退出码，条件不符即停止。磁盘门槛取自[全量存储估计](../../docs/prospective-first-use-v2.1/FULL-CAPACITY.md)。
 
 ~~~powershell
-git clone --branch codex/first-use-v21-windows --single-branch https://github.com/AlchemistXC/ParallelBayes.git D:\PB21\v21-cuda1
-Set-Location D:\PB21\v21-cuda1
+$ErrorActionPreference = 'Stop'
+$d = Get-PSDrive -Name D -PSProvider FileSystem
+if ($null -eq $d.Free -or $d.Free -lt 1028GB) { throw "STOP: D: free bytes $($d.Free)" }
+$d.Free / 1GB
+~~~
+
+仅在新检出和新输出均不存在时克隆。保留全部 Git 祖先以核对第一阶段来源。核对远端 URL、分支、干净工作树、HEAD 与交接提交。首次启动 HEAD 还须与远端分支头相同。
+
+~~~powershell
+git clone --branch codex/first-use-v21-windows --single-branch https://github.com/AlchemistXC/ParallelBayes.git D:\PB21\v21-priority26
+Set-Location D:\PB21\v21-priority26
+git remote get-url origin
 git status -sb
 git rev-parse HEAD
 git ls-remote --exit-code --heads origin refs/heads/codex/first-use-v21-windows
-.\handoff\prospective-first-use-v2.1\continue-grid.ps1 -CudaRecovery -PlanOnly
+.\handoff\prospective-first-use-v2.1\priority26.ps1 -StorageOnly
+.\handoff\prospective-first-use-v2.1\priority26.ps1 -PlanOnly
 ~~~
 
-首次启动核对本地和远端 SHA。原 Python 与 Rscript 路径不同于默认值时，核实后使用相同的 `-Python` 和 `-Rscript` 绝对路径。两次均带 `-CudaRecovery`。清单只含 18 个任务，顺序为 G64 CUDA、分层 CPU、分层 CUDA 各 6 项。首项是 G64 CUDA RWM W64。
+原件 D:\PB21\stage1-cuda1 全程只读。沿用 D:\workspace\ParallelBayes\.venv-win-torch\Scripts\python.exe、D:\Tools\R-4.6.1\bin\Rscript.exe 及 D:/Tools/R-library-4.6。若原件 repair.json 的 preflight 路径不同，核实受信任的原安装后在计划和执行命令中显式给出同一组 -Python 和 -Rscript 绝对路径。不要更新环境。核对计划的 26 个唯一 ID、批次 16 / 2 / 8、159744 次新增转移及 automatic_release=false 后执行一次。
 
 ~~~powershell
-.\handoff\prospective-first-use-v2.1\continue-grid.ps1 -CudaRecovery
+.\handoff\prospective-first-use-v2.1\priority26.ps1
 ~~~
 
-在另一窗口按需请求暂停，等待当前任务结束。
+运行中保持工作站独占，监控至自然退出，保留输出及单独 CUDA 预检记录。需要日志时保存在工作树和原件、新结果树以外。不得增加总超时。控制器核对来源、清单、存储、已提交任务与配对路径，按顺序自动检查第 16、18、26 项。时间与字节偏差标记供复核，硬件、校验、数值或内存异常立即停下。
 
-~~~powershell
-New-Item -ItemType File -Path D:\PB21\stage1-cuda1\PAUSE
-~~~
+## 暂停与恢复
 
-确定恢复后仅将本次新建的暂停标记移到结果树外留存，再用同一条命令继续。脚本复用已核验的完成回执。未封存的中断须确认进程退出，原尝试完整保留。若已有未封存的结果文件或已记录的新失败，保存现场交回审查。
+需主动暂停时在已存在的输出目录新建空文件 D:\PB21\phase2-priority26\PAUSE，等待当前任务结束，不自动移除标记。若发生异常，保留所有文件和日志，先汇报。不得手工补回执、覆盖封存、重试失败项或另开一份。仅在确认中断、身份和输入相符、原主控与 Job 已退出、无 PAUSE、无失败回执、无可疑半成品后，才可用相同提交、原工作树和相同命令恢复。控制器会核验已完成项，保留未封存的中断尝试。遇到完整结果缺回执、残留 ZIP.partial 或文件冲突须停下复核。
 
-## 原始证据和独立复核
+## 完成与回传
 
-新目录 `D:\PB21\stage1-cuda1` 中的 `prior` 完整复制第一轮网格结果，`stop` 存放第二次停点报告与清单。保留原任务的失败回执，新身份下的重试写入 `runs`，二者路径不同。禁止在旧目录重试。完成后复核 123 项成功与 1 项失败的分母、16 个配对、未封存尝试和更新预算。脚本创建并校验本地 `D:\PB21\stage1-cuda1-private.zip`，既有包只核验，不覆盖。后续 10,456 项继续待审。
-
-私下回传后，Mac 使用与新执行提交相同的检出。Python 3.12 环境应含 NumPy、SciPy 和 PyTorch，可信 Rscript 环境应含 posterior 和 jsonlite。先核对 ZIP 的 SHA-256 和包内文件，成功后解压到全新目录，保留所有隐藏文件。新复核报告路径必须位于解压目录外。
-
-~~~sh
-shasum -a 256 "$PRIVATE_ZIP"
-"$PY" -B scripts/first_use_v21/grid_return.py "$PRIVATE_ZIP"
-# 验证成功并独立解压后执行
-"$PY" -B scripts/first_use_v21/grid_return.py "$PRIVATE_ZIP" --check-root "$EXTRACTED"
-"$PY" -B scripts/first_use_v21/cuda_resume.py --recheck --output "$EXTRACTED" --report "$NEW_REPORT" --rscript "$RS"
-~~~
-
-复核时按原始数组重放全部 123 项，重算 99 项开发选择、资格配对、R 诊断和机时。失败的初始化没有路径，单列其日志、身份与成本。
+所有输出写入 D:\PB21\phase2-priority26。清单 SHA256.json 覆盖树内证据，批次核查见 batch-16.json、batch-18.json、batch-26.json。核对 REVIEW.md、qualification.csv、summary.json、SHA256.json 和同级 phase2-priority26-private.zip 的字节数和 SHA-256。私有包只含新树。原件保留以备配对复核。完成后不启动任何其他任务。报告要求见[提示词](CODEX-PROMPT.md)。

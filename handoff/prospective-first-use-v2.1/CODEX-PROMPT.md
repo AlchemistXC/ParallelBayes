@@ -1,26 +1,24 @@
-# Windows Codex 续跑提示词
+# Windows Codex 一键提示词
 
-适用于已完成 105 项并在首次 CUDA 显存限额初始化处停止的工作站。复制以下整段。
+复制以下整段。若交接消息提供了精确提交号，同时核对该提交号。
 
 ~~~text
-请在本机原生 Windows 11 x64、Ryzen 7 9800X3D、RTX 5080 上实际执行 ParallelBayes v2.1 的 cuda-index-01 修复与续跑，监控至完成或明确停点，用中文汇报。只允许复用 105 项、重试一次 q-g64-cuda-rwm-w64 并完成 17 项未启动资格，最多新增 18 项。不要重新调参，不要重跑 CPU 已完成项，不启动校准、正式留出、W1、ODE、参考链及后续 10,456 项。禁止上传原始结果和私有包，禁止推送 Git。
+请在这台原生 Windows 11 x64、Ryzen 7 9800X3D、RTX 5080 上实际执行 ParallelBayes v2.1 第二阶段首批资格，持续监控至 26 项完成或明确停点，再用中文汇报。仅授权这 26 项。不得使用 WSL、虚拟机或容器，不得上传文件或推送 Git。
 
-1. 原件只读。保留 D:\PB21\v21、D:\PB21\v21-grid1、D:\PB21\stage1-boundary-review、D:\PB21\stage1-grid1 和 D:\PB21\stage1-grid1-stop-review 的全部内容。原执行提交为 d029c384b3d13f29b89542de9c4c4e018ce4fe25。不得在旧目录拉取、修改或清除回执。检查 D:\PB21\stage1-cuda1 及相关进程。若正在运行仅监控，若有 PAUSE 则保留并汇报。已存在恢复记录时，使用 repair.json 固定的提交、环境和目录，禁止新开另一份或拉取更新。
+1. 第一件事是用原生 PowerShell 执行 $d = Get-PSDrive -Name D -PSProvider FileSystem，记录原始可用字节和 GiB。若读取失败、Free 为空或 $d.Free -lt 1028GB，立即停止，报告实际值和缺口，不克隆、不清理、不采样。检查原件 D:\PB21\stage1-cuda1 可读，保留所有旧检出、原件、回执、报告和 ZIP。
 
-2. 首次运行用 Git for Windows 和原生 64 位 PowerShell 从公开分支独立检出。仅在新检出目录不存在且未有恢复结果时执行
-   git clone --branch codex/first-use-v21-windows --single-branch https://github.com/AlchemistXC/ParallelBayes.git D:\PB21\v21-cuda1
-   Set-Location D:\PB21\v21-cuda1
-   核对 origin、当前分支、git status -sb 和 git rev-parse HEAD。首次启动核对 HEAD 与 git ls-remote --exit-code --heads origin refs/heads/codex/first-use-v21-windows 相同。已有新检出但无恢复记录时，仅在来源正确、工作树干净且无独有提交时可 git pull --ff-only origin codex/first-use-v21-windows。逐条检查退出码。阅读 AGENTS.md、docs\prospective-first-use-v2.1\CUDA-01.md 和 handoff\prospective-first-use-v2.1\README.md。
+2. 仅在新检出 D:\PB21\v21-priority26 及新输出 D:\PB21\phase2-priority26、同级新 ZIP 和临时包均不存在时执行
+git clone --branch codex/first-use-v21-windows --single-branch https://github.com/AlchemistXC/ParallelBayes.git D:\PB21\v21-priority26
+Set-Location D:\PB21\v21-priority26
+逐条检查退出码。确认来源、分支、工作树干净，首次启动时 git rev-parse HEAD 与 git ls-remote --exit-code --heads origin refs/heads/codex/first-use-v21-windows 相符，并核对交接提交。已有检出时只核对原身份，不拉取覆盖。阅读 AGENTS.md、handoff\prospective-first-use-v2.1\README.md 与 docs\prospective-first-use-v2.1\PRIORITY26.md。
 
-3. 保持上次的 Python、CUDA、R、R 库 D:/Tools/R-library-4.6、系统设置与驱动，禁止使用 WSL、虚拟机或容器。检查本地 SSD 余量至少 8 GiB。若上次使用了非默认解释器，核实 D:\PB21\stage1-grid1\identity.json 的 preflight.executable 和 preflight.rscript 为原受信任的本地安装，再把对应的 -Python 和 -Rscript 绝对路径显式传给以下两条命令。两次均须带 -CudaRecovery。
+3. 保持第一阶段依赖、驱动和 R 库不变，按 README 核对路径。依次执行
+.\handoff\prospective-first-use-v2.1\priority26.ps1 -StorageOnly
+.\handoff\prospective-first-use-v2.1\priority26.ps1 -PlanOnly
+核对 identity=prospective-first-use-v2.1/phase2-priority26，total_new=26，批次为 16、2、8，复用 6 项仅作配对，新增 20 对，automatic_release=false。仅 G16、G64 的 CPU/CUDA MALA。全部吻合后直接执行
+.\handoff\prospective-first-use-v2.1\priority26.ps1
 
-   .\handoff\prospective-first-use-v2.1\continue-grid.ps1 -CudaRecovery -PlanOnly
+4. 跟踪主控及 Job 到结束，保留 CUDA 预检与批次回执。418.59 小时是全量额度，不设实验总超时。时间和字节偏差依协议标记。遇 PAUSE、失败、身份冲突、磁盘不足或校验异常保留现场并汇报，不放宽阈值、不自行重试或清理。仅按 README 的明确中断恢复条件复用原目录。禁止手工启动 worker。已有完整封存时只核验并汇报。
 
-   要求 identity=prospective-first-use-v2.1/cuda-index-01，reused=105，total_new=18，unstarted=17，首项为 q-g64-cuda-rwm-w64。18 项中 G64 CUDA、分层 CPU 和分层 CUDA 各 6 项。要求 calibration=formal=ode=0，automatic_release=false。通过后直接执行
-
-   .\handoff\prospective-first-use-v2.1\continue-grid.ps1 -CudaRecovery
-
-4. 保留单独进程的显存预检输出。让控制器核对 1,500 个文件、原始停止报告、输入、回执、步长锁、4 对已完成路径及采样前失败栈。只在匹配预定故障时，才允许以同一任务和输入在新版本重试。由控制器按原顺序执行，禁止手工调用 worker、扩大网格、清除失败、改变阈值或绕过核验。监控至结束，不设总时限。新失败、身份冲突、文件不符、证据或资源异常立即停下保留现场。若首步异常文本或清单格式不同，请报告原始异常、清单字段和不符项目，不得在本机放宽条件。仅明确中断且原进程已退出、无 PAUSE、无失败回执、原身份匹配时使用同一命令恢复。
-
-5. 完整停止应有 123 个完成任务、124 份回执（含一次初始化失败）、16 对路径核对和 755,712 次转移。确认 24 个成功单价与原失败耗时分别记录，工作进程总成本计入失败。脚本生成或核对 D:\PB21\stage1-cuda1-private.zip。请汇报新旧提交、实际完成/失败/中断/未启动数量、三类耗时、CUDA 设备与显存峰值、数值核验和未定义诊断、24 个实测与预测单价、超出复核线的项目、更新后的基准与压力总机时、158 小时额度差额、文件大小和 REVIEW.md、summary.json、SHA256.json、ZIP 的路径及 SHA-256。若提前停止，只报可核实的情况和停点。确认全部采样进程退出后停止。
+5. 完成 26 项立即停止，确认主控和所有任务 Job 已退出。预期新增 159744 次转移、20 对新增路径、连同原 4 对共 24 对，本轮 26 项 R 往返一致，累计 149 项完成、10430 项未放行。严禁第 27 项、调参、校准、正式留出、W1、NUTS、ODE、参考链。报告提交号，运行前后 D 盘余量，各批成功、失败、中断、复用和未启动数，逐项实测与预测、纯采样、会话、交付及含审计耗时，求解轮数和分段推进量，路径误差及接受/拒绝失配、未定义诊断、CPU 和显存峰值、时间与字节越线项及对 418.59 小时排期的影响。分别给出 REVIEW.md、qualification.csv、summary.json、SHA256.json 和 D:\PB21\phase2-priority26-private.zip 的本机路径、大小和 SHA-256。若提前停止只报可核验事实、原始错误和证据位置，保持私有材料在本机。
 ~~~
