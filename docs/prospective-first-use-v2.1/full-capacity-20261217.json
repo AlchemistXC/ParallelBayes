@@ -1,0 +1,95 @@
+{
+  "automatic_release": false,
+  "cross_host": {
+    "matched": 123,
+    "max_error_by_host": {
+      "mac": 0.01802015378060058,
+      "windows": 0.01802015378060058
+    },
+    "pairs": 16,
+    "rejections": 431049,
+    "transitions": 755712,
+    "undefined_indicator_tail": 68
+  },
+  "mac_batched_80pct_pass": true,
+  "mac_free_bytes_at_check": 909312000000,
+  "mac_recheck_sha256": "77373e2fa92653078b472539afe2d097f816a6b74dcaf6ab1aa26b93ce702ba3",
+  "measured_archive_sha256": "6a826687664f3122bfe763a6a85a42a8594a956ac2821b1ed743501cefbf7b2e",
+  "minimum_free_GiB": {
+    "allowance_bytes": {
+      "mac_batched_peak": 454,
+      "mac_colocated_peak": 744,
+      "mac_with_extra_archive": 1118,
+      "one_archive": 375,
+      "windows_peak": 681
+    },
+    "no_input_sharing_bytes": {
+      "mac_batched_peak": 627,
+      "mac_colocated_peak": 1091,
+      "mac_with_extra_archive": 1640,
+      "one_archive": 549,
+      "windows_peak": 1028
+    }
+  },
+  "observed": {
+    "bytes": 1476862418,
+    "max_other_per_attempt": 149274,
+    "parts": {
+      "inputs": 133041364,
+      "metadata": 5773792,
+      "paths": 564984606,
+      "r_files": 773062656
+    }
+  },
+  "projected": {
+    "allowance_bytes": 266297377755,
+    "calls": 10456,
+    "counts": {
+      "development": 1902,
+      "formal": 8128,
+      "qualification": 354,
+      "technical": 72
+    },
+    "input_copies_without_sharing": 126721592064,
+    "mh_core_bytes": 97449863548,
+    "no_input_sharing_bytes": 415626299755,
+    "parts": {
+      "fallback_allowance": 20561887232,
+      "inputs": 7258454464,
+      "metadata": 3409444864,
+      "nuts_allowance": 17716740096,
+      "paths": 32450629436,
+      "probe_outputs": 2889113728,
+      "profiling_allowance": 77309411328,
+      "r_files": 51442221056
+    },
+    "proposed_shared_keys": 896
+  },
+  "storage": {
+    "allowance_bytes": {
+      "mac_batched_peak": 389209334453,
+      "mac_colocated_peak": 638326843024,
+      "mac_with_extra_archive": 960293933607,
+      "one_archive": 321967090583,
+      "windows_peak": 584134363062
+    },
+    "no_input_sharing_bytes": {
+      "mac_batched_peak": 538538256453,
+      "mac_colocated_peak": 936984687024,
+      "mac_with_extra_archive": 1408280699607,
+      "one_archive": 471296012583,
+      "windows_peak": 882792207062
+    }
+  },
+  "time": {
+    "paid_seconds": 3506.062222,
+    "remaining": {
+      "base": 214.9096653520143,
+      "stress": 333.89704667908956
+    },
+    "required": 418.58869106483417,
+    "total_stress": 334.87095285186734
+  },
+  "windows_live_check": "pending",
+  "windows_recheck_sha256": "6b7ce5a72bb9d14dad624f4d8115e8d802c68751f6c39ca0b37be81bd38ee74b"
+}

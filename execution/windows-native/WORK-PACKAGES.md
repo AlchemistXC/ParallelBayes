@@ -293,3 +293,17 @@ PYTHONPATH=r-package/inst/python "$PY" -B -m pytest -p no:cacheprovider --tb=sho
 ~~~
 
 [复核稿](../../docs/prospective-first-use-v2.1/STAGE1-REVIEW.md) · [预算明细](../../docs/prospective-first-use-v2.1/stage1-sensitivity.json) SHA-256 `5385f3d6e2a7539894b9988c7a00fcd00060cf11fe42eb30ac9da86b8172b846` · [私下接收脚本](../../scripts/first_use_v21/stage1_receive.py) SHA-256 `f563dcf0544fcdeccf5c4a2763b60014f5fc6b06662425934bc98f5eab9b6eed`。
+
+## 2026-12-17 · 私有接收、Mac 重放与完整矩阵容量
+
+Windows 源码 `99e4361362caf888be7d8333e32af175f72d5e9b`，本地开发基线 `bd29a73`。私有 ZIP 与 Windows 独立重放记录已另存 Git 忽略目录，下载原件保留。ZIP SHA-256 为 `6a826687664f3122bfe763a6a85a42a8594a956ac2821b1ed743501cefbf7b2e`，Mac 独立重放 SHA-256 为 `77373e2fa92653078b472539afe2d097f816a6b74dcaf6ab1aa26b93ce702ba3`。1,761 个成员、123 项重放、16 对资格、755,712 次转移、1 次失败与已付成本核对通过。新增采样 0。
+
+Apple M6、macOS arm64、Python 3.12.14、NumPy 2.2.6、SciPy 1.15.3、PyTorch 2.13.0 CPU、R 4.6.0、posterior 1.7.0、jsonlite 2.0.0。201 项测试通过、0 失败、0 跳过，18 条已有弃用警告。接收目录须为新目录，复查现有结果直接使用第二条命令。
+
+~~~sh
+R_LIBS_USER="$PWD/output/r-v21-lib" OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 "$PY" -B scripts/first_use_v21/stage1_receive.py --archive "$PRIVATE/stage1-cuda1-private.zip" --destination "$PRIVATE/mac-20261217" --rscript "$RS"
+"$PY" -B scripts/first_use_v21/full_capacity.py "$PRIVATE/mac-20261217"
+PYTHONPATH=r-package/inst/python "$PY" -B -m pytest -p no:cacheprovider --tb=short -q tests/first_use_v21 tests/windows/test_torch_backend.py
+~~~
+
+[全量容量复核](../../docs/prospective-first-use-v2.1/FULL-CAPACITY.md)与[计算摘要](../../docs/prospective-first-use-v2.1/full-capacity-20261217.json)，摘要 SHA-256 为 `a26bb45be2d117c3ea5fe42cd2297bba53ee649e00d89428891d8c8f4671b6c4`。推荐保留 10,456 项，Windows 实时磁盘余量需在下一批前核对。原定正式协议尚未冻结，无自动放行。
