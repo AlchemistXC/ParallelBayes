@@ -13,10 +13,12 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/first_use_v21"))
 import grid_origin
 import inventory
+import middle_plan as mp
 import phase1 as stage
 import priority as control
 import priority_plan as pp
 import worker
+from middle import Middle
 
 import models
 
@@ -133,7 +135,7 @@ def demo(tmp_path, monkeypatch):
             },
             "delivery": {"undefined": {}, "roundtrip_sha256": hashlib.sha256(b"test").hexdigest()},
             "executor": "sequential" if task["arm"] == "sequential" else "quasi_deer",
-            "window": pp.WINDOWS[task["arm"]],
+            "window": (mp if task.get("campaign") == mp.VERSION else pp).WINDOWS[task["arm"]],
             "memory": {"peak_allocated_bytes": 1, "peak_reserved_bytes": 2},
             "cuda_device": "cuda:0",
             "cuda_allocator_fraction": 0.8,
@@ -183,7 +185,7 @@ def demo(tmp_path, monkeypatch):
 
     def runner(a, task, file, rscript):
         assert task["id"] not in c.calls and task["id"].startswith("check-")
-        pp.validate(task)
+        (mp if task.get("campaign") == mp.VERSION else pp).validate(task)
         assert stage.sha(file) == task["input_sha256"]
         c.calls.append(task["id"])
         if c.fault == "failed":
@@ -197,9 +199,9 @@ def demo(tmp_path, monkeypatch):
             "work/diagnostics.json",
         }:
             (a / k).write_bytes(b"test")
-        path(work, c.fault != "badpair" or task["arm"] != "w4")
+        path(work, c.fault != "badpair" or task["arm"] not in ("w4", "w8"))
         r = result(task)
-        if c.fault == "tape" and task["arm"] == "w4":
+        if c.fault == "tape" and task["arm"] in ("w4", "w8"):
             r["tape_sha256"] = "other"
         stage.commit(work / "result.json", r)
         stage.commit(
@@ -207,9 +209,10 @@ def demo(tmp_path, monkeypatch):
             {"tensor_device": task["device"], "tensor_dtype": "torch.float64"},
         )
         if len(c.calls) == c.pause:
-            (root / "PAUSE").touch()
+            (c.root / "PAUSE").touch()
         return {"exit_code": 0, "worker_seconds": 4.0, "peak_job_commit": 1000, "sampled_rss_peak": 500}
 
+    c.runner = runner
     c.run = lambda: control.drive(
         root,
         source,
@@ -297,3 +300,140 @@ def test_missing_and_changed_evidence(demo):
     with pytest.raises(ValueError, match="exact prior"):
         c.run()
     assert len(c.calls) == 3
+
+
+def test_middle_ledger_and_validation():
+    rows = mp.tasks()
+    expected = {
+        r["id"]
+        for r in inventory.tasks()
+        if r["phase"] == "check"
+        and r["model"] in ("g16", "g64")
+        and r["budget"] == 1024
+        and r["arm"] in ("w8", "w16")
+        and r["kernel"] == "mala"
+    }
+    assert {t["id"] for t in rows} == expected == set(stage.read(Middle.price_file)["quotes"])
+    assert len(rows) == 16 and not expected.intersection(t["id"] for t in pp.tasks())
+    assert Counter(t["batch"] for t in rows) == {1: 8, 2: 4, 3: 4}
+    info = mp.inventory()
+    assert info["new_transitions"] == 98304 and info["remaining_after"] == 10414
+    assert (
+        not info["automatic_release"]
+        and info["budget_hours"] == 418.59
+        and info["minimum_free_gib"] == 1028
+    )
+    for row in rows:
+        valid = {**row, "input_sha256": "b" * 64}
+        mp.validate(valid)
+        with pytest.raises(ValueError):
+            pp.validate(valid)
+        for change in (
+            {"campaign": pp.VERSION},
+            {"kernel": "rwm"},
+            {"arm": "w32"},
+            {"step_size": 2.0},
+            {"replicate": True},
+        ):
+            with pytest.raises(ValueError):
+                worker.valid_task({**valid, **change}, True)
+
+
+@pytest.fixture
+def middle_demo(demo, tmp_path, monkeypatch):
+    c = demo
+    c.run()
+    assert len(c.calls) == 26
+    prev = c.root
+    c.root = tmp_path / "middle"
+    c.root.mkdir()
+    c.calls.clear()
+    campaign = Middle(prev)
+    c.campaign = campaign
+    monkeypatch.setattr(mp, "PRIOR_SEAL", stage.sha(prev / "SHA256.json"))
+    monkeypatch.setattr(mp, "PRIOR_COMMIT", "e" * 40)
+    import middle
+
+    monkeypatch.setattr(middle, "PRIOR_SUMMARY", stage.sha(prev / "summary.json"))
+    monkeypatch.setattr(campaign, "check_environment", lambda fresh: None)
+    monkeypatch.setattr(campaign, "predictions", lambda old: stage.read(Middle.price_file))
+    c.run = lambda: control.drive(
+        c.root,
+        c.source,
+        {"commit": "f" * 40},
+        None,
+        guard=lambda: None,
+        space=lambda: c.free,
+        runner=c.runner,
+        campaign=campaign,
+    )
+    return c
+
+
+def test_middle_resume_close_and_readonly(middle_demo, tmp_path, monkeypatch):
+    import recheck
+
+    c = middle_demo
+    before = stage.hashes(c.campaign.previous)
+    c.free = 1028 * stage.GIB - 1
+    with pytest.raises(RuntimeError, match="1028"):
+        c.run()
+    assert not c.calls and not list(c.root.iterdir())
+    c.free += 1
+    for n in (1, 8, 12, 15):
+        c.pause = n
+        with pytest.raises(InterruptedError):
+            c.run()
+        assert len(c.calls) == n
+        (c.root / "PAUSE").unlink()
+    s = c.run()
+    assert s["transitions"] == 98304 and s["new_pairs"] == 16 and s["pairs_including_prior"] == 40
+    assert s["completed_total"] == 165 and s["remaining"] == 10414 and not s["automatic_release"]
+    assert c.calls == [t["id"] for t in mp.tasks()]
+    assert c.run() == s and len(c.calls) == 16
+    assert stage.hashes(c.campaign.previous) == before
+    assert stage.read(c.root / "inputs.json") == stage.read(c.campaign.previous / "inputs.json")
+    zip_info = control.pack(c.root, plan=mp)
+    assert zip_info == control.verify_zip(tmp_path / "middle-private.zip", c.root, plan=mp)
+    with pytest.raises(ValueError):
+        control.verify_zip(tmp_path / "middle-private.zip")
+    monkeypatch.setattr(
+        recheck,
+        "one",
+        lambda work, inputs, *, rscript: {
+            "passed": True,
+            "fresh_r": {"posterior": "1.7.0"},
+            "task_id": work.parents[1].name,
+            "audit": {"checked_transitions": 6144},
+        },
+    )
+    replay = control.replay(c.root, c.source, tmp_path / "rscript", campaign=c.campaign)
+    assert replay["verified"] == 16 and replay["new_sampler_calls"] == 0
+    (c.root / "qualification.csv").write_text("bad")
+    with pytest.raises(ValueError, match="manifest"):
+        c.run()
+
+
+@pytest.mark.parametrize("fault", ["badpair", "tape", "failed"])
+def test_middle_first_bad_pair_stops(middle_demo, fault):
+    c = middle_demo
+    c.fault = fault
+    with pytest.raises((ValueError, RuntimeError), match="acceptance|tape|Worker failed"):
+        c.run()
+    assert len(c.calls) == 1 and not (c.root / "batch-8.json").exists()
+    with pytest.raises((ValueError, RuntimeError), match="acceptance|tape|Quarantined"):
+        c.run()
+    assert len(c.calls) == 1
+
+
+@pytest.mark.parametrize("earlier", [True, False])
+def test_middle_never_repairs_missing_input(middle_demo, earlier):
+    c = middle_demo
+    c.pause = 2
+    with pytest.raises(InterruptedError):
+        c.run()
+    (c.root / "PAUSE").unlink()
+    ((c.campaign.previous if earlier else c.root) / "inputs/g16-1.npz").unlink()
+    with pytest.raises(ValueError, match="manifest|input"):
+        c.run()
+    assert len(c.calls) == 2

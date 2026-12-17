@@ -101,7 +101,11 @@ def one(work, inputs, *, rscript=None):
     ):
         raise ValueError("Expected one originally successful task with no fallback")
     if "campaign" in task:
-        from priority_plan import validate
+        import middle_plan
+        if task["campaign"] == middle_plan.VERSION:
+            from middle_plan import validate
+        else:
+            from priority_plan import validate
 
         validate(task, portable=True)
     elif task["model"] not in ("g8", "g128", "logistic", "g64", "logistic_check", "wells_proxy"):
@@ -140,7 +144,7 @@ def one(work, inputs, *, rscript=None):
         if check[key] != result["audit"][key]:
             raise ValueError("Replay differs from recorded events")
     diag = read(work / "diagnostics.json")
-    window = {"sequential": 1, "w4": 4, "w32": 32, "w64": 64}[task["arm"]]
+    window = {"sequential": 1, "w4": 4, "w8": 8, "w16": 16, "w32": 32, "w64": 64}[task["arm"]]
     executor = (
         "sequential" if window == 1 else "online_picard" if task["kernel"] == "rwm" else "quasi_deer"
     )

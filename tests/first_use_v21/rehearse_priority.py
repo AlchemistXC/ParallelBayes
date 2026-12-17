@@ -18,7 +18,7 @@ import worker
 import models
 
 
-def exercise(root, rscript):
+def exercise(root, rscript, *, middle=False):
     root.mkdir()
     inputs = root / "inputs"
     inputs.mkdir()
@@ -37,7 +37,17 @@ def exercise(root, rscript):
         np.savez(file, **arrays)
         samples = {}
         checks = []
-        for base in pp.tasks():
+        assignments = pp.tasks()
+        if middle:
+            import middle_plan
+
+            # Only test-stream CPU workers. A fresh NumPy sequential reference
+            # is used even for G64 input 1, whose original baseline is archived.
+            path, accept = models.replay(model, arrays, "mala", h)
+            samples["sequential"] = root / f"{model}-{rep}-reference.npz"
+            np.savez(samples["sequential"], path=path, accept=accept)
+            assignments = middle_plan.tasks()
+        for base in assignments:
             if (base["model"], base["replicate"], base["device"]) != (model, rep, "cpu"):
                 continue
             task = {**base, "input_sha256": stage.sha(file)}
@@ -81,14 +91,14 @@ def exercise(root, rscript):
             patch.object(worker, "segment_summary", partial(worker.segment_summary, discard=16)),
         ):
             records += group("g64", 1) + group("g64", 2)
-    if len(records) != 13:
+    if len(records) != (8 if middle else 13):
         raise ValueError("Wrong fixture denominator")
     report = {
         "fixtures": len(records),
         "production_calls": 0,
-        "paired": 9,
-        "full_g16": 8,
-        "short_g64": 5,
+        "paired": 8 if middle else 9,
+        "full_g16": 4 if middle else 8,
+        "short_g64": 4 if middle else 5,
         "records": records,
     }
     stage.commit(root / "rehearsal.json", report)
@@ -99,5 +109,6 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("destination", type=Path)
     p.add_argument("--rscript", required=True, type=Path)
+    p.add_argument("--middle", action="store_true")
     a = p.parse_args()
-    exercise(a.destination, a.rscript)
+    exercise(a.destination, a.rscript, middle=a.middle)

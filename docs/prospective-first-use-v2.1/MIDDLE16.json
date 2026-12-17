@@ -1,0 +1,90 @@
+{
+  "basis": "original full ledger, no W4 discounts",
+  "budget_hours": 418.59,
+  "paid_prior_seconds": 7830.538081999999,
+  "prior_summary": "f0706238ac2a6dad0b4ad94a9f185e56d8ddf31bccfbc1bcccdbb98f5e4f59c5",
+  "quotes": {
+    "check-g16-1024-01-cpu-mala-w16": {
+      "attempt_bytes": 2300410,
+      "base_seconds": 49.658063,
+      "stress_seconds": 48.911303
+    },
+    "check-g16-1024-01-cpu-mala-w8": {
+      "attempt_bytes": 2300410,
+      "base_seconds": 64.778453,
+      "stress_seconds": 63.968472
+    },
+    "check-g16-1024-01-cuda-mala-w16": {
+      "attempt_bytes": 2300410,
+      "base_seconds": 48.90615,
+      "stress_seconds": 47.943683
+    },
+    "check-g16-1024-01-cuda-mala-w8": {
+      "attempt_bytes": 2300410,
+      "base_seconds": 76.097021,
+      "stress_seconds": 74.595702
+    },
+    "check-g16-1024-02-cpu-mala-w16": {
+      "attempt_bytes": 2300410,
+      "base_seconds": 49.658063,
+      "stress_seconds": 48.911303
+    },
+    "check-g16-1024-02-cpu-mala-w8": {
+      "attempt_bytes": 2300410,
+      "base_seconds": 64.778453,
+      "stress_seconds": 63.968472
+    },
+    "check-g16-1024-02-cuda-mala-w16": {
+      "attempt_bytes": 2300410,
+      "base_seconds": 48.90615,
+      "stress_seconds": 47.943683
+    },
+    "check-g16-1024-02-cuda-mala-w8": {
+      "attempt_bytes": 2300410,
+      "base_seconds": 76.097021,
+      "stress_seconds": 74.595702
+    },
+    "check-g64-1024-01-cpu-mala-w16": {
+      "attempt_bytes": 7805434,
+      "base_seconds": 956.464562,
+      "stress_seconds": 1248.419377
+    },
+    "check-g64-1024-01-cpu-mala-w8": {
+      "attempt_bytes": 7805434,
+      "base_seconds": 931.409135,
+      "stress_seconds": 1267.412066
+    },
+    "check-g64-1024-01-cuda-mala-w16": {
+      "attempt_bytes": 7805434,
+      "base_seconds": 214.836865,
+      "stress_seconds": 223.074783
+    },
+    "check-g64-1024-01-cuda-mala-w8": {
+      "attempt_bytes": 7805434,
+      "base_seconds": 380.224373,
+      "stress_seconds": 386.308264
+    },
+    "check-g64-1024-02-cpu-mala-w16": {
+      "attempt_bytes": 7805434,
+      "base_seconds": 956.464562,
+      "stress_seconds": 1248.419377
+    },
+    "check-g64-1024-02-cpu-mala-w8": {
+      "attempt_bytes": 7805434,
+      "base_seconds": 931.409135,
+      "stress_seconds": 1267.412066
+    },
+    "check-g64-1024-02-cuda-mala-w16": {
+      "attempt_bytes": 7805434,
+      "base_seconds": 214.836865,
+      "stress_seconds": 223.074783
+    },
+    "check-g64-1024-02-cuda-mala-w8": {
+      "attempt_bytes": 7805434,
+      "base_seconds": 380.224373,
+      "stress_seconds": 386.308264
+    }
+  },
+  "remaining_base_hours": 211.38462276,
+  "remaining_stress_hours": 329.51691863
+}

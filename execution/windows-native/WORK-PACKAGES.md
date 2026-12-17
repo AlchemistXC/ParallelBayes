@@ -329,3 +329,29 @@ cmp output/priority26-mac.json output/priority26-py.json
 | priority26.ps1 | 446dcd503956ac4fc045ef50f41831498d5add6c1ef82b4cfaaf291c37c08065 |
 | Mac 只读清单 | bffa96b70da63d15fe52610664bf52b8d0b386e22451bfb0c214c06735ca772e |
 | Mac 测试流 rehearsal.json | 28226b5d72c8e621a6f75a7fb08b33e7a7c39365eca2314c46286e4e9cdc316a |
+
+### 2026-12-17 · 第二阶段中间窗口资格
+
+依据[本批方案](../../docs/prospective-first-use-v2.1/MIDDLE16.md)，仅放行 16 项。基线 99e4361362caf888be7d8333e32af175f72d5e9b 和 7d13b7bb0c297284b1ad4da3482b7faf1f584626。设备、驱动和依赖须匹配上一批。上一批 Windows ZIP 与 Mac 原回执清单相符，复核的 26 个任务、20 对新路径、159744 次转移和未定义诊断一致。新控制器在 Mac 上复查两棵封存树，逐一核对 4 份输入及 8 个顺序对照，用更新的验证代码重放前批，回执与原 Mac 记录逐字节一致。完整实验保持 418.59 小时总额度，原始预测不变。实际新 Windows 提交由运行时 identity.json 记录。
+
+Mac CPU 测试环境使用 Python 3.12.14、NumPy 2.2.6、SciPy 1.15.3、PyTorch 2.13.0、R 4.6.0、posterior 1.7.0 和 PowerShell 7.5.4。回归 217 通过、0 失败、0 跳过，18 条现有 TorchScript 弃用警告。8 项独立测试流演练通过，其中 G16 四项为全长、G64 四项每链 64 步，均保留完整数据行。共核对 25600 次转移，最大归一化误差约 0.009398。PowerShell 和 Python 只读计划逐字节一致，非 Windows 实际执行入口按预期拒绝。未启动原生资格或正式采样，无本批 CUDA 测量。
+
+~~~sh
+PYTHONPATH=r-package/inst/python "$PY" -B -m pytest -p no:cacheprovider --tb=short -q tests/first_use_v21 tests/windows/test_torch_backend.py
+export R_LIBS_USER="$PWD/output/r-v21-lib" OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
+"$PY" -B tests/first_use_v21/rehearse_priority.py output/middle-mac-01 --middle --rscript "$RS"
+"$PY" -B scripts/first_use_v21/priority.py --recheck --source "$FIRST" --output "$PRIOR" --rscript "$RS" --report "$PWD/output/middle-prior-replay.json"
+pwsh -NoLogo -NoProfile -NonInteractive -File handoff/prospective-first-use-v2.1/middle16.ps1 -Python "$PY" -PlanOnly > output/middle-plan-pwsh.json
+"$PY" -B scripts/first_use_v21/middle.py --plan > output/middle-plan.json
+cmp output/middle-plan-pwsh.json output/middle-plan.json
+~~~
+
+| 文件 | SHA-256 |
+|---|---|
+| MIDDLE16.json | 06f4ecd86c754463f5994feb0d1fde7b45e444a2e5d0eba5f5ebf57eed1b3200 |
+| middle16.ps1 | a56d637ebdb7d50e5cf0eaa25004eb2bdbbe3aa47fb829c028272c8804112488 |
+| middle.py | 5ff0a1671edc65cd9afb54afa9dfb0fa1c4e3ea9d1671ad9aa5f237886f40d76 |
+| middle_plan.py | 336507cc4af2dd56d7653debba5d8fcb953734c4c5431af16c106a5ac615a540 |
+| 前批 Mac 重放 | d30694f3abbd642840003a7d0b54d72c04ebc2f1a8150ff04383eecbb935cbde |
+| Mac 测试流演练 | dde8d146b8dd8f1606008a27cebd43ab1e28497c330eab6853fcaa2575fee418 |
+| Mac 只读计划 | 9d68b8f137b2df6f19d370e794b17dd095a4421e9874a124f5e64c3205c25668 |

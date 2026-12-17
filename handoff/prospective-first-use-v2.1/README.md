@@ -1,10 +1,10 @@
-# Windows 第二阶段 · 先做 26 项资格
+# Windows 第二阶段 · W8 和 W16
 
-使用[本次一键提示词](CODEX-PROMPT.md)及[实验与容量说明](../../docs/prospective-first-use-v2.1/PRIORITY26.md)。第一阶段已完成，原始 123 项结果、124 份回执与[旧版交接](https://github.com/AlchemistXC/ParallelBayes/blob/99e4361362caf888be7d8333e32af175f72d5e9b/handoff/prospective-first-use-v2.1/README.md)留作复核。不要调用原调参或 CUDA 恢复入口。
+本轮只执行 16 项。参见[可复制提示词](CODEX-PROMPT.md)和[实验决策及验收](../../docs/prospective-first-use-v2.1/MIDDLE16.md)。[前批交接说明](https://github.com/AlchemistXC/ParallelBayes/blob/7d13b7bb0c297284b1ad4da3482b7faf1f584626/handoff/prospective-first-use-v2.1/README.md)仅供查阅。
 
-## 操作顺序
+## 启动顺序
 
-原生 Windows 11 x64，在首次克隆前执行第一段。每步检查错误和退出码，条件不符即停止。磁盘门槛取自[全量存储估计](../../docs/prospective-first-use-v2.1/FULL-CAPACITY.md)。
+原生 Windows 11 x64，逐条检查退出码。第一步在克隆前检查 D 盘，读取失败或不足即停。
 
 ~~~powershell
 $ErrorActionPreference = 'Stop'
@@ -13,31 +13,39 @@ if ($null -eq $d.Free -or $d.Free -lt 1028GB) { throw "STOP: D: free bytes $($d.
 $d.Free / 1GB
 ~~~
 
-仅在新检出和新输出均不存在时克隆。保留全部 Git 祖先以核对第一阶段来源。核对远端 URL、分支、干净工作树、HEAD 与交接提交。首次启动 HEAD 还须与远端分支头相同。
+确认 D:\PB21\stage1-cuda1、D:\PB21\phase2-priority26 两棵原件完整可读。不得更改任何已有原件、检出、回执或 ZIP。仅当新检出、新输出和相应 ZIP、临时包、重放回执均不存在时执行完整分支克隆。已有检出只核对来源和提交。遇到身份冲突立即停止。
 
 ~~~powershell
-git clone --branch codex/first-use-v21-windows --single-branch https://github.com/AlchemistXC/ParallelBayes.git D:\PB21\v21-priority26
-Set-Location D:\PB21\v21-priority26
+git clone --branch codex/first-use-v21-windows --single-branch https://github.com/AlchemistXC/ParallelBayes.git D:\PB21\v21-middle16
+Set-Location D:\PB21\v21-middle16
 git remote get-url origin
 git status -sb
 git rev-parse HEAD
 git ls-remote --exit-code --heads origin refs/heads/codex/first-use-v21-windows
-.\handoff\prospective-first-use-v2.1\priority26.ps1 -StorageOnly
-.\handoff\prospective-first-use-v2.1\priority26.ps1 -PlanOnly
 ~~~
 
-原件 D:\PB21\stage1-cuda1 全程只读。沿用 D:\workspace\ParallelBayes\.venv-win-torch\Scripts\python.exe、D:\Tools\R-4.6.1\bin\Rscript.exe 及 D:/Tools/R-library-4.6。若原件 repair.json 的 preflight 路径不同，核实受信任的原安装后在计划和执行命令中显式给出同一组 -Python 和 -Rscript 绝对路径。不要更新环境。核对计划的 26 个唯一 ID、批次 16 / 2 / 8、159744 次新增转移及 automatic_release=false 后执行一次。
+核对交接 SHA，首次启动还须与远端同分支相符。使用上一批环境。启动器默认 D:\workspace\ParallelBayes\.venv-win-torch\Scripts\python.exe、D:\Tools\R-4.6.1\bin\Rscript.exe，进程内使用 D:/Tools/R-library-4.6。对照上一批 identity.json 的 preflight 检查受信任的本机安装。如原路径有别，核实后为计划与执行都提供对应的 -Python 和 -Rscript 绝对路径。
 
 ~~~powershell
-.\handoff\prospective-first-use-v2.1\priority26.ps1
+.\handoff\prospective-first-use-v2.1\middle16.ps1 -StorageOnly
+.\handoff\prospective-first-use-v2.1\middle16.ps1 -PlanOnly
 ~~~
 
-运行中保持工作站独占，监控至自然退出，保留输出及单独 CUDA 预检记录。需要日志时保存在工作树和原件、新结果树以外。不得增加总超时。控制器核对来源、清单、存储、已提交任务与配对路径，按顺序自动检查第 16、18、26 项。时间与字节偏差标记供复核，硬件、校验、数值或内存异常立即停下。
+确认总计 16，依次 8、4、4 项，沿用 4 份输入与 8 项顺序参照，只运行两个中间窗口。automatic_release=false。全部通过后启动一次。
 
-## 暂停与恢复
+~~~powershell
+.\handoff\prospective-first-use-v2.1\middle16.ps1
+~~~
 
-需主动暂停时在已存在的输出目录新建空文件 D:\PB21\phase2-priority26\PAUSE，等待当前任务结束，不自动移除标记。若发生异常，保留所有文件和日志，先汇报。不得手工补回执、覆盖封存、重试失败项或另开一份。仅在确认中断、身份和输入相符、原主控与 Job 已退出、无 PAUSE、无失败回执、无可疑半成品后，才可用相同提交、原工作树和相同命令恢复。控制器会核验已完成项，保留未封存的中断尝试。遇到完整结果缺回执、残留 ZIP.partial 或文件冲突须停下复核。
+保持工作站独占。若需日志，写入 D:\PB21\phase2-middle16-console.log 等树外新文件，不覆盖既有日志。注意原 R 区域设置警告，保留完整输出。监控至结束，不设置实验总超时。启动器核对环境，执行显存预检，按批验证并封存，在成功时自动重放 NumPy 路径及 R 诊断，随后退出。
 
-## 完成与回传
+## 停止、恢复与交付
 
-所有输出写入 D:\PB21\phase2-priority26。清单 SHA256.json 覆盖树内证据，批次核查见 batch-16.json、batch-18.json、batch-26.json。核对 REVIEW.md、qualification.csv、summary.json、SHA256.json 和同级 phase2-priority26-private.zip 的字节数和 SHA-256。私有包只含新树。原件保留以备配对复核。完成后不启动任何其他任务。报告要求见[提示词](CODEX-PROMPT.md)。
+主动暂停时，在已建立的 D:\PB21\phase2-middle16 内创建空文件 PAUSE。等待当前任务完成，尊重现有暂停安排。遇暂停或异常保留现场并汇报。不得删除回执、移除暂停标志、重复失败项或绕过控制器。仅在明确中断、原 Job 已退出、无失败回执和 PAUSE、提交与环境一致且无可疑半成品时，才能以同命令恢复。控制器复用已封存的成功项，保留早期未封存尝试。遇到部分归档或完整结果缺回执须停止复核。若已有完整封存，只读核验，禁止重新采样。
+
+核对输出树 D:\PB21\phase2-middle16，树外 D:\PB21\phase2-middle16-private.zip 和 D:\PB21\phase2-middle16-recheck.json。把路径、摘要和实测结果报告给用户，私有材料保留本机。恢复和 Mac 复核须保留两棵历史树。可单独使用下列只读命令，PY、RS、FIRST、PRIOR、NEW、ZIP、REPORT 分别指对应解释器、两棵历史树、已核验解包的新树、私有包与新树外报告路径。
+
+~~~sh
+"$PY" -B scripts/first_use_v21/middle.py --verify-zip "$ZIP" --output "$NEW"
+"$PY" -B scripts/first_use_v21/middle.py --recheck --source "$FIRST" --previous "$PRIOR" --output "$NEW" --rscript "$RS" --report "$REPORT"
+~~~

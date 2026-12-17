@@ -17,7 +17,7 @@ import grid_continue
 import grid_return
 import grid_snapshot
 import phase1 as stage
-import priority_plan as plan
+import priority_plan as PRIORITY
 import stage1_receive as prior
 import stage1_review as ledger
 
@@ -27,13 +27,13 @@ EXTENSIONS = {
     "scripts/first_use_v21/worker.py": "925e22cd59669c9e77bbd590cc3206363affa66cfa84739a920999d6dfebab4c",
 }
 PRICE_FILE = stage.DOC / "PRIORITY26.json"
-BATCHES = plan.BATCH_ENDS
+BATCHES = PRIORITY.BATCH_ENDS
 
 
 def check_space(free):
-    if free < plan.MIN_GIB * stage.GIB:
+    if free < PRIORITY.MIN_GIB * stage.GIB:
         raise RuntimeError(
-            f"D: {free / stage.GIB:.2f} GiB available. Need {plan.MIN_GIB} GiB. Stop before sampling."
+            f"D: {free / stage.GIB:.2f} GiB available. Need {PRIORITY.MIN_GIB} GiB. Stop before sampling."
         )
     return free
 
@@ -68,7 +68,7 @@ def predictions(summary):
             "stress_seconds": round(r["stress"] * 3600, 6),
             "attempt_bytes": 4 * 1536 * (8 * d + 1) + 506 + 2 * 4 * 1024 * 8 * (d + 3) + 256 * 1024,
         }
-    if set(quotes) != {t["id"] for t in plan.tasks()} or len(subset) != 26:
+    if set(quotes) != {t["id"] for t in PRIORITY.tasks()} or len(subset) != 26:
         raise ValueError("The 26 IDs differ from the v2.1 ledger")
     rest = ledger.totals([r for r in rows if r["id"] not in quotes])
     if rest["calls"] != 10430 or rest["categories"]["formal"] != 8128:
@@ -81,7 +81,7 @@ def predictions(summary):
         "source": prior.PIN["summary.json"],
         "planned_full_remaining": 10456,
         "formal_remaining": 8128,
-        "budget_hours": plan.BUDGET_HOURS,
+        "budget_hours": PRIORITY.BUDGET_HOURS,
     }
 
 
@@ -98,7 +98,7 @@ def check_environment(source, fresh):
 
 
 def assignments():
-    return sorted({(t["model"], t["replicate"]) for t in plan.tasks()})
+    return sorted({(t["model"], t["replicate"]) for t in PRIORITY.tasks()})
 
 
 def prepare_inputs(root, source, *, write):
@@ -170,7 +170,7 @@ def prepare_inputs(root, source, *, write):
     return expected
 
 
-def portable_plan(saved):
+def portable_plan(saved, plan=PRIORITY):
     expected = plan.inventory()
     for a, b in zip(expected["tasks"], saved["tasks"], strict=True):
         if math.isclose(a["step_size"], b["step_size"], rel_tol=1e-15):
@@ -179,12 +179,18 @@ def portable_plan(saved):
         raise ValueError("Changed priority plan")
 
 
-def prepare(root, source, fresh, free):
+def prepare(root, source, fresh, free, *, campaign=None):
     check_space(free)
-    old = prior_evidence(source)
-    check_environment(source, fresh)
-    price = stage.read(PRICE_FILE)
-    if price != predictions(old):
+    plan = campaign.plan if campaign else PRIORITY
+    prices = campaign.price_file if campaign else PRICE_FILE
+    if campaign:
+        old = campaign.evidence(source)
+        campaign.check_environment(fresh)
+    else:
+        old = prior_evidence(source)
+        check_environment(source, fresh)
+    price = stage.read(prices)
+    if price != (campaign.predictions(old) if campaign else predictions(old)):
         raise ValueError("Price table does not match sealed stage-one evidence")
     identity = {
         "identity": plan.VERSION,
@@ -192,8 +198,10 @@ def prepare(root, source, fresh, free):
         "preflight": fresh,
         "prior_manifest": prior.PIN["SHA256.json"],
         "plan_sha256": stage.digest(plan.inventory()),
-        "prices_sha256": stage.sha(PRICE_FILE),
+        "prices_sha256": stage.sha(prices),
     }
+    if campaign:
+        identity["priority_manifest"] = plan.PRIOR_SEAL
     if (root / "runs").exists() and any(
         not (root / name).exists()
         for name in (
@@ -214,23 +222,25 @@ def prepare(root, source, fresh, free):
         )
     stage.commit(root / "plan.json", plan.inventory())
     stage.commit(root / "predictions.json", price)
-    prepare_inputs(root, source, write=True)
+    (campaign.inputs if campaign else prepare_inputs)(root, source, write=True)
 
 
-def read_controls(root):
+def read_controls(root, plan=PRIORITY):
+    prices = PRICE_FILE if plan is PRIORITY else stage.DOC / plan.PRICE_NAME
     identity = stage.read(root / "identity.json")
     price = stage.read(root / "predictions.json")
     space = stage.read(root / "storage.json")
     check_space(space["initial_free_bytes"])
     schedule = stage.read(root / "plan.json")
-    portable_plan(schedule)
+    portable_plan(schedule, plan)
     if (
         identity["identity"] != plan.VERSION
         or identity["commit"] != identity["preflight"]["commit"]
         or identity["prior_manifest"] != prior.PIN["SHA256.json"]
         or identity["plan_sha256"] != stage.digest(schedule)
-        or price != stage.read(PRICE_FILE)
-        or identity["prices_sha256"] != stage.sha(PRICE_FILE)
+        or (plan is not PRIORITY and identity.get("priority_manifest") != plan.PRIOR_SEAL)
+        or price != stage.read(prices)
+        or identity["prices_sha256"] != stage.sha(prices)
         or space["drive"] != "D:"
         or space["minimum_gib"] != plan.MIN_GIB
     ):
@@ -238,16 +248,16 @@ def read_controls(root):
     return identity, price, schedule, stage.digest([identity, space, stage.read(root / "inputs.json")])
 
 
-def prefix(root, tasks):
+def prefix(root, tasks, batches=BATCHES):
     runs = root / "runs"
     names = {p.name for p in runs.iterdir()} if runs.exists() else set()
     if names != {t["id"] for t in tasks[: len(names)]}:
         raise ValueError("Gap or foreign task in priority evidence")
-    for n in BATCHES:
+    for n in batches:
         logged = (root / f"batch-{n}.json").exists()
         if (logged and len(names) < n) or (not logged and len(names) > n):
             raise ValueError("Inconsistent batch boundary")
-    if (root / "summary.json").exists() and len(names) != 26:
+    if (root / "summary.json").exists() and len(names) != len(tasks):
         raise ValueError("Incomplete sealed run")
     for i, t in enumerate(tasks[: len(names)], 1):
         attempts = sorted((runs / t["id"]).iterdir())
@@ -294,21 +304,22 @@ def groups_from_prior(source):
 
 
 def compare_group(group):
-    if set(group) != set(plan.ARMS):
+    if set(group) != set(PRIORITY.ARMS):
         raise ValueError("Incomplete comparison")
     reference = group["sequential"]
-    for arm in plan.ARMS[1:]:
+    for arm in PRIORITY.ARMS[1:]:
         other = group[arm]
         if reference[:3] != other[:3]:
             raise ValueError("Input, tape or kernel differs")
         stage.check_pair(reference[-1], other[-1])
 
 
-def collect(root, source, *, launch=None):
-    identity, price, schedule, binding = read_controls(root)
-    inputs = prepare_inputs(root, source, write=False)
-    prefix(root, schedule["tasks"])
-    groups = groups_from_prior(source)
+def collect(root, source, *, launch=None, campaign=None):
+    plan = campaign.plan if campaign else PRIORITY
+    identity, price, schedule, binding = read_controls(root, plan)
+    inputs = (campaign.inputs if campaign else prepare_inputs)(root, source, write=False)
+    prefix(root, schedule["tasks"], plan.BATCH_ENDS)
+    groups = campaign.references(source) if campaign else groups_from_prior(source)
     records, history, verified = [], [], set()
     for n, t in enumerate(schedule["tasks"], 1):
         filename = f"{t['model']}-{t['replicate']}.npz"
@@ -333,7 +344,11 @@ def collect(root, source, *, launch=None):
             r["task"]["step_size"],
             work / "path.npz",
         )
-        if len(group) == 4:
+        if campaign:
+            campaign.compare(group, t["arm"])
+            if len(group) == 3:
+                verified.add(key)
+        elif len(group) == 4:
             compare_group(group)
             verified.add(key)
         q = price["quotes"][t["id"]]
@@ -349,8 +364,8 @@ def collect(root, source, *, launch=None):
             batch=t["batch"],
         )
         records.append(row)
-        if n in BATCHES:
-            if len(verified) != {16: 4, 18: 6, 26: 8}[n]:
+        if n in plan.BATCH_ENDS:
+            if len(verified) != (n // 2 if campaign else {16: 4, 18: 6, 26: 8}[n]):
                 raise ValueError("Expected complete CPU and CUDA groups before advancing")
             for model, rep, device in verified:
                 if (
@@ -374,7 +389,7 @@ def collect(root, source, *, launch=None):
             if stage.read(file) != checkpoint:
                 raise ValueError("Changed batch receipt")
     paid = sum(r["worker_seconds"] for r in records)
-    cumulative = price["paid_stage1_seconds"] + paid
+    cumulative = price["paid_prior_seconds" if campaign else "paid_stage1_seconds"] + paid
     required = (cumulative / 3600 + price["remaining_stress_hours"]) / 0.8
     return {
         "identity": plan.VERSION,
@@ -383,13 +398,19 @@ def collect(root, source, *, launch=None):
         "commit": identity["commit"],
         "binding": binding,
         "stage1_manifest": prior.PIN["SHA256.json"],
-        "completed": 26,
-        "reused_for_pairing": 6,
-        "new_pairs": 20,
-        "pairs_including_prior": 24,
-        "completed_total": 149,
-        "remaining": 10430,
-        "pending_qualifications": 328,
+        **(
+            campaign.counts
+            if campaign
+            else {
+                "completed": 26,
+                "reused_for_pairing": 6,
+                "new_pairs": 20,
+                "pairs_including_prior": 24,
+                "completed_total": 149,
+                "remaining": 10430,
+                "pending_qualifications": 328,
+            }
+        ),
         "formal": 0,
         "calibration": 0,
         "ode": 0,
@@ -429,7 +450,7 @@ def review_text(report):
         ),
         (
             f"If future rates remain unchanged, estimated capacity is {projected:.4f} h "
-            f"against {plan.BUDGET_HOURS} h. Reprice before deciding on further runs."
+            f"against {PRIORITY.BUDGET_HOURS} h. Reprice before deciding on further runs."
         ),
         "",
         "| Task | Sample s | Session s | Delivery s | Worker s | Predicted s | Ratio | Rounds | Bytes | Byte ratio |",
@@ -441,6 +462,14 @@ def review_text(report):
             f"{r['end_to_end_seconds']:.4f} | {r['worker_seconds']:.4f} | "
             f"{r['quote']['base_seconds']:.4f} | {r['time_ratio']:.3f} | {r['rounds']} | "
             f"{r['attempt_bytes']} | {r['byte_ratio']:.3f} |"
+        )
+    if report["identity"] != PRIORITY.VERSION:
+        lines[0] = "# Windows phase 2 · Intermediate windows"
+        lines[2] = (
+            "Stopped after 16 new W8/W16 calls. Eight sequential baselines reused. No automatic release."
+        )
+        lines[3] = (
+            "16 new pairs passed, 40 including 24 earlier pairs. No calibration, formal, ODE or reference calls."
         )
     return ("\n".join(lines) + "\n").encode()
 
@@ -498,28 +527,33 @@ def table(report):
     return buffer.getvalue().encode()
 
 
-def verify_tree(root):
+def verify_tree(root, plan=PRIORITY):
     manifest = stage.read(root / grid_return.SEAL)
     if not manifest or manifest != grid_return.assets(root):
         raise ValueError("Evidence differs from sealed manifest")
     summary = stage.read(root / "summary.json")
-    identity, _, schedule, binding = read_controls(root)
+    identity, _, schedule, binding = read_controls(root, plan)
+    expected = plan.inventory()
     if (
         summary["binding"] != binding
         or summary["commit"] != identity["commit"]
         or summary["identity"] != plan.VERSION
         or summary["automatic_release"] is not False
         or summary["status"] != "stopped_for_review"
-        or summary["completed"] != 26
-        or summary["transitions"] != 159744
-        or summary["new_pairs"] != 20
-        or summary["remaining"] != 10430
-        or summary["pairs_including_prior"] != 24
+        or summary["completed"] != len(plan.tasks())
+        or summary["transitions"] != expected["new_transitions"]
+        or summary["new_pairs"] != expected["new_pairs"]
+        or summary["remaining"] != expected["remaining_after"]
+        or summary["pairs_including_prior"] != expected.get("pairs_including_prior", 24)
+        or summary["reused_for_pairing"] != expected["reused_for_pairing"]
+        or summary["pending_qualifications"] != expected["remaining_qualifications"]
+        or summary["completed_total"] != expected.get("completed_after", 149)
+        or (plan is not PRIORITY and summary.get("priority_manifest") != plan.PRIOR_SEAL)
         or any(summary[k] for k in ("formal", "calibration", "ode", "nuts", "w1", "reference"))
         or (root / "REVIEW.md").read_bytes() != review_text(summary)
         or (root / "qualification.csv").read_bytes() != table(summary)
     ):
-        raise ValueError("Not a complete 26-task return")
+        raise ValueError("Incomplete qualification return")
     receipts = {k for k in manifest if k.endswith("/receipt.json")}
     for task, row in zip(schedule["tasks"], summary["records"], strict=True):
         name = task["id"]
@@ -542,7 +576,7 @@ def verify_tree(root):
     return summary
 
 
-def verify_zip(path, root=None):
+def verify_zip(path, root=None, *, plan=PRIORITY):
     import hashlib
 
     if grid_snapshot.linked(path) or not path.is_file():
@@ -568,34 +602,34 @@ def verify_zip(path, root=None):
                 if hashlib.file_digest(stream, "sha256").hexdigest() != digest:
                     raise ValueError("Invalid archive digest: " + name)
         if root is not None:
-            verify_tree(root)
+            verify_tree(root, plan)
             if (root / grid_return.SEAL).read_bytes() != raw:
                 raise ValueError("Different archive already exists")
         summary = grid_return._mapping(z.read("summary.json"))
         if (
             summary["identity"] != plan.VERSION
             or summary["status"] != "stopped_for_review"
-            or summary["completed"] != 26
+            or summary["completed"] != len(plan.tasks())
             or summary["automatic_release"] is not False
         ):
             raise ValueError("Unexpected archive identity")
     return {"sha256": stage.sha(path), "bytes": path.stat().st_size, "members": len(names)}
 
 
-def pack(root):
+def pack(root, *, plan=PRIORITY):
     path = root.with_name(root.name + "-private.zip")
     tmp = path.with_name(path.name + ".partial")
     if os.path.lexists(tmp) or (root / "PAUSE").exists():
         raise ValueError("PAUSE or partial archive exists")
     if os.path.lexists(path):
-        return verify_zip(path, root)
-    verify_tree(root)
+        return verify_zip(path, root, plan=plan)
+    verify_tree(root, plan)
     files = grid_return._files(root)
     files[grid_return.SEAL] = root / grid_return.SEAL
     with ZipFile(tmp, "x", compression=ZIP_STORED, allowZip64=True) as z:
         for name, p in sorted(files.items()):
             z.write(p, name)
-    receipt = verify_zip(tmp, root)
+    receipt = verify_zip(tmp, root, plan=plan)
     if (root / "PAUSE").exists():
         raise InterruptedError("Pause before archive publication")
     if os.name == "nt":
@@ -606,7 +640,7 @@ def pack(root):
     return receipt
 
 
-def check_output(root):
+def check_output(root, batches=BATCHES):
     if not root.exists():
         return
     grid_snapshot.files(root)
@@ -624,7 +658,7 @@ def check_output(root):
         "REVIEW.md",
         "qualification.csv",
         grid_return.SEAL,
-        *(f"batch-{n}.json" for n in BATCHES),
+        *(f"batch-{n}.json" for n in batches),
     }
     if any(p.name not in allowed for p in root.iterdir()):
         raise ValueError("Unexpected files in priority output")
@@ -632,18 +666,20 @@ def check_output(root):
         raise ValueError("Missing original priority identity")
 
 
-def drive(root, source, fresh, rscript, *, guard, space, runner=stage.launch):
-    grid_snapshot.disjoint(root, source)
+def drive(root, source, fresh, rscript, *, guard, space, runner=stage.launch, campaign=None):
+    plan = campaign.plan if campaign else PRIORITY
+    verify_prior = campaign.evidence if campaign else prior_evidence
+    grid_snapshot.disjoint(root, source, *([campaign.previous] if campaign else []))
     grid_continue.check_stop(root, source)
-    check_output(root)
+    check_output(root, plan.BATCH_ENDS)
     free = check_space(space())
     if (root / grid_return.SEAL).exists():
-        prior_evidence(source)
-        summary = verify_tree(root)
+        verify_prior(source)
+        summary = verify_tree(root, plan)
         if stage.read(root / "identity.json")["preflight"] != fresh:
             raise ValueError("Different environment after closure")
         return summary
-    prepare(root, source, fresh, free)
+    prepare(root, source, fresh, free, campaign=campaign)
     count = 0
 
     def launch(task, file, binding):
@@ -651,15 +687,20 @@ def drive(root, source, fresh, rscript, *, guard, space, runner=stage.launch):
         grid_continue.check_stop(root, source)
         check_space(space())
         guard()
+        if campaign:
+            grid_continue.check_stop(root, campaign.previous)
         if stage.sha(file) != task["input_sha256"]:
             raise ValueError("Changed input before dispatch")
         _, _, cached = stage.resume_or_run(root, task, file, rscript, binding, runner)
         count += 1
-        print(f"{count:02}/26 {task['id']} " + ("verified" if cached else "completed"), flush=True)
+        print(
+            f"{count:02}/{plan.BATCH_ENDS[-1]} {task['id']} " + ("verified" if cached else "completed"),
+            flush=True,
+        )
 
-    result = collect(root, source, launch=launch)
+    result = collect(root, source, launch=launch, campaign=campaign)
     guard()
-    prior_evidence(source)
+    verify_prior(source)
     grid_continue.check_stop(root, source)
     check_space(space())
     stage.commit(root / "summary.json", result)
@@ -671,21 +712,24 @@ def drive(root, source, fresh, rscript, *, guard, space, runner=stage.launch):
             tmp.replace(dest)
         if dest.read_bytes() != body:
             raise ValueError("Changed review or qualification table")
-    check_output(root)
-    prepare_inputs(root, source, write=False)
+    check_output(root, plan.BATCH_ENDS)
+    (campaign.inputs if campaign else prepare_inputs)(root, source, write=False)
     stage.commit(root / grid_return.SEAL, grid_return.assets(root))
-    return verify_tree(root)
+    return verify_tree(root, plan)
 
 
-def replay(root, source, rscript):
+def replay(root, source, rscript, *, campaign=None):
     from recheck import one
 
     grid_snapshot.disjoint(root, source, rscript)
-    summary = verify_tree(root)
-    old = prior_evidence(source)
-    if predictions(old) != stage.read(root / "predictions.json"):
+    plan = campaign.plan if campaign else PRIORITY
+    summary = verify_tree(root, plan)
+    old = campaign.evidence(source) if campaign else prior_evidence(source)
+    if (campaign.predictions(old) if campaign else predictions(old)) != stage.read(
+        root / "predictions.json"
+    ):
         raise ValueError("Pre-run forecasts differ")
-    rebuilt = collect(root, source)
+    rebuilt = collect(root, source, campaign=campaign)
     if summary != rebuilt:
         raise ValueError("Reconstructed summary differs")
     items = []
@@ -706,14 +750,15 @@ def replay(root, source, rscript):
         "commit": summary["commit"],
         "manifest_sha256": stage.sha(root / grid_return.SEAL),
         "verified": len(items),
-        "new_pairs": 20,
+        "new_pairs": summary["new_pairs"],
         "new_sampler_calls": 0,
         "automatic_release": False,
         "tasks": items,
     }
 
 
-def native(root, source, rscript):
+def native(root, source, rscript, *, campaign=None):
+    plan = campaign.plan if campaign else PRIORITY
     if not stage.windows_host():
         raise RuntimeError("Use the native Windows 11 x64 workstation")
     if root.drive.upper() != "D:" or not root.is_absolute() or root == Path(root.anchor):
@@ -725,9 +770,13 @@ def native(root, source, rscript):
     print("Free space before launch (GiB)", check_space(space()) / stage.GIB, flush=True)
     if not source.is_absolute() or source.drive.upper() != "D:":
         raise ValueError("Use the original local D: stage-one tree")
-    grid_snapshot.disjoint(root, source, stage.ROOT)
+    grid_snapshot.disjoint(root, source, stage.ROOT, *([campaign.previous] if campaign else []))
+    if campaign:
+        if campaign.previous.drive.upper() != "D:" or not campaign.previous.is_absolute():
+            raise ValueError("Previous evidence must be on local D:")
+        grid_continue.check_stop(root, campaign.previous)
     grid_continue.check_stop(root, source)
-    check_output(root)
+    check_output(root, plan.BATCH_ENDS)
     zipfile = root.with_name(root.name + "-private.zip")
     if os.path.lexists(str(zipfile) + ".partial") or (
         os.path.lexists(zipfile) and not (root / grid_return.SEAL).exists()
@@ -747,7 +796,7 @@ def native(root, source, rscript):
             stage.capture(sys.executable, "-B", str(stage.CODE / "cuda_resume.py"), "--probe"),
             flush=True,
         )
-        result = drive(root, source, fresh, rscript, guard=guard, space=space)
+        result = drive(root, source, fresh, rscript, guard=guard, space=space, campaign=campaign)
         grid_continue.check_stop(root, source)
         print(
             json.dumps(
@@ -767,7 +816,7 @@ def native(root, source, rscript):
             )
         )
         print("SHA256.json", stage.sha(root / grid_return.SEAL))
-        print("Private ZIP", json.dumps(pack(root)))
+        print("Private ZIP", json.dumps(pack(root, plan=plan)))
         print("STOP. No other tasks released.")
 
 
@@ -783,9 +832,9 @@ def main():
     args = p.parse_args()
     if args.plan:
         q = stage.read(PRICE_FILE)
-        if set(q["quotes"]) != {t["id"] for t in plan.tasks()}:
+        if set(q["quotes"]) != {t["id"] for t in PRIORITY.tasks()}:
             p.error("Invalid priority forecast")
-        print(json.dumps({**plan.inventory(), "predictions": q}, indent=2, allow_nan=False))
+        print(json.dumps({**PRIORITY.inventory(), "predictions": q}, indent=2, allow_nan=False))
     elif args.verify_zip:
         print(json.dumps(verify_zip(args.verify_zip, args.output)))
     elif not all((args.source, args.output, args.rscript)):
