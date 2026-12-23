@@ -1,0 +1,153 @@
+"""Read-only progress, and reproducible human-facing tables derived from receipts."""
+
+import csv
+import io
+import json
+import os
+import uuid
+
+import phase1 as s
+
+
+def publish(path, body, write):
+    buf = body.encode("utf-8")
+    if write and not path.exists():
+        temp = path.with_suffix("." + uuid.uuid4().hex + ".tmp")
+        with temp.open("xb") as f:
+            f.write(buf)
+            f.flush()
+            os.fsync(f.fileno())
+        temp.rename(path)
+    if path.read_bytes() != buf:
+        raise ValueError("Changed review file: " + path.name)
+
+
+def status(root):
+    """Report a live snapshot without trusting it for dispatch or doing a full archive scan."""
+    if not root.is_dir():
+        raise FileNotFoundError(root)
+    batches = sorted(root.glob("batch-????.json"))
+    last = s.read(batches[-1]) if batches else {}
+    tasks = s.read(root / "schedule.json") if (root / "schedule.json").is_file() else []
+    counts = {
+        "completed": 0,
+        "unsupported": 0,
+        "not_started_due_to_compiler": 0,
+        "failed": 0,
+    }
+    current = None
+    for task in tasks:
+        path = root / "runs" / task["id"]
+        attempts = sorted(path.glob("attempt-*"))
+        if not attempts:
+            current = {"next": task["id"]}
+            break
+        item = attempts[-1]
+        if not (item / "receipt.json").is_file():
+            current = {"unsealed": task["id"], "attempt": item.name}
+            break
+        receipt = s.read(item / "receipt.json")
+        if receipt["status"] != "completed":
+            current = {"quarantined": task["id"], "error": receipt.get("error")}
+            counts["failed"] += 1
+            break
+        if task["phase"] == "cold":
+            if s.read(item / "work/result.json")["status"] == "unsupported":
+                counts["unsupported"] += 1
+                counts["not_started_due_to_compiler"] += 2
+            else:
+                counts["completed"] += 3
+        else:
+            counts["completed"] += 1
+    return dict(
+        snapshot_only=True,
+        pause_marker=(root / "PAUSE").exists() or (root.parent / "PAUSE").exists(),
+        **counts,
+        current=current,
+        batches=len(batches),
+        last_budget=last.get("budget"),
+        sealed=(root / "SHA256.json").is_file(),
+        archive_index=(root.with_name(root.name + "-private") / "index.json").is_file(),
+        replay_report=(root.with_name(root.name + "-recheck.json")).is_file(),
+    )
+
+
+def render(root, summary, write):
+    stream = io.StringIO(newline="")
+    cols = [
+        "id",
+        "outcome",
+        "worker_id",
+        "worker_seconds_once",
+        "base_seconds_per_worker",
+        "stress_seconds_per_worker",
+        "time_review",
+        "storage_review",
+        "attempt_bytes",
+        "end_to_end_seconds",
+        "session_seconds",
+        "sample_seconds",
+        "audit_seconds",
+        "rounds",
+        "acceptance_rate",
+        "esjd",
+        "max_normalized_error",
+        "decision",
+        "undefined",
+    ]
+    table = csv.DictWriter(stream, fieldnames=cols, lineterminator="\n")
+    table.writeheader()
+    for row in summary["records"]:
+        path = root / "runs" / row["id"] / row["attempt"] / "work/result.json"
+        result = s.read(path)
+        for j, label in enumerate(row["labels"]):
+            stage = label.split("-", 1)[0]
+            r = result["phases"].get(stage, {}) if len(row["labels"]) > 1 else result
+            state = row["status"]
+            if j and state == "unsupported":
+                state = "not_started"
+            d = {k: r.get(k) for k in cols}
+            d.update(
+                id=label,
+                worker_id=row["id"],
+                outcome=state,
+                max_normalized_error=r.get("audit", {}).get("max_normalized_error"),
+                decision=json.dumps(r.get("decision"), sort_keys=True),
+                undefined=json.dumps(
+                    r.get("delivery", {}).get("undefined"), sort_keys=True
+                ),
+            )
+            if j == 0:
+                d.update(
+                    worker_seconds_once=row["worker_seconds"],
+                    base_seconds_per_worker=row["base_seconds"],
+                    stress_seconds_per_worker=row["stress_seconds"],
+                    time_review=row["time_review"],
+                    storage_review=row["storage_review"],
+                    attempt_bytes=row["attempt_bytes"],
+                )
+            table.writerow(d)
+    publish(root / "results.csv", stream.getvalue(), write)
+    b = summary["budget"]
+    text = f"""# ParallelBayes v2.1 旅行期间的冻结前实验
+
+已到达采样停点。私有分包及独立重放状态另见树外 index.json 和重放回执。正式留出、真实水井数据、ODE 和参考链均未启动。
+
+| 项目 | 数量 |
+|---|---:|
+| 预定任务 | {summary["planned"]} |
+| 完成 | {summary["completed"]} |
+| 无法编译的冷态任务 | {len(summary["unsupported"])} |
+| 相应未启动的热态及剖析 | {summary["technical_unstarted"]} |
+| 保留的中断尝试 | {summary["interrupted"]} |
+| 已核验的新增 MH 配对 | {summary["mh_pairs"]} |
+| 时间复核标记（按进程） | {summary["time_review"]} |
+| 存储复核标记（按进程） | {summary["storage_review"]} |
+
+results.csv 每行对应一个预定任务，技术对照的三项共用一次工作进程计时，仅在冷态行计入。summary.json 保留实际执行器、诊断和逐进程核验记录。无法编译的任务不计为成功，见对应 work/unsupported.log。树深上限命中数缺测按缺失报告。
+
+累计已知工作进程用时 {b["known_seconds"] / 3600:.3f} 小时。按剩余正式清单和原单价，基准 {b["remaining_base_h"]:.3f} 小时，压力 {b["remaining_stress_h"]:.3f} 小时。计入预留后的需求为 {b["required_h"]:.3f} 小时，额度为 418.59 小时。中断中未能计时的部分另列，编译不可用项未计重做费用。上述值须在协议冻结前重新核算。
+
+提交 `{summary["commit"]}`。本次没有自动放行正式研究。
+"""
+    publish(root / "REVIEW-zh.md", text, write)

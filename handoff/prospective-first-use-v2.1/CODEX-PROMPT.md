@@ -1,35 +1,43 @@
-# Windows Codex 一键执行提示词 · 16 项中间窗口
+# Windows Codex 提示词 · 旅行期间的完整冻结前队列
 
-复制以下整段。若交接消息给出了确切提交号，必须同时核对该提交号。
+复制下文前，将 WINDOWS_COMMIT_TO_CHECK 替换为本次交接的 40 位提交号。已有部分结果时按恢复说明处理，禁止重新开始。
 
 ~~~text
-请在原生 Windows 11 x64、Ryzen 7 9800X3D、RTX 5080 上，实际执行 ParallelBayes v2.1 第二阶段 W8、W16 的 16 项资格实验。监控到完成或明确停点，然后用中文汇报。禁止 WSL、容器和虚拟机，不上传原始文件、不推送 Git。
+请在原生 Windows 11 x64、9800X3D、RTX 5080 上实际执行 ParallelBayes v2.1 旅行队列。允许全天连续运行，不按日本时间 21:00 暂停。保留手动 PAUSE 和资源保护，保持工作站独占。不要使用 WSL、容器或虚拟机，不上传原始数据，不提交或推送代码。
 
-1. 第一步用原生 PowerShell 检查 D 盘。
+第一步在 PowerShell 检查 D 盘，读取失败或可用空间不足 1,028 GiB 就停止，不克隆、不清理。逐条核对命令退出码。以下 $sha 须为交接消息给出的完整提交号。
+
 $ErrorActionPreference = 'Stop'
 $d = Get-PSDrive -Name D -PSProvider FileSystem
-if ($null -eq $d.Free -or $d.Free -lt 1028GB) { throw "STOP: D: free bytes $($d.Free)" }
+if ($null -eq $d.Free -or $d.Free -lt 1028GB) { throw "STOP D: free bytes $($d.Free)" }
 $d.Free / 1GB
-若无法读取或低于 1028 GiB，立即报告实测及缺口，不克隆、不清理、不采样。确认 D:\PB21\stage1-cuda1 和 D:\PB21\phase2-priority26 均完整可读，旧结果、检出、日志、失败回执和 ZIP 一律保留。
+$sha = 'WINDOWS_COMMIT_TO_CHECK'
+$repo = 'https://github.com/AlchemistXC/ParallelBayes.git'
+$branch = 'codex/first-use-v21-windows'
+$dir = 'D:\PB21\v21-travel'
 
-2. 若新检出和 D:\PB21\phase2-middle16 及其同名归档、临时包、重放回执均不存在，完整克隆：
-git clone --branch codex/first-use-v21-windows --single-branch https://github.com/AlchemistXC/ParallelBayes.git D:\PB21\v21-middle16
-Set-Location D:\PB21\v21-middle16
+先确认 D:\PB21 下 stage1-cuda1、phase2-priority26、phase2-middle16 三棵历史树完整可读，无 PAUSE。首次执行须确认新检出、新结果 phase2-travel、同名 -private 分包目录及 -recheck.json 均不存在。在以下位置克隆，不要改动任何原有检出或实验目录。
+git clone --branch $branch --single-branch $repo $dir
+
+如已存在检出，禁止重复克隆、重置或覆盖。切换到该目录，逐条核对来源、分支、工作树干净、本地 HEAD 及首次启动时远端同分支均与指定 SHA 一致。
+Set-Location -LiteralPath $dir
 git remote get-url origin
 git status -sb
 git rev-parse HEAD
-git ls-remote --exit-code --heads origin refs/heads/codex/first-use-v21-windows
-逐条核对退出码、正确来源、分支、工作树干净和交接 SHA。首次运行必须与远端同分支一致。已有检出只核对原身份，不覆盖。阅读 AGENTS.md、handoff\prospective-first-use-v2.1\README.md 及 docs\prospective-first-use-v2.1\MIDDLE16.md。保持原驱动、Python、CUDA、R 和 R 库配置。
+git ls-remote --exit-code --heads origin "refs/heads/$branch"
 
-3. 依次运行并核对：
-.\handoff\prospective-first-use-v2.1\middle16.ps1 -StorageOnly
-.\handoff\prospective-first-use-v2.1\middle16.ps1 -PlanOnly
-要求 identity=prospective-first-use-v2.1/phase2-middle16，total_new=16，batches=[8,4,4]，只含 G16、G64 两份输入，CPU、CUDA 各自的 MALA W8 和 W16。四份原始输入、八个顺序参照只读复用。new_transitions=98304，remaining_after=10414，automatic_release=false。若全部通过，直接执行一次：
-.\handoff\prospective-first-use-v2.1\middle16.ps1
+阅读 AGENTS.md、handoff\prospective-first-use-v2.1\README.md 和 docs\prospective-first-use-v2.1\TRAVEL.md。启动前核实没有第二个控制器。全新启动按下列顺序执行，每一步成功才继续。
+$entry = '.\handoff\prospective-first-use-v2.1\travel.ps1'
+& $entry -StorageOnly
+& $entry -PlanOnly
 
-4. 保留控制台输出到树外新日志，监控主控和所有 Windows Job，检查第 8、12、16 项处的批次回执。418.59 小时是全量机时额度，不设总超时。时间与存储预测偏差按协议标记。尊重现有暂停安排。遇 PAUSE、故障、磁盘不足、身份冲突、路径或数值校验异常，保留现场，停止并汇报。禁止自行放宽阈值、手工调用 worker、重试失败或删除证据。仅按 README 的明确中断恢复规则复用原目录。已有完整封存时仅只读核验。
+确认总计 2,286 项，开发 1,902 项、MH 资格 310 项、NUTS 资格 2 项、技术对照 72 项。92 批、2,238 个进程，前三批 24、6、12 项。formal=0，automatic_formal_release=false。通过后实际启动一次：
+& $entry -ExpectedCommit $sha -Detached
 
-5. 第 16 项后停止采样。等待脚本完成私有 ZIP 校验和只读 NumPy/R 重放。核对新增 16 对路径、98,304 次转移、本矩阵累计 40 对共 48 项，累计成功 165、剩余 10,414。确认主控和所有任务 Job 都已退出。不得运行第 17 项、重新调参、其他资格、校准、正式留出、W1、NUTS、ODE 或参考链。
+保留独立后台进程。检查输出的日志目录、子进程 PID、start.json 及首个任务回执，主动核验首 42 项的三个批次。当前聊天可结束时也必须保持后台进程。不要设置整个研究的超时。进度可使用以下只读命令查看：
+& 'D:\workspace\ParallelBayes\.venv-win-torch\Scripts\python.exe' -B scripts\first_use_v21\travel.py --status
 
-6. 用中文汇报提交号、环境、前后磁盘余量、批次成败及中断复用、逐项预测与实测、越线项、各时钟、轮数、分段推进量、接受率、配对与数值核验、未定义诊断、资源峰值及对总预算的影响。按设备、输入比较同一顺序基线及 W4、W8、W16、W32、W64，保留不利结果。给出 D:\PB21\phase2-middle16 下 REVIEW.md、qualification.csv、summary.json、SHA256.json 及树外 phase2-middle16-private.zip、phase2-middle16-recheck.json 的路径、字节数和 SHA-256。提前停止时只报告已核实事实、原始错误和证据位置。保留全部私有材料在本机，等待 Mac 复核。
+若已有相同版本输出，先检查最新日志、Job 和 --status。仍在运行时只监控，禁止重复启动。只对明确中断且符合 README 规则的情况用同一命令加 -Resume；仅完整封存后的报告或重放异常用 -RecheckOnly。可自行诊断和处理缺少的锁定 Pyro、临时文件锁、可核实中断及未发布分包，遵守控制器重试上限。不得删除旧尝试、改动冻结参数或源码、改设备、调低精度、重试已记录的失败、移除 PAUSE 或绕过预算。遇数据不符、科学门槛异常、内存保护、存储不足、身份漂移等，保存现场停止并报告。
+
+每个阶段如实区分已启动、已完成、失败、不可用、未启动及待核验。自动写入中文报告、结果表、SHA256 清单和私有 ZIP 分包，做独立 NumPy/R 重放，核对最终退出码。以中文报告环境、进度、异常、用时、预算余量、剩余磁盘、证据路径和 SHA-256。即使全部通过也在协议冻结前停止。保留 418.59 小时总额度，禁止启动正式 8,128 项、真实 W1、ODE、参考链或自动揭盲。
 ~~~
