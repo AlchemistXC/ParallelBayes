@@ -1,5 +1,7 @@
 # ParallelBayes v2.1 · 冻结前连续运行
 
+**12 月 27 日的编码故障现场请直接使用[单次接续提示词](UTF8-RECOVERY.md)。** 以下为原始队列说明。该现场只使用 `-Utf8Recovery` 入口，原目录保持只读。
+
 使用[复制提示词](CODEX-PROMPT.md)和[任务表](../../docs/prospective-first-use-v2.1/TRAVEL.md)。上一批 [middle16 交接](https://github.com/AlchemistXC/ParallelBayes/blob/f8ba82b231613186cbe23e6f95d188be999a95b3/handoff/prospective-first-use-v2.1/README.md)已完成，历史入口不再派发。
 
 ## 首次启动

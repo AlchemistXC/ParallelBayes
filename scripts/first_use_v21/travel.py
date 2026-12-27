@@ -7,6 +7,7 @@ import math
 import shutil
 import sys
 import time
+from contextlib import ExitStack
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -18,7 +19,9 @@ import travel_checks as checks
 import travel_deps
 import travel_plan as plan
 import travel_report
+import travel_stop as stop
 import travel_store as store
+import travel_utf8 as utf8
 
 JST = timezone(timedelta(hours=9))
 UNITS = plan.TOTAL + 26
@@ -292,7 +295,9 @@ def check_dependency():
     travel_nuts.preflight()
 
 
-def run_queue(root, trees, rscript, historical, identity, *, run, day=False):
+def run_queue(
+    root, trees, rscript, historical, identity, *, run, day=False, recovery=None
+):
     tasks = queue()
     prices, paid = checks.prices(*historical)
     rows, completed, saved, tech_ref = {}, {}, {}, {}
@@ -304,34 +309,47 @@ def run_queue(root, trees, rscript, historical, identity, *, run, day=False):
     write = run and not sealed
     if not write and grid_return.assets(root) != s.read(root / "SHA256.json"):
         raise ValueError("Changed result tree")
-    binding = s.digest(identity)
+    binding = original = s.digest(identity)
+    watch = (*trees, *utf8.originals(root)) if recovery else trees
     balances = checks.balances(prices, paid, {})
     previous = 0
     unpacked = 0
     needed = set()
 
     def guard():
-        respect_hours(root, trees, day)
-        grid_continue.check_sources(identity["commit"])
+        respect_hours(root, watch, day)
+        grid_continue.check_sources((recovery or identity)["commit"])
         check_budget(balances, shutil.disk_usage(root).free, unpacked)
 
     if run:
         from job_objects import observe_named_job
     for n, x in enumerate(tasks, 1):
         if run or s.windows_host():
-            paused(root.parent, root, *trees)
+            paused(root.parent, root, *watch)
+        issue = write and (not recovery or n >= stop.N)
         if x["phase"] in ("cold", "nuts_check"):
             if run and x["phase"] == "nuts_check":
                 check_dependency()
-            t, inp, script = extra(x, root, trees, write)
+            t, inp, script = extra(x, root, trees, issue)
             files = {"inputs": inp}
         else:
-            files = plan.prepare_inputs(root, *trees[:2], x, write=write)
+            files = plan.prepare_inputs(root, *trees[:2], x, write=issue)
             t = plan.bind(x, files, **checks.controls(x, saved, wells))
             inp = files["inputs"]
             script = "travel_worker.py"
         needed.update(p for p in files.values() if p is not None)
-        t = bound_task(root / "runs", t, write)
+        t = bound_task(root / "runs", t, issue)
+        runner = store.launch if issue else None
+        failure = None
+        if recovery:
+            binding, failure, runner = utf8.dispatch(n, t, recovery, original, issue)
+            if failure:
+                # Keep all 85 original batch ledgers unchanged. Charge the failed
+                # job once, separately from the successful cold/warm/profile timer.
+                paid += failure["worker_seconds"]
+                unpacked = recovery["prior_bytes"]
+            if n >= stop.N:
+                balances = checks.balances(prices, paid, completed)
         attempt, row, cached = store.one(
             root,
             t,
@@ -339,10 +357,13 @@ def run_queue(root, trees, rscript, historical, identity, *, run, day=False):
             rscript,
             binding,
             script,
-            runner=store.launch if write else None,
+            runner=runner,
+            failure=failure,
             observe=observe_named_job if run else None,
             guard=guard,
         )
+        if recovery and n >= stop.N:
+            utf8.check_launch(attempt, t, failure)
         work = attempt / "work"
         r = s.read(work / "result.json")
         require_result(t, r, row)
@@ -383,9 +404,9 @@ def run_queue(root, trees, rscript, historical, identity, *, run, day=False):
                 pairs.finish(chunk)
             if n == plan.BATCH_ENDS[4]:
                 wells = plan.select_wells(saved)
-                store.read_or_commit(root / "wells-selection.json", wells, write)
+                store.read_or_commit(root / "wells-selection.json", wells, issue)
             if n == plan.BATCH_ENDS[77]:
-                check_lock(root, checks.policy_lock(saved), write)
+                check_lock(root, checks.policy_lock(saved), issue)
             balances = checks.balances(prices, paid, completed)
             batch = {
                 "binding": binding,
@@ -395,7 +416,7 @@ def run_queue(root, trees, rscript, historical, identity, *, run, day=False):
                 "records": [rows[k["id"]] for k in chunk],
                 "budget": balances,
             }
-            store.read_or_commit(root / f"batch-{n:04d}.json", batch, write)
+            store.read_or_commit(root / f"batch-{n:04d}.json", batch, issue)
             print(
                 f"Batch verified through {n}, forecast {balances['required_h']:.3f} h",
                 flush=True,
@@ -428,6 +449,15 @@ def run_queue(root, trees, rscript, historical, identity, *, run, day=False):
         "interrupted": sum(len(r["interrupted"]) for r in rows.values()),
         "records": list(rows.values()),
     }
+    if recovery:
+        summary.update(
+            identity=utf8.VERSION,
+            commit=recovery["commit"],
+            original_commit=identity["commit"],
+            original_binding=original,
+            previous_failure=recovery["failure"],
+            authorized_retries=1,
+        )
     store.read_or_commit(root / "summary.json", summary, write)
     return summary, replay
 
@@ -506,15 +536,21 @@ def report_text(summary):
         "required_h": b["required_h"],
         "budget_h": checks.HOURS,
         "paired": summary["mh_pairs"],
+        **(
+            {"previous_failure": summary["previous_failure"], "authorized_retries": 1}
+            if "previous_failure" in summary
+            else {}
+        ),
         "formal": 0,
         "automatic_release": False,
     }
 
 
-def native(root, trees, rscript, *, resume, day):
+def native(root, trees, rscript, *, resume, day, recover=False):
     if (
         not s.windows_host()
-        or root != Path(r"D:\PB21\phase2-travel")
+        or root != (utf8.OUTPUT if recover else Path(r"D:\PB21\phase2-travel"))
+        or (recover and day)
         or any(x.drive.upper() != "D:" or not x.is_absolute() for x in trees)
     ):
         raise RuntimeError("Expected native Windows workstation and D: paths")
@@ -531,39 +567,57 @@ def native(root, trees, rscript, *, resume, day):
     if free < (700 if resume else checks.MIN_GIB) * s.GIB:
         raise RuntimeError("Insufficient D: working space")
     sys.path.insert(0, str(s.ROOT / "scripts/windows"))
-    from job_objects import Job
+    from job_objects import Job, observe_named_job
 
-    with Job("Local\\ParallelBayes-v21-workstation"), s.exclusive(root):
-        store.prefix(root, [t["id"] for t in queue()], BOUNDARIES)
+    watch = (*trees, *utf8.originals(root)) if recover else trees
+    with Job("Local\\ParallelBayes-v21-workstation"), ExitStack() as locks:
+        paused(root.parent, root, *watch)
         fresh = s.preflight(rscript)
         grid_continue.check_sources(fresh["commit"])
         historical = checks.sources(*trees)
+        recovery = None
+        if recover:
+            identity, recovery = utf8.prepare(
+                root, trees, fresh, historical, resume, observe_named_job
+            )
+        locks.enter_context(s.exclusive(root))
+        store.prefix(root, [t["id"] for t in queue()], BOUNDARIES)
         if not (root / "storage.json").exists():
             if free < checks.MIN_GIB * s.GIB or (root / "runs").exists():
                 raise ValueError("Missing initial free-space proof")
             s.commit(root / "storage.json", {"initial_free_bytes": free})
         if s.read(root / "storage.json")["initial_free_bytes"] < checks.MIN_GIB * s.GIB:
             raise ValueError("Storage not qualified")
-        pyro = travel_deps.prepare(
-            root.parent, allow_download=not (root / "identity.json").exists()
-        )
-        identity = control_files(root, trees, fresh, day, historical, pyro)
+        if not recovery:
+            pyro = travel_deps.prepare(
+                root.parent, allow_download=not (root / "identity.json").exists()
+            )
+            identity = control_files(root, trees, fresh, day, historical, pyro)
         print(
             s.capture(sys.executable, "-B", str(s.CODE / "cuda_resume.py"), "--probe"),
             flush=True,
         )
         summary, _ = run_queue(
-            root, trees, rscript, historical, identity, run=True, day=day
+            root,
+            trees,
+            rscript,
+            historical,
+            identity,
+            run=True,
+            day=day,
+            recovery=recovery,
         )
         grid_continue.check_sources(fresh["commit"])
-        paused(root.parent, root, *trees)
+        paused(root.parent, root, *watch)
         checks.sources(*trees)
+        if recovery and utf8.validate(root, identity, locked=True) != recovery:
+            raise ValueError("Prior evidence changed before seal")
         travel_report.render(root, summary, True)
         s.commit(root / "REVIEW.json", report_text(summary))
         s.commit(root / "SHA256.json", grid_return.assets(root))
 
         def pack_guard():
-            paused(root.parent, root, *trees)
+            paused(root.parent, root, *watch)
             # The remaining forecast also includes formal storage and temporary space.
             if shutil.disk_usage(root).free < (
                 summary["budget"]["projected_windows_peak_bytes"] / 0.8
@@ -575,7 +629,7 @@ def native(root, trees, rscript, *, resume, day):
         print("STOP before freeze. Private archive", json.dumps(index), flush=True)
 
 
-def replay(root, trees, rscript, report):
+def replay(root, trees, rscript, report, *, recover=False):
     grid_snapshot.disjoint(root, *trees, report, root.with_name(root.name + "-private"))
     historical = checks.sources(*trees)
     store.prefix(root, [x["id"] for x in queue()], BOUNDARIES)
@@ -595,14 +649,19 @@ def replay(root, trees, rscript, report):
             expected["step_size"] = saved["step_size"]
         if saved != expected:
             raise ValueError("Changed scheduling or assignment")
-    summary, records = run_queue(root, trees, rscript, historical, identity, run=False)
+    if recover != (root / "recovery.json").exists():
+        raise ValueError("Choose replay mode matching the archived identity")
+    recovery = utf8.validate(root, identity) if recover else None
+    summary, records = run_queue(
+        root, trees, rscript, historical, identity, run=False, recovery=recovery
+    )
     travel_report.render(root, summary, False)
     if s.read(root / "REVIEW.json") != report_text(summary):
         raise ValueError("Different summary")
     index = store.pack(root, write=False)
     result = {
-        "identity": plan.VERSION,
-        "commit": identity["commit"],
+        "identity": summary["identity"],
+        "commit": summary["commit"],
         "verified_processes": len(records),
         "index": index,
         "summary": report_text(summary),
@@ -624,14 +683,26 @@ def main():
         p.add_argument("--" + field, type=Path)
     p.add_argument("--resume", action="store_true")
     p.add_argument("--daytime", action="store_true")
+    p.add_argument("--utf8-recovery", action="store_true")
     args = p.parse_args()
     if args.plan:
-        print(json.dumps(describe(), indent=2))
+        print(
+            json.dumps(
+                utf8.describe(queue()) if args.utf8_recovery else describe(), indent=2
+            )
+        )
         return
     if args.status:
         print(
             json.dumps(
-                travel_report.status(args.output or Path(r"D:\PB21\phase2-travel")),
+                travel_report.status(
+                    args.output
+                    or (
+                        utf8.OUTPUT
+                        if args.utf8_recovery
+                        else Path(r"D:\PB21\phase2-travel")
+                    )
+                ),
                 indent=2,
             )
         )
@@ -642,7 +713,13 @@ def main():
     if args.recheck:
         if not args.report or args.resume or args.daytime:
             p.error("Read-only replay requires an external report path")
-        replay(args.output, trees, args.rscript.resolve(), args.report)
+        replay(
+            args.output,
+            trees,
+            args.rscript.resolve(),
+            args.report,
+            recover=args.utf8_recovery,
+        )
     else:
         native(
             args.output,
@@ -650,6 +727,7 @@ def main():
             args.rscript.resolve(),
             resume=args.resume,
             day=args.daytime,
+            recover=args.utf8_recovery,
         )
 
 

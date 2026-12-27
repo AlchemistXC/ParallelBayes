@@ -59,6 +59,12 @@ def status(root):
                 counts["completed"] += 3
         else:
             counts["completed"] += 1
+    original = root / "recovery.json"
+    if original.is_file():
+        counts["original_failure"] = s.read(original)["failure"]
+        counts["retry_attempt_exists"] = (
+            root / "runs" / counts["original_failure"]["id"] / "attempt-002"
+        ).exists()
     return dict(
         snapshot_only=True,
         pause_marker=(root / "PAUSE").exists() or (root.parent / "PAUSE").exists(),
@@ -95,6 +101,11 @@ def render(root, summary, write):
         "decision",
         "undefined",
     ]
+    previous = summary.get("previous_failure")
+    if previous:
+        cols.extend(
+            ("previous_failure_seconds_once", "previous_failure_receipt_sha256")
+        )
     table = csv.DictWriter(stream, fieldnames=cols, lineterminator="\n")
     table.writeheader()
     for row in summary["records"]:
@@ -126,6 +137,11 @@ def render(root, summary, write):
                     storage_review=row["storage_review"],
                     attempt_bytes=row["attempt_bytes"],
                 )
+            if previous and label == previous["id"]:
+                d.update(
+                    previous_failure_seconds_once=previous["worker_seconds"],
+                    previous_failure_receipt_sha256=previous["receipt_sha256"],
+                )
             table.writerow(d)
     publish(root / "results.csv", stream.getvalue(), write)
     b = summary["budget"]
@@ -149,5 +165,14 @@ results.csv 每行对应一个预定任务，技术对照的三项共用一次�
 累计已知工作进程用时 {b["known_seconds"] / 3600:.3f} 小时。按剩余正式清单和原单价，基准 {b["remaining_base_h"]:.3f} 小时，压力 {b["remaining_stress_h"]:.3f} 小时。计入预留后的需求为 {b["required_h"]:.3f} 小时，额度为 418.59 小时。中断中未能计时的部分另列，编译不可用项未计重做费用。上述值须在协议冻结前重新核算。
 
 提交 `{summary["commit"]}`。本次没有自动放行正式研究。
+"""
+    if previous:
+        retry = next(r for r in summary["records"] if r["id"] == previous["id"])
+        text += f"""
+## 原始失败与一次授权重试
+
+原提交 {summary["original_commit"]} 的 {previous["id"]} 在读取 Inductor 模板时发生 GBK 解码错误。首次失败退出码为 1，耗时 {previous["worker_seconds"]:.6f} 秒，未交付轨迹。该耗时在预算中单独计入一次，见 results.csv 的 previous_failure_seconds_once。原失败回执 SHA-256 为 {previous["receipt_sha256"]}。
+
+用同一输入在隔离的 UTF-8 子进程重试一次，回执为 {retry["attempt"]}，结局为 {retry["status"]}。2,286 个预定标签的分母保持不变。原尝试保存在 attempt-001，停点报告在 stop-review，接续身份见 recovery.json。
 """
     publish(root / "REVIEW-zh.md", text, write)

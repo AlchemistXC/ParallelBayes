@@ -13,6 +13,22 @@ import phase1 as s
 
 
 def launch(attempt, inputs, rscript, script):
+    return _launch(attempt, inputs, rscript, script, None)
+
+
+def launch_utf8(attempt, inputs, rscript, script):
+    """Apply UTF-8 only to the child running the bound Inductor triplet."""
+    import travel_tech
+    import travel_template
+
+    task = s.read(attempt / "task.json")
+    if script != "travel_tech.py" or task.get("backend") != "inductor":
+        raise ValueError("UTF-8 launch requires an Inductor technical worker")
+    travel_tech.validate(task, inputs)
+    return _launch(attempt, inputs, rscript, script, travel_template.environment())
+
+
+def _launch(attempt, inputs, rscript, script, environment):
     # Keep the original per-process timing boundary and Job protections.
     import psutil
     from job_objects import Job
@@ -32,17 +48,26 @@ def launch(attempt, inputs, rscript, script):
         "--output",
         str(attempt / "work"),
     ]
-    s.commit(
-        attempt / "launch.json",
-        {"job": name, "command": cmd, "commit_limit_bytes": limit},
-    )
+    record = {"job": name, "command": cmd, "commit_limit_bytes": limit}
+    if environment is not None:
+        if environment.get("PYTHONUTF8") != "1":
+            raise ValueError("Expected PYTHONUTF8=1 for Inductor")
+        # Never serialize any other variables inherited from the controller.
+        record["environment"] = {"PYTHONUTF8": "1"}
+    s.commit(attempt / "launch.json", record)
     with (
         Job(name, commit_limit_bytes=limit) as job,
         (attempt / "stdout.log").open("xb") as out,
         (attempt / "stderr.log").open("xb") as err,
     ):
         start = time.perf_counter_ns()
-        pid = job.launch_suspended(cmd + ["--started-ns", str(start)], s.ROOT, out, err)
+        pid = job.launch_suspended(
+            cmd + ["--started-ns", str(start)],
+            s.ROOT,
+            out,
+            err,
+            environment=environment,
+        )
         job.resume()
         peak = 0
         while job.poll() is None:
@@ -104,6 +129,23 @@ def unsealed(a, task, binding, observe):
     }
 
 
+def _check_failure(root, task, inputs, binding, script, failure):
+    import travel_stop
+    import travel_tech
+
+    if (
+        not isinstance(failure, dict)
+        or not failure.get("binding")
+        or not binding
+        or binding == failure["binding"]
+        or script != "travel_tech.py"
+        or task["id"] != travel_stop.TASK
+        or failure != travel_stop.failed(root, task, failure["binding"])
+    ):
+        raise ValueError("Expected the original template failure and a new binding")
+    travel_tech.validate(task, inputs)
+
+
 def one(
     root,
     task,
@@ -115,14 +157,26 @@ def one(
     runner=None,
     observe=None,
     guard=None,
+    failure=None,
 ):
-    """No receipt can be replaced. One clean interruption at most, with the same task."""
+    """A second attempt covers one clean interruption or the pinned GBK failure."""
     folder = root / "runs" / task["id"]
     paths = state(folder)
     history = []
     if len(paths) > 2:
         raise ValueError("Attempt limit")
+    if failure is not None:
+        if (
+            not paths
+            or not (paths[0] / "receipt.json").is_file()
+            or (runner is not None and runner is not launch_utf8)
+        ):
+            raise ValueError("Expected a sealed failure and UTF-8 recovery")
+        _check_failure(root, task, inputs, binding, script, failure)
     for n, a in enumerate(paths):
+        if n == 0 and failure is not None:
+            # The failed attempt stays sealed under the original binding.
+            continue
         marker = a / "receipt.json"
         if not marker.exists():
             history.append(unsealed(a, task, binding, observe))
@@ -134,6 +188,8 @@ def one(
             or row["binding"] != binding
             or row["files"] != s.hashes(a)
             or row["prior"] != history
+            or row.get("previous_failure") != failure
+            or s.read(a / "binding.json") != binding
             or s.read(a / "task.json") != task
             or row["status"] != "completed"
             or row["exit_code"] != 0
@@ -156,6 +212,8 @@ def one(
         "prior": history,
         "status": "failed",
     }
+    if failure is not None:
+        row["previous_failure"] = failure
     t = time.perf_counter()
     try:
         row.update(runner(a, inputs, rscript, script))
@@ -177,6 +235,8 @@ def one(
             raise ValueError("Invalid task or worker status")
         if s.sha(inputs) != task["input_sha256"]:
             raise ValueError("Changed main input during worker")
+        if failure is not None:
+            _check_failure(root, task, inputs, binding, script, failure)
         row["status"] = "completed"
     except Exception as exc:
         row.update(error=repr(exc))

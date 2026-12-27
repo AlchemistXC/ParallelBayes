@@ -9,6 +9,7 @@ param(
     [switch]$RecheckOnly,
     [switch]$Detached,
     [switch]$Daytime,
+    [switch]$Utf8Recovery,
     [Parameter(DontShow)][string]$ChildId
 )
 $ErrorActionPreference = 'Stop'
@@ -19,11 +20,18 @@ $baseDir = 'D:\PB21'
 $sourceTree = "$baseDir\stage1-cuda1"
 $priorTree = "$baseDir\phase2-priority26"
 $middleTree = "$baseDir\phase2-middle16"
-$outputTree = "$baseDir\phase2-travel"
-$logRoot = "$baseDir\phase2-travel-logs"
+$oldTravelTree = "$baseDir\phase2-travel"
+$stopReviewTree = "$baseDir\phase2-travel-stop-review"
+$outputTree = $oldTravelTree
 $rscript = 'D:\Tools\R-4.6.1\bin\Rscript.exe'
 $driver = 'scripts/first_use_v21/travel.py'
 $identity = 'prospective-first-use-v2.1/phase2-travel'
+if ($Utf8Recovery) {
+    if ($Daytime) { throw 'The UTF-8 recovery queue requires the original all-day schedule.' }
+    $outputTree = "$baseDir\phase2-travel-utf8"
+    $identity += '-utf8'
+}
+$logRoot = "$outputTree-logs"
 
 function Assert-TravelStorage([bool]$Continuing, [bool]$ReadOnly) {
     $disk = Get-PSDrive -Name D -PSProvider FileSystem
@@ -53,7 +61,12 @@ function Assert-TravelEvidence {
         "$middleTree\SHA256.json" = '8f159405e12005f96e4d616a27c4bd10a42ad84fe6b32b22a51ce5ee20633c81'
         "$middleTree\identity.json" = '7543c138c19cb360c9b4996bfaa89d8866dd8509c4dd3d2e9a4c18d6961ef8fe'
     }
-    foreach ($tree in @($baseDir, $sourceTree, $priorTree, $middleTree, $outputTree)) {
+    $trees = @($baseDir, $sourceTree, $priorTree, $middleTree, $outputTree)
+    if ($Utf8Recovery) {
+        $trees += @($oldTravelTree, $stopReviewTree)
+        $pins["$stopReviewTree\STOP-zh.md"] = '987803e686642a290d8ade5b414b438d4a6cc9fb267c68660321216d60f0c50a'
+    }
+    foreach ($tree in $trees) {
         if ($tree -ne $outputTree -or (Test-Path -LiteralPath $tree)) { Assert-TravelDirectory $tree }
         if (Test-Path -LiteralPath "$tree\PAUSE") { throw "PAUSE in $tree. No further work." }
     }
@@ -81,6 +94,10 @@ function Assert-TravelCheckout {
     if ($LASTEXITCODE -ne 0 -or $head -cne $ExpectedCommit) { throw 'Unexpected HEAD.' }
     & git merge-base --is-ancestor f8ba82b231613186cbe23e6f95d188be999a95b3 HEAD
     if ($LASTEXITCODE -ne 0) { throw 'Missing middle16 ancestor.' }
+    if ($Utf8Recovery) {
+        & git merge-base --is-ancestor df3973519a434520c0ecb0738bb5218777920d12 HEAD
+        if ($LASTEXITCODE -ne 0) { throw 'Missing original travel commit.' }
+    }
     $null = & git ls-files --error-unmatch -- $driver handoff/prospective-first-use-v2.1/travel.ps1
     if ($LASTEXITCODE -ne 0) { throw 'Untracked launch code.' }
     $changes = @(& git status --porcelain=v1 --untracked-files=all)
@@ -111,6 +128,7 @@ function Invoke-TravelStage([string]$Stage) {
         Assert-TravelEvidence
         $arguments = @('--source', $sourceTree, '--previous', $priorTree, '--middle', $middleTree,
                        '--output', $outputTree, '--rscript', $rscript)
+        if ($Utf8Recovery) { $arguments += '--utf8-recovery' }
         if ($Stage -eq 'recheck') { $arguments += @('--report', "$outputTree-recheck.json") }
         else {
             if ($continuing) { $arguments += '--resume' }
@@ -143,7 +161,9 @@ if (-not [IO.Path]::IsPathRooted($Python) -or -not (Test-Path -LiteralPath $Pyth
 }
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).ProviderPath
 if ($PlanOnly) {
-    & $Python -B (Join-Path $root $driver) --plan
+    $planArgs = @('--plan')
+    if ($Utf8Recovery) { $planArgs += '--utf8-recovery' }
+    & $Python -B (Join-Path $root $driver) @planArgs
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     return
 }
@@ -186,6 +206,7 @@ try {
         $opts = @('-NoLogo', '-NoProfile', '-NonInteractive', '-File', $PSCommandPath,
                   '-ExpectedCommit', $ExpectedCommit, '-ChildId', $session)
         if ($Resume) { $opts += '-Resume' }
+        if ($Utf8Recovery) { $opts += '-Utf8Recovery' }
         if ($Daytime) { $opts += '-Daytime' }
         if ($RecheckOnly) { $opts += '-RecheckOnly' }
         $process = Start-Process -FilePath (Join-Path $PSHOME $shell) -ArgumentList $opts -WorkingDirectory $root -PassThru -WindowStyle Hidden -RedirectStandardOutput "$logs\stdout.log" -RedirectStandardError "$logs\stderr.log"

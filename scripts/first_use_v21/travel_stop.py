@@ -48,18 +48,22 @@ def inventory(source, review):
     if "PAUSE" in paths:
         raise InterruptedError("PAUSE in original evidence")
     hashes = {name: s.sha(path) for name, path in paths.items()}
+    check_inventory(hashes, review)
+    return hashes, evidence
+
+
+def check_inventory(hashes, review):
     # A transient writer marker may be excluded by the external reporting script.
     if hashes.get(".writer") != hashlib.sha256(b"0").hexdigest():
         raise ValueError("Unexpected writer marker")
     named = digests(review / "stop-file-manifest.json")
     counted = (
         hashes
-        if len(paths) == COUNT
+        if len(hashes) == COUNT
         else {k: v for k, v in hashes.items() if k != ".writer"}
     )
     if len(counted) != COUNT or Counter(counted.values()) - named:
         raise ValueError("The 42,978 stop file digests did not reconcile")
-    return hashes, evidence
 
 
 def failed(root, task, binding):
