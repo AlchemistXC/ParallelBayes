@@ -14,7 +14,11 @@ ORIGIN = "df3973519a434520c0ecb0738bb5218777920d12"
 STOP = "987803e686642a290d8ade5b414b438d4a6cc9fb267c68660321216d60f0c50a"
 TASK = "cold-g128-1024-01-cuda-mala-sequential-inductor"
 N = 2214
-COUNT = 42978
+RESULTS = "phase2-travel"
+LOGS = "phase2-travel-logs"
+COUNTS = {RESULTS: 42964, LOGS: 14}
+ARCHIVE = "stop-original"
+
 PROOFS = (
     "STOP-zh.md",
     "stop-file-manifest.json",
@@ -41,29 +45,150 @@ def proof(review):
     return hashes
 
 
+def _unique(pairs):
+    row = dict(pairs)
+    if len(row) != len(pairs):
+        raise ValueError("Duplicate manifest field or path")
+    return row
+
+
+def _records(node, parent="", scope=""):
+    """Read JSON rows or path-keyed maps. Manifest strings are never opened."""
+    if isinstance(node, list):
+        if (
+            len(node) in (2, 3)
+            and isinstance(node[0], str)
+            and isinstance(node[-1], str)
+            and re.fullmatch("[0-9a-fA-F]{64}", node[-1])
+        ):
+            yield scope, node[0], node[-1], node[1] if len(node) == 3 else None
+        else:
+            for child in node:
+                yield from _records(child, parent, scope)
+    elif isinstance(node, dict):
+        data = {
+            k.lower().replace("_", "").replace("-", ""): v
+            for k, v in node.items()
+            if isinstance(v, (str, int))
+        }
+
+        def field(*names):
+            return next((data[k] for k in names if k in data), None)
+
+        scope = field("root", "rootname", "tree", "base") or scope
+        path = field(
+            "path",
+            "fullpath",
+            "absolutepath",
+            "relativepath",
+            "relativetopb21",
+            "pathrelativetopb21",
+            "pathfrompb21",
+            "relativeposix",
+            "relativefile",
+            "relfile",
+            "relpath",
+            "relative",
+            "rel",
+            "file",
+            "filename",
+            "name",
+        )
+        digest = field("sha256", "hash", "digest", "filesha256")
+        if (
+            digest
+            and (path or parent)
+            and not any(isinstance(v, list) for v in node.values())
+        ):
+            yield (
+                scope,
+                path or parent,
+                digest,
+                field("bytes", "size", "sizebytes", "length", "filebytes"),
+            )
+            return
+        for key, value in node.items():
+            if isinstance(value, str) and re.fullmatch("[0-9a-fA-F]{64}", value):
+                if key not in ("sha256", "digest", "hash"):
+                    yield scope, key, value, None
+            elif isinstance(value, (dict, list)):
+                yield from _records(value, key, key if key in COUNTS else scope)
+
+
+def _key(path, scope, aliases):
+    name = path.replace("\\", "/").removeprefix("./").casefold()
+    name = name.removeprefix("d:/pb21/")
+    if ".." in name.split("/") or ":" in name or name.startswith("/"):
+        raise ValueError("Invalid evidence path")
+    root = str(scope).replace("\\", "/").rstrip("/").split("/")[-1].casefold()
+    if root in ("logs", "log", "supervisor"):
+        root = LOGS
+    if root in ("results", "result", "output"):
+        root = RESULTS
+    if name.split("/")[0] not in COUNTS and root in COUNTS:
+        name = root + "/" + name
+    key = aliases.get(name)
+    if not key or (root in COUNTS and root != key[0]):
+        raise ValueError("Unknown or ambiguous original path: " + name)
+    return key
+
+
+def check_inventory(hashes, review, paths):
+    counts = {root: len(entries) for root, entries in hashes.items()}
+    if counts != COUNTS:
+        raise ValueError(f"Expected original evidence {COUNTS}, found {counts}")
+    if hashes[RESULTS].get(".writer") != hashlib.sha256(b"0").hexdigest():
+        raise ValueError("Unexpected original writer marker")
+    expected = {}
+    aliases = {}
+    for root, entries in hashes.items():
+        for rel, digest in entries.items():
+            key = (root, rel)
+            full = (root + "/" + rel).casefold()
+            if full in aliases:
+                raise ValueError("Colliding original paths")
+            aliases[full] = key
+            short = rel.casefold()
+            aliases[short] = key if short not in aliases else None
+            expected[key] = digest
+    manifest = json.loads(
+        (review / "stop-file-manifest.json").read_bytes(), object_pairs_hook=_unique
+    )
+    for scope, name, digest, size in _records(manifest):
+        key = _key(name, scope, aliases)
+        if expected.pop(key, None) != str(digest).lower():
+            raise ValueError(f"Duplicate or modified file: {key}")
+        if size is not None and str(paths[key].stat().st_size) != str(size):
+            raise ValueError(f"Changed file length: {key}")
+    if expected:
+        raise ValueError(
+            f"Missing {len(expected)} file records, including {next(iter(expected))}"
+        )
+
+
 def inventory(source, review):
-    """Only walk local paths. Never follow a path or command in the external report."""
+    """Bind both original directories. A live recovery session has its own log tree."""
     evidence = proof(review)
-    paths = grid_snapshot.files(source)
-    if "PAUSE" in paths:
-        raise InterruptedError("PAUSE in original evidence")
-    hashes = {name: s.sha(path) for name, path in paths.items()}
-    check_inventory(hashes, review)
+    paths = {}
+    hashes = {}
+    for key, folder in ((RESULTS, source), (LOGS, source.parent / LOGS)):
+        files = grid_snapshot.files(folder)
+        if "PAUSE" in files:
+            raise InterruptedError("PAUSE in original evidence")
+        if len(files) != COUNTS[key]:
+            raise ValueError(f"{key}: expected {COUNTS[key]} files, found {len(files)}")
+        hashes[key] = {name: s.sha(path) for name, path in files.items()}
+        paths.update({(key, name): path for name, path in files.items()})
+    check_inventory(hashes, review, paths)
     return hashes, evidence
 
 
-def check_inventory(hashes, review):
-    # A transient writer marker may be excluded by the external reporting script.
-    if hashes.get(".writer") != hashlib.sha256(b"0").hexdigest():
-        raise ValueError("Unexpected writer marker")
-    named = digests(review / "stop-file-manifest.json")
-    counted = (
-        hashes
-        if len(hashes) == COUNT
-        else {k: v for k, v in hashes.items() if k != ".writer"}
+def original_bytes(parent, assets):
+    return sum(
+        (parent / tree / name).stat().st_size
+        for tree, files in assets.items()
+        for name in files
     )
-    if len(counted) != COUNT or Counter(counted.values()) - named:
-        raise ValueError("The 42,978 stop file digests did not reconcile")
 
 
 def failed(root, task, binding):
@@ -156,7 +281,7 @@ def check_source(source, review, trees, observe):
     """Reconcile the complete stopped prefix without writing to it or launching a sampler."""
     import travel
 
-    grid_snapshot.disjoint(source, review, *trees)
+    grid_snapshot.disjoint(source, source.parent / LOGS, review, *trees)
     travel.paused(source.parent, source, *trees)
     tasks = travel.queue()
     identity = s.read(source / "identity.json")
@@ -193,7 +318,10 @@ def check_source(source, review, trees, observe):
             raise ValueError("Batch schedule mismatch")
         for row in batch["records"]:
             key = f"runs/{row['id']}/attempt-001/receipt.json"
-            if row["receipt_sha256"] != assets[key] or row["status"] != "completed":
+            if (
+                row["receipt_sha256"] != assets[RESULTS][key]
+                or row["status"] != "completed"
+            ):
                 raise ValueError("Invalid accepted batch receipt")
             completed[row["id"]] = {"worker_seconds": row["worker_seconds"]}
         previous = n

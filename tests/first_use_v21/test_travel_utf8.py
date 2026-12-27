@@ -35,8 +35,11 @@ def test_split_and_storage():
 
 def test_copy_is_independent(tmp_path):
     root = tmp_path / "new"
-    source, review = recovery.originals(root)
+    source, review, logs = recovery.originals(root)
+    logs.mkdir()
+    (logs / "stderr.log").write_bytes(b"original log")
     source.mkdir()
+    (source / ".writer").write_bytes(b"0")
     review.mkdir()
     (source / "a").write_bytes(b"original")
     (review / "b").write_bytes(b"proof")
@@ -44,7 +47,13 @@ def test_copy_is_independent(tmp_path):
         root,
         source,
         review,
-        {"a": s.sha(source / "a")},
+        {
+            stop.RESULTS: {
+                "a": s.sha(source / "a"),
+                ".writer": s.sha(source / ".writer"),
+            },
+            stop.LOGS: {"stderr.log": s.sha(logs / "stderr.log")},
+        },
         {"b": s.sha(review / "b")},
         {"sample": False},
     )

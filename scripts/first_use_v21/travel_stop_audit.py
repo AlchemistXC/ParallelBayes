@@ -1,5 +1,6 @@
-"""Place this file, travel_stop.py and travel_template.py outside the original checkout and run with the original Python, -B."""
+"""Read-only Windows intake check at the pinned handoff revision or from a separate kit."""
 
+import argparse
 import json
 import shutil
 import subprocess
@@ -21,10 +22,15 @@ def main():
     def git(*args):
         return subprocess.check_output(["git", *args], cwd=checkout, text=True).strip()
 
-    if git("rev-parse", "HEAD") != "df3973519a434520c0ecb0738bb5218777920d12" or git(
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--expected-commit", default="df3973519a434520c0ecb0738bb5218777920d12"
+    )
+    expected = parser.parse_args().expected_commit
+    if git("rev-parse", "HEAD") != expected or git(
         "status", "--porcelain", "--untracked-files=all"
     ):
-        raise ValueError("Use the original clean v21-travel checkout")
+        raise ValueError("Use the pinned clean v21-travel checkout")
     sys.path[1:1] = [
         str(checkout / "scripts/first_use_v21"),
         str(checkout / "scripts/windows"),
@@ -50,13 +56,14 @@ def main():
         source, review, trees, observe_named_job
     )
     cost = travel.checks.balances(prices, paid + failure["worker_seconds"], completed)
-    raw = sum((source / p).stat().st_size for p in assets)
+    raw = travel_stop.original_bytes(base, assets)
     free = shutil.disk_usage(base).free
     print(
         json.dumps(
             {
                 "read_only": True,
                 "sha256": proofs,
+                "original_file_counts": {k: len(v) for k, v in assets.items()},
                 "tree_digest": travel.s.digest(assets),
                 "raw_bytes": raw,
                 "remaining_disk_bytes": free,

@@ -102,31 +102,178 @@ def test_different_failure_with_rebuilt_manifest(tmp_path, case):
         stop.failed(tmp_path, task, "original")
 
 
-@pytest.mark.parametrize("writer", [True, False])
-def test_review_multiset_and_repeated_empty_logs(tmp_path, monkeypatch, writer):
-    source = tmp_path / "tree"
+@pytest.fixture
+def intake(tmp_path, monkeypatch):
+    source = tmp_path / stop.RESULTS
+    logs = tmp_path / stop.LOGS
     review = tmp_path / "review"
     source.mkdir()
+    (logs / "session").mkdir(parents=True)
     review.mkdir()
     (source / ".writer").write_bytes(b"0")
-    for key in ("a", "b"):
-        (source / key).touch()
+    (source / "a").write_bytes(b"one")
+    (source / "b").touch()
+    (logs / "session/stdout.log").touch()
+    (logs / "session/stderr.log").write_bytes(b"two")
     (review / "STOP-zh.md").write_bytes(b"report")
     s.commit(review / "processes.json", ["absent"])
     s.commit(review / "stop-evidence.json", {"state": "failed"})
-    files = {
-        p.name: s.sha(p) for p in source.iterdir() if writer or p.name != ".writer"
-    }
-    s.commit(review / "stop-file-manifest.json", files)
-    s.commit(review / stop.REVIEW, {k: s.sha(review / k) for k in stop.PROOFS})
-    monkeypatch.setattr(stop, "COUNT", len(files))
+    rows = [
+        {
+            "path": p.relative_to(tmp_path).as_posix(),
+            "bytes": p.stat().st_size,
+            "sha256": s.sha(p),
+        }
+        for folder in (source, logs)
+        for p in folder.rglob("*")
+        if p.is_file()
+    ]
+    monkeypatch.setattr(stop, "COUNTS", {stop.RESULTS: 3, stop.LOGS: 2})
     monkeypatch.setattr(stop, "STOP", s.sha(review / "STOP-zh.md"))
-    saved = stop.inventory(source, review)[0]
-    assert len(saved) == 3 and saved["a"] == saved["b"]
-    (source / "b").write_bytes(b"x")
-    with pytest.raises(ValueError):
-        stop.inventory(source, review)
-    (source / "b").write_bytes(b"")
+    return source, logs, review, rows
+
+
+def seal(review, rows):
+    s.commit(review / "stop-file-manifest.json", rows)
+    s.commit(review / stop.REVIEW, {k: s.sha(review / k) for k in stop.PROOFS})
+
+
+@pytest.mark.parametrize(
+    "schema", ["list", "absolute", "mapping", "grouped", "nested", "array"]
+)
+def test_two_roots_and_repeated_empty_logs(intake, schema):
+    source, _logs, review, rows = intake
+    if schema == "absolute":
+        rows = {
+            "files": [
+                {
+                    "FullPath": "D:\\PB21\\" + r["path"].replace("/", "\\"),
+                    "Length": r["bytes"],
+                    "SHA256": r["sha256"].upper(),
+                }
+                for r in rows
+            ]
+        }
+    elif schema == "mapping":
+        rows = {r["path"]: r["sha256"] for r in rows}
+    elif schema == "grouped":
+        rows = {
+            tree: {
+                r["path"].split("/", 1)[1]: r["sha256"]
+                for r in rows
+                if r["path"].startswith(tree + "/")
+            }
+            for tree in stop.COUNTS
+        }
+    elif schema == "nested":
+        rows = {
+            "records": [
+                {
+                    "root": r["path"].split("/")[0],
+                    "relative_path": r["path"].split("/", 1)[1],
+                    "bytes": r["bytes"],
+                    "sha256": r["sha256"],
+                }
+                for r in rows
+            ]
+        }
+    elif schema == "array":
+        rows = [[r["path"], r["bytes"], r["sha256"]] for r in rows]
+    seal(review, rows)
+    assets, _ = stop.inventory(source, review)
+    assert assets[stop.RESULTS]["b"] == assets[stop.LOGS]["session/stdout.log"]
+    assert stop.original_bytes(source.parent, assets) == 7
     (review / "processes.json").write_bytes(b"[]")
     with pytest.raises(ValueError):
         stop.inventory(source, review)
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "swapped",
+        "extra",
+        "missing",
+        "writer",
+        "writer-omitted",
+        "path",
+        "size",
+        "duplicate",
+        "moved",
+        "logs",
+        "rename",
+        "pause",
+    ],
+)
+def test_refuse_changed_evidence(intake, case):
+    source, logs, review, rows = intake
+    if case == "swapped":
+        (source / "a").write_bytes(b"two")
+        (logs / "session/stderr.log").write_bytes(b"one")
+    elif case == "extra":
+        (logs / "new.log").touch()
+    elif case == "missing":
+        (logs / "session/stderr.log").unlink()
+    elif case == "writer":
+        (source / ".writer").write_bytes(b"1")
+    elif case == "writer-omitted":
+        rows = [r for r in rows if ".writer" not in r["path"]]
+    elif case == "size":
+        rows[0]["bytes"] += 1
+    elif case == "path":
+        rows[0]["path"] = "../" + rows[0]["path"]
+    elif case == "duplicate":
+        rows.append(rows[0])
+    elif case == "moved":
+        (logs / "session/stdout.log").rename(source / "extra")
+    elif case == "rename":
+        (logs / "session/stdout.log").rename(logs / "session/other")
+    elif case == "pause":
+        (logs / "PAUSE").touch()
+    else:
+        (logs / "session/stderr.log").write_bytes(b"new")
+    seal(review, rows)
+    with pytest.raises(InterruptedError if case == "pause" else ValueError):
+        stop.inventory(source, review)
+
+
+def test_preservation_through_zip_and_replay(intake, tmp_path):
+    from zipfile import ZipFile
+
+    import grid_return
+    import travel_store
+    import travel_utf8 as recovery
+
+    source, _logs, review, rows = intake
+    seal(review, rows)
+    assets, proofs = stop.inventory(source, review)
+    root = tmp_path / "recovery"
+    recovery.publish_copy(root, source, review, assets, proofs, {"simulation": True})
+    assert not (root / ".writer").exists()
+    (root / ".writer").write_bytes(b"independent")
+    recovery.verify_snapshot(root, assets)
+    s.commit(root / "SHA256.json", grid_return.assets(root))
+    index = travel_store.pack(root)
+    assert travel_store.pack(root, write=False) == index
+    replay = tmp_path / "replay"
+    for part in index["parts"]:
+        with ZipFile(tmp_path / "recovery-private" / part) as z:
+            z.extractall(replay)
+    assert not (replay / ".writer").exists()
+    assert (replay / stop.ARCHIVE / stop.RESULTS / ".writer").read_bytes() == b"0"
+    recovery.verify_snapshot(replay, s.read(replay / "stop-files.json"))
+    for path in (
+        replay / stop.ARCHIVE / stop.LOGS / "session/stderr.log",
+        replay / stop.ARCHIVE / stop.RESULTS / ".writer",
+    ):
+        original = path.read_bytes()
+        path.write_bytes(b"changed")
+        with pytest.raises(ValueError, match="Changed original"):
+            recovery.verify_snapshot(replay, assets)
+        path.write_bytes(original)
+    assert stop.inventory(source, review) == (assets, proofs)
+
+
+def test_real_manifest_denominators():
+    assert stop.COUNTS == {"phase2-travel": 42964, "phase2-travel-logs": 14}
+    assert sum(stop.COUNTS.values()) == 42978

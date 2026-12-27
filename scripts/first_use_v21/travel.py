@@ -610,7 +610,7 @@ def native(root, trees, rscript, *, resume, day, recover=False):
         grid_continue.check_sources(fresh["commit"])
         paused(root.parent, root, *watch)
         checks.sources(*trees)
-        if recovery and utf8.validate(root, identity, locked=True) != recovery:
+        if recovery and utf8.validate(root, identity) != recovery:
             raise ValueError("Prior evidence changed before seal")
         travel_report.render(root, summary, True)
         s.commit(root / "REVIEW.json", report_text(summary))

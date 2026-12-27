@@ -17,7 +17,11 @@ OLD_CODE = "d7546d1ea3c443772be349ebcbbbf8df91e2be22f9e5040258b6e5840833a0b6"
 
 
 def originals(root):
-    return root.parent / "phase2-travel", root.parent / "phase2-travel-stop-review"
+    return (
+        root.parent / stop.RESULTS,
+        root.parent / "phase2-travel-stop-review",
+        root.parent / stop.LOGS,
+    )
 
 
 def describe(tasks):
@@ -37,6 +41,8 @@ def describe(tasks):
         "identity": VERSION,
         "original_commit": stop.ORIGIN,
         "through_completed_batches": 85,
+        "original_file_counts": stop.COUNTS,
+        "original_writer_included": True,
         "completed_labels_to_verify": 2215,
         "authorized_attempt_002": stop.TASK,
         "previously_unstarted": 70,
@@ -69,8 +75,16 @@ def publish_copy(root, source, review, assets, proofs, recovery):
         raise FileExistsError(root)
     with tempfile.TemporaryDirectory(prefix="pb21-utf8-", dir=root.parent) as tmp:
         staging = Path(tmp)
-        grid_snapshot.copy_tree(staging, "tree", source, assets)
+        grid_snapshot.copy_tree(staging, "tree", source, assets[stop.RESULTS])
         target = staging / "tree"
+        # Preserve the exact historical writer byte inside the archive. The live
+        # controller must acquire its own top-level lock only after publication.
+        original = target / stop.ARCHIVE
+        (original / stop.RESULTS).mkdir(parents=True)
+        (target / ".writer").rename(original / stop.RESULTS / ".writer")
+        grid_snapshot.copy_tree(
+            original, stop.LOGS, source.parent / stop.LOGS, assets[stop.LOGS]
+        )
         grid_snapshot.copy_tree(staging, "review", review, proofs)
         (staging / "review").rename(target / "stop-review")
         s.commit(target / "stop-files.json", assets)
@@ -80,7 +94,27 @@ def publish_copy(root, source, review, assets, proofs, recovery):
         target.rename(root)
 
 
-def validate(root, identity, *, locked=False):
+def verify_snapshot(root, assets):
+    """Verify both original roots independently of the live lock and live logs."""
+    files = grid_snapshot.files(root)
+    paths = {}
+    preserved = set()
+    for tree, entries in assets.items():
+        for name, digest in entries.items():
+            if tree == stop.RESULTS and name != ".writer":
+                rel = name
+            else:
+                rel = f"{stop.ARCHIVE}/{tree}/{name}"
+                preserved.add(rel)
+            if rel not in files or s.sha(files[rel]) != digest:
+                raise ValueError("Changed original evidence in copy: " + rel)
+            paths[tree, name] = files[rel]
+    if preserved != {key for key in files if key.startswith(stop.ARCHIVE + "/")}:
+        raise ValueError("Extra file in archived supervisor logs or writer snapshot")
+    stop.check_inventory(assets, root / "stop-review", paths)
+
+
+def validate(root, identity):
     """Verify the old byte tree even on a portable, read-only replay."""
     import travel
 
@@ -88,7 +122,6 @@ def validate(root, identity, *, locked=False):
     link = s.read(name)
     assets = s.read(root / "stop-files.json")
     proof = stop.proof(root / "stop-review")
-    files = grid_snapshot.files(root)
     if (
         link["plan"] != describe(travel.queue())
         or link["original_binding"] != s.digest(identity)
@@ -108,13 +141,7 @@ def validate(root, identity, *, locked=False):
     grid_snapshot.bind_environment(
         identity["preflight"], link["preflight"], expected_commit=stop.ORIGIN
     )
-    stop.check_inventory(assets, root / "stop-review")
-    for key, digest in assets.items():
-        # The Windows byte-range lock excludes other handles to .writer. Archives omit it.
-        if key == ".writer" and (locked or key not in files):
-            continue
-        if key not in files or s.sha(files[key]) != digest:
-            raise ValueError("Changed original evidence in copy: " + key)
+    verify_snapshot(root, assets)
     task = s.read(root / "runs" / stop.TASK / "attempt-001/task.json")
     if link["failure"] != stop.failed(root, task, s.digest(identity)):
         raise ValueError("Prior failure has changed")
@@ -125,11 +152,17 @@ def prepare(root, trees, fresh, historical, resume, observe):
     """Called only under the exclusive, named Windows workstation Job."""
     import travel
 
-    source, review = originals(root)
+    source, review, logs = originals(root)
     grid_snapshot.disjoint(
-        root, s.ROOT, *trees, source, review, root.with_name(root.name + "-private")
+        root,
+        s.ROOT,
+        *trees,
+        source,
+        review,
+        logs,
+        root.with_name(root.name + "-private"),
     )
-    travel.paused(root.parent, root, *trees, source, review)
+    travel.paused(root.parent, root, *trees, source, review, logs)
     assets, proofs, failure, completed = stop.check_source(
         source, review, trees, observe
     )
@@ -147,13 +180,13 @@ def prepare(root, trees, fresh, historical, resume, observe):
     balance = checks.balances(prices, paid + failure["worker_seconds"], completed)
     # Include review, new manifests and a conservative 64 MiB metadata allowance.
     size = (
-        sum((source / p).stat().st_size for p in assets)
+        stop.original_bytes(source.parent, assets)
         + sum((review / p).stat().st_size for p in proofs)
         + 64 * 1024**2
     )
     capacity(shutil.disk_usage(root.parent).free, balance, size, copy=not resume)
     print(
-        f"Verified 2215 labels and original failure. Required {balance['required_h']:.4f} h, "
+        f"Verified {stop.COUNTS} including original .writer, 2215 labels and original failure. Required {balance['required_h']:.4f} h, "
         f"prior tree and metadata {size / s.GIB:.3f} GiB.",
         flush=True,
     )
@@ -179,7 +212,7 @@ def prepare(root, trees, fresh, historical, resume, observe):
         "prior_bytes": size,
     }
     if not resume:
-        travel.paused(root.parent, root, *trees, source, review)
+        travel.paused(root.parent, root, *trees, source, review, logs)
         publish_copy(root, source, review, assets, proofs, recovery)
     if (
         s.read(root / "recovery.json") != recovery

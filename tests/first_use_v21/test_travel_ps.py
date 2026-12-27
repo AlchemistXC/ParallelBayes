@@ -188,7 +188,9 @@ def test_recovery_plan_and_schedule(tmp_path):
 
 
 @with_pwsh
-@pytest.mark.parametrize("marker", ["phase2-travel", "phase2-travel-utf8", ""])
+@pytest.mark.parametrize(
+    "marker", ["phase2-travel", "phase2-travel-logs", "phase2-travel-utf8", ""]
+)
 def test_recovery_pause_and_report_pin(marker):
     guards = (
         SETUP

@@ -63,7 +63,7 @@ function Assert-TravelEvidence {
     }
     $trees = @($baseDir, $sourceTree, $priorTree, $middleTree, $outputTree)
     if ($Utf8Recovery) {
-        $trees += @($oldTravelTree, $stopReviewTree)
+        $trees += @($oldTravelTree, "$baseDir\phase2-travel-logs", $stopReviewTree)
         $pins["$stopReviewTree\STOP-zh.md"] = '987803e686642a290d8ade5b414b438d4a6cc9fb267c68660321216d60f0c50a'
     }
     foreach ($tree in $trees) {
