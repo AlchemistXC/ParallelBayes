@@ -44,7 +44,8 @@ def stopped(tmp_path):
             "status": "failed",
             "exit_code": 1,
             "script": "travel_tech.py",
-            "worker_seconds": 4.081,
+            "worker_seconds": 4.0795407,
+            "elapsed_seconds": 4.0809102999046445,
             "binding": "original",
             "prior": [],
             "files": s.hashes(a),
@@ -66,7 +67,9 @@ def test_actual_boundary():
 def test_original_attempt_bound_to_input_and_old_identity(tmp_path):
     task, a = stopped(tmp_path)
     info = stop.failed(tmp_path, task, "original")
-    assert info["worker_seconds"] == 4.081
+    assert info["worker_seconds"] == 4.0795407
+    assert info["elapsed_seconds"] == 4.0809102999046445
+    assert round(info["elapsed_seconds"], 3) == 4.081
     assert info["receipt_sha256"] == s.sha(a / "receipt.json")
     for t, b in ((dict(task, input_sha256="other"), "original"), (task, "other")):
         with pytest.raises(ValueError):
@@ -277,3 +280,28 @@ def test_preservation_through_zip_and_replay(intake, tmp_path):
 def test_real_manifest_denominators():
     assert stop.COUNTS == {"phase2-travel": 42964, "phase2-travel-logs": 14}
     assert sum(stop.COUNTS.values()) == 42978
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("elapsed_seconds", None),
+        ("elapsed_seconds", 4.0),
+        ("worker_seconds", False),
+        ("worker_seconds", 4.081),
+        ("worker_seconds", -1),
+        ("elapsed_seconds", "4.081"),
+    ],
+)
+def test_reject_missing_swapped_or_invalid_clocks(tmp_path, field, value):
+    task, a = stopped(tmp_path)
+    path = a / "receipt.json"
+    row = s.read(path)
+    if value is None:
+        row.pop(field)
+    else:
+        row[field] = value
+    path.unlink()
+    s.commit(path, row)
+    with pytest.raises(ValueError, match="worker_seconds"):
+        stop.failed(tmp_path, task, "original")

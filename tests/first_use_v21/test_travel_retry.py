@@ -43,9 +43,14 @@ def scenario(tmp_path, monkeypatch):
                 "phases": {"cold": {}},
             },
         )
-        return {"worker_seconds": 4.081, "exit_code": 1}
+        return {"worker_seconds": 4.0795407, "exit_code": 1}
 
-    with pytest.raises(RuntimeError, match="Worker failed"):
+    with (
+        monkeypatch.context() as clock,
+        pytest.raises(RuntimeError, match="Worker failed"),
+    ):
+        stamps = iter([0.0, 4.0809102999046445])
+        clock.setattr(store, "time", SimpleNamespace(perf_counter=lambda: next(stamps)))
         store.one(
             tmp_path,
             task,

@@ -163,8 +163,9 @@ def prepare(root, trees, fresh, historical, resume, observe):
         root.with_name(root.name + "-private"),
     )
     travel.paused(root.parent, root, *trees, source, review, logs)
+    prices, paid = checks.prices(*historical)
     assets, proofs, failure, completed = stop.check_source(
-        source, review, trees, observe
+        source, review, trees, observe, prices=prices, paid=paid
     )
     identity = s.read(source / "identity.json")
     grid_snapshot.bind_environment(
@@ -176,7 +177,6 @@ def prepare(root, trees, fresh, historical, resume, observe):
         or travel_deps.prepare(root.parent, allow_download=False) != identity["pyro"]
     ):
         raise ValueError("Original code manifest, extensions or Pyro changed")
-    prices, paid = checks.prices(*historical)
     balance = checks.balances(prices, paid + failure["worker_seconds"], completed)
     # Include review, new manifests and a conservative 64 MiB metadata allowance.
     size = (
@@ -187,7 +187,9 @@ def prepare(root, trees, fresh, historical, resume, observe):
     capacity(shutil.disk_usage(root.parent).free, balance, size, copy=not resume)
     print(
         f"Verified {stop.COUNTS} including original .writer, 2215 labels and original failure. Required {balance['required_h']:.4f} h, "
-        f"prior tree and metadata {size / s.GIB:.3f} GiB.",
+        f"prior tree and metadata {size / s.GIB:.3f} GiB. "
+        f"Failed attempt worker_seconds={failure['worker_seconds']} (charged once), "
+        f"elapsed_seconds={failure['elapsed_seconds']} (inclusive, informational).",
         flush=True,
     )
     template = travel_template.probe()

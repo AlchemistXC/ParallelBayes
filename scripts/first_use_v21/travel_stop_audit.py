@@ -53,7 +53,7 @@ def main():
     historical = travel.checks.sources(*trees)
     prices, paid = travel.checks.prices(*historical)
     assets, proofs, failure, completed = travel_stop.check_source(
-        source, review, trees, observe_named_job
+        source, review, trees, observe_named_job, prices=prices, paid=paid
     )
     cost = travel.checks.balances(prices, paid + failure["worker_seconds"], completed)
     raw = travel_stop.original_bytes(base, assets)

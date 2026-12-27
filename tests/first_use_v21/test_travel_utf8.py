@@ -103,7 +103,8 @@ def test_full_label_ledger_including_previous_failure(tmp_path, monkeypatch):
     paid = 100.0
     failure = {
         "id": stop.TASK,
-        "worker_seconds": 4.081,
+        "worker_seconds": 4.0795407,
+        "elapsed_seconds": 4.0809102999046445,
         "input_sha256": "locked",
         "receipt_sha256": "receipt",
     }
@@ -225,7 +226,9 @@ def test_full_label_ledger_including_previous_failure(tmp_path, monkeypatch):
     for i, (n, binding, seconds, write) in enumerate(batches):
         assert write == (i >= 85)
         assert binding == s.digest(link if write else identity)
-        assert seconds == pytest.approx(paid + 2 * n + (4.081 if write else 0))
+        assert seconds == pytest.approx(
+            paid + 2 * n + (4.0795407 if write else 0), rel=0, abs=1e-10
+        )
     assert summary["completed"] == 2283 and summary["technical_unstarted"] == 2
     assert summary["unsupported"] == [stop.TASK] and not summary["interrupted"]
     travel.travel_report.render(tmp_path, summary, True)
@@ -233,9 +236,19 @@ def test_full_label_ledger_including_previous_failure(tmp_path, monkeypatch):
     with (tmp_path / "results.csv").open() as f:
         rows = list(csv.DictReader(f))
     assert len(rows) == 2286
-    assert sum(float(r["previous_failure_seconds_once"] or 0) for r in rows) == 4.081
+    assert (
+        sum(float(r["previous_failure_seconds_once"] or 0) for r in rows) == 4.0795407
+    )
     assert sum(float(r["worker_seconds_once"] or 0) for r in rows) == 4476.0
-    assert "attempt-002" in (tmp_path / "REVIEW-zh.md").read_text(encoding="utf-8")
+    assert [
+        float(r["previous_failure_elapsed_seconds_info"])
+        for r in rows
+        if r["previous_failure_elapsed_seconds_info"]
+    ] == [4.0809102999046445]
+    note = (tmp_path / "REVIEW-zh.md").read_text(encoding="utf-8")
+    assert (
+        "attempt-002" in note and "4.0795407" in note and "4.0809102999046445" in note
+    )
     calls.clear()
     batches.clear()
     (tmp_path / "SHA256.json").touch()

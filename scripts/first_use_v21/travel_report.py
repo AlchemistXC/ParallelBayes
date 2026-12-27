@@ -104,7 +104,11 @@ def render(root, summary, write):
     previous = summary.get("previous_failure")
     if previous:
         cols.extend(
-            ("previous_failure_seconds_once", "previous_failure_receipt_sha256")
+            (
+                "previous_failure_seconds_once",
+                "previous_failure_elapsed_seconds_info",
+                "previous_failure_receipt_sha256",
+            )
         )
     table = csv.DictWriter(stream, fieldnames=cols, lineterminator="\n")
     table.writeheader()
@@ -140,6 +144,7 @@ def render(root, summary, write):
             if previous and label == previous["id"]:
                 d.update(
                     previous_failure_seconds_once=previous["worker_seconds"],
+                    previous_failure_elapsed_seconds_info=previous["elapsed_seconds"],
                     previous_failure_receipt_sha256=previous["receipt_sha256"],
                 )
             table.writerow(d)
@@ -171,7 +176,7 @@ results.csv 每行对应一个预定任务，技术对照的三项共用一次�
         text += f"""
 ## 原始失败与一次授权重试
 
-原提交 {summary["original_commit"]} 的 {previous["id"]} 在读取 Inductor 模板时发生 GBK 解码错误。首次失败退出码为 1，耗时 {previous["worker_seconds"]:.6f} 秒，未交付轨迹。该耗时在预算中单独计入一次，见 results.csv 的 previous_failure_seconds_once。原失败回执 SHA-256 为 {previous["receipt_sha256"]}。
+原提交 {summary["original_commit"]} 的 {previous["id"]} 在读取 Inductor 模板时发生 GBK 解码错误。首次失败退出码为 1，未交付轨迹。工作进程计时 worker_seconds 为 {previous["worker_seconds"]} 秒，预算仅计入这笔费用一次，见 results.csv 的 previous_failure_seconds_once。控制器对该次尝试的计时 elapsed_seconds 为 {previous["elapsed_seconds"]} 秒，已包含工作进程耗时，仅作说明，见 previous_failure_elapsed_seconds_info。原失败回执 SHA-256 为 {previous["receipt_sha256"]}。
 
 用同一输入在隔离的 UTF-8 子进程重试一次，回执为 {retry["attempt"]}，结局为 {retry["status"]}。2,286 个预定标签的分母保持不变。原尝试保存在 attempt-001，停点报告在 stop-review，接续身份见 recovery.json。
 """

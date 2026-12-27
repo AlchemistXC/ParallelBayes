@@ -198,7 +198,18 @@ def failed(root, task, binding):
     result = s.read(a / "work/result.json")
     message = "'gbk' codec can't decode byte 0x94 in position 618"
     trace = (a / "work/failed.log").read_text(encoding="utf-8").lower()
-    seconds = row["worker_seconds"]
+    # These intervals overlap. Only the inner Job timer enters the ledger.
+    # The original receipt is bound by its per-path SHA-256, never a rounded report.
+    worker = row.get("worker_seconds")
+    elapsed = row.get("elapsed_seconds")
+    if (
+        type(worker) not in (int, float)
+        or type(elapsed) not in (int, float)
+        or not 0 < worker <= elapsed < math.inf
+    ):
+        raise ValueError(
+            "Expected 0 < worker_seconds <= elapsed_seconds on the failed attempt"
+        )
     if (
         task["id"] != TASK
         or task["backend"] != "inductor"
@@ -211,7 +222,6 @@ def failed(root, task, binding):
         or row["script"] != "travel_tech.py"
         or row["prior"] != []
         or row["files"] != s.hashes(a)
-        or not math.isclose(seconds, 4.081, abs_tol=0.00051)
         or result["task"] != task
         or result["rehearsal"] is not False
         or result["status"] != "failed"
@@ -229,7 +239,8 @@ def failed(root, task, binding):
         "id": TASK,
         "attempt": a.name,
         "receipt_sha256": s.sha(a / "receipt.json"),
-        "worker_seconds": seconds,
+        "worker_seconds": worker,
+        "elapsed_seconds": elapsed,
         "input_sha256": task["input_sha256"],
         "binding": binding,
         "exit_code": 1,
@@ -254,7 +265,7 @@ def prefix(source, tasks, boundaries, observe):
         raise ValueError(
             "Expected exactly 85 batches, 2213 complete workers and the stopped job"
         )
-    seconds = 0.0
+    costs = {}
     for i, name in enumerate(ids[:N], 1):
         folder = source / "runs" / name
         if len(store.state(folder)) != 1:
@@ -271,13 +282,14 @@ def prefix(source, tasks, boundaries, observe):
             or observe(job)["state"] != "absent"
         ):
             raise ValueError("Wrong receipt or live original worker")
-        seconds += row["worker_seconds"]
-    if not math.isclose(seconds / 3600, 52.251, abs_tol=0.00051):
-        raise ValueError("Reported worker cost differs")
-    return seconds
+        seconds = row["worker_seconds"]
+        if type(seconds) not in (int, float) or not 0 < seconds < math.inf:
+            raise ValueError("Invalid worker_seconds for " + name)
+        costs[name] = seconds
+    return costs
 
 
-def check_source(source, review, trees, observe):
+def check_source(source, review, trees, observe, *, prices, paid):
     """Reconcile the complete stopped prefix without writing to it or launching a sampler."""
     import travel
 
@@ -297,7 +309,7 @@ def check_source(source, review, trees, observe):
         < travel.checks.MIN_GIB * s.GIB
     ):
         raise ValueError("Unexpected travel identity, storage, history or schedule")
-    seconds = prefix(source, tasks, travel.BOUNDARIES, observe)
+    costs = prefix(source, tasks, travel.BOUNDARIES, observe)
     assets, proofs = inventory(source, review)
     binding = s.digest(identity)
     task, inp, _ = travel.extra(tasks[N - 1], source, trees, False)
@@ -321,12 +333,15 @@ def check_source(source, review, trees, observe):
             if (
                 row["receipt_sha256"] != assets[RESULTS][key]
                 or row["status"] != "completed"
+                or costs[row["id"]] != row["worker_seconds"]
             ):
                 raise ValueError("Invalid accepted batch receipt")
             completed[row["id"]] = {"worker_seconds": row["worker_seconds"]}
         previous = n
-    if batch["pairs"] != 1512 or not math.isclose(
-        batch["budget"]["required_h"], 393.915, abs_tol=0.00051
+    # Recompute the exact batch-85 budget with the same paid history and
+    # quotes as run_queue. Neither technical attempt belongs to that batch.
+    if batch["pairs"] != 1512 or batch["budget"] != travel.checks.balances(
+        prices, paid, completed
     ):
         raise ValueError("Different last accepted batch")
     eager, other, _ = travel.extra(tasks[N - 2], source, trees, False)
@@ -341,11 +356,17 @@ def check_source(source, review, trees, observe):
         raise ValueError("Eager input or outcome mismatch")
     for j, label in enumerate(travel.labels(tasks[N - 2])):
         completed[label] = {"worker_seconds": 0.0 if j else r["worker_seconds"]}
-    if len(completed) != 2215 or not math.isclose(
-        sum(x["worker_seconds"] for x in completed.values())
-        + failure["worker_seconds"],
-        seconds,
-        abs_tol=1e-6,
+    charged = {
+        key: row["worker_seconds"]
+        for key, row in completed.items()
+        if row["worker_seconds"]
+    }
+    charged[failure["id"]] = failure["worker_seconds"]
+    if (
+        len(completed) != 2215
+        or charged != costs
+        or failure["receipt_sha256"]
+        != assets[RESULTS][f"runs/{TASK}/attempt-001/receipt.json"]
     ):
         raise ValueError("Incorrect successful and failed cost reconciliation")
     return assets, proofs, failure, completed
